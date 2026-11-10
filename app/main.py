@@ -1,0 +1,504 @@
+"""Révisions — révisions gamifiées des enfants (XP, niveaux, avatars, comportement) + API pour Home Assistant."""
+import os, sqlite3, datetime as dt
+from contextlib import contextmanager
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+DB = os.environ.get("REVISIONS_DB", "/data/revisions.db")
+# tout ce qui est propre à une maison vient de revisions.conf (passé en variables d'environnement par docker compose)
+HA_IPS = set(filter(None, (os.environ.get("HA_IPS", "") + ",127.0.0.1").replace(" ", "").split(",")))
+ECRAN_NOM = os.environ.get("ECRAN_NOM", "").strip() or "écran"
+import json, hashlib, secrets, time
+DATA = os.path.dirname(DB)
+REGLAGES_DEFAUT = {
+    "xp_bonne": 2, "xp_parfait": 5,
+    "pieces_bonne": 1, "pieces_parfait": 2, "pieces_max_jour": 50, "xp_max_jour": 200, "xp_objectif_jour": 100, "recre_minutes": 10, "fonds_animes": 1,
+    "ratio_comportement": 0.5,            # pièces = XP × ratio pour les bonus/malus
+    "switch_prix": 50, "switch_minutes": 30,
+    "tirage_prix": 30, "tirage_max_prix": 50,
+    "chrono_eclair": 6, "chrono_rapide": 12, "chrono_lent": 25,   # secondes (jeux de calcul CE1)
+    "comportements": [
+        {"code": "ecoute_pas", "nom": "N'écoute pas", "xp": -10},
+        {"code": "violence", "nom": "Violence", "xp": -10},
+        {"code": "hurle", "nom": "Hurle", "xp": -5},
+        {"code": "range_pas", "nom": "Ne range pas", "xp": -10},
+        {"code": "met_table", "nom": "Met la table", "xp": 5},
+    ],
+}
+CHRONO_XP = [4, 3, 2, 1]       # ⚡ éclair, 🚀 rapide, 🐢 normal, ⏳ trop long
+CHRONO_PIECES = [2, 1, 1, 0]
+XP_QUIZ_MAX_JOUR = 300  # garde-fou anti-triche
+def _lire(nom, defaut):
+    f = os.path.join(DATA, nom)
+    if not os.path.exists(f):
+        _ecrire(nom, defaut)
+    with open(f, encoding="utf-8") as h: return json.load(h)
+def _ecrire(nom, val):
+    os.makedirs(DATA, exist_ok=True)
+    f = os.path.join(DATA, nom); tmp = f + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as h: json.dump(val, h, ensure_ascii=False, indent=1)
+    os.replace(tmp, f)
+def R():
+    r = {**REGLAGES_DEFAUT, **_lire("reglages.json", REGLAGES_DEFAUT)}
+    return r
+
+NIVEAUX = ["GS", "CE1", "TOUS"]
+def _joueurs_conf():
+    """JOUEURS=Prénom:NIVEAU[:switch],... (revisions.conf) : joueurs créés au tout premier lancement"""
+    import unicodedata, re
+    out = []
+    for bout in filter(None, (x.strip() for x in os.environ.get("JOUEURS", "").split(","))):
+        p = [x.strip() for x in bout.split(":")]
+        nom = p[0][:20]
+        jid = re.sub(r"[^a-z0-9]+", "", unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().lower()) or f"joueur{len(out) + 1}"
+        out.append({"id": jid, "nom": nom, "niveau_scolaire": p[1].upper() if len(p) > 1 and p[1].upper() in NIVEAUX else "GS",
+                    "switch": "switch" in [x.lower() for x in p[2:]], "actif": True, "test": False})
+    return out
+JOUEURS_DEFAUT = _joueurs_conf()
+def joueurs(tous=False):
+    j = _lire("joueurs.json", JOUEURS_DEFAUT)
+    return j if tous else [x for x in j if x.get("actif", True)]
+CATALOGUE_DEFAUT = [   # boutique de départ d'une nouvelle installation (à remplacer dans l'espace parents)
+    {"id": "petit_jouet", "nom": "Petit jouet", "ico": "🧸", "prix": 60, "grammes": 15},
+    {"id": "porte_cles", "nom": "Porte-clés", "ico": "🔑", "prix": 60, "grammes": 15},
+    {"id": "figurine", "nom": "Figurine", "ico": "🦖", "prix": 200, "grammes": 40},
+    {"id": "gros_jouet", "nom": "Gros jouet articulé", "ico": "🐉", "prix": 350, "grammes": 150},
+]
+def catalogue(tous=False):
+    c = _lire("catalogue.json", CATALOGUE_DEFAUT)
+    return c if tous else [x for x in c if x.get("actif", True)]
+# fonds d'écran : (id, niveau requis) — le dessin est côté appli (static/app.js, FONDS)
+FONDS = [("nuit", 1), ("ocean", 2), ("jungle", 3), ("bonbons", 4), ("orage", 5), ("espace", 6), ("champignons", 7), ("coucher", 8),
+         ("cubes", 9), ("neige", 10), ("sorciers", 11), ("lave", 12), ("concert", 13), ("arcenciel", 14), ("tambours", 15),
+         ("ninja", 16), ("vaisseaux", 17), ("galaxie", 18), ("royal", 20)]
+def fonds_perso(): return _lire("fonds_perso.json", [])   # [{id, nom, image, niveau, enfant (None = tous)}]
+AVATARS = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑"]
+
+@contextmanager
+def db():
+    c = sqlite3.connect(DB); c.row_factory = sqlite3.Row
+    try:
+        yield c; c.commit()
+    finally:
+        c.close()
+
+def init():
+    os.makedirs(os.path.dirname(DB), exist_ok=True)
+    with db() as c:
+        c.execute("""CREATE TABLE IF NOT EXISTS xp (id INTEGER PRIMARY KEY, enfant TEXT, delta INTEGER, type TEXT,
+                     raison TEXT, detail TEXT, ts TEXT DEFAULT (datetime('now','localtime')))""")
+        c.execute("CREATE TABLE IF NOT EXISTS profil (enfant TEXT PRIMARY KEY, avatar TEXT)")
+        if "cents" not in [r[1] for r in c.execute("PRAGMA table_info(xp)")]:
+            c.execute("ALTER TABLE xp ADD COLUMN cents INTEGER DEFAULT 0")
+        c.execute("""CREATE TABLE IF NOT EXISTS achat (id INTEGER PRIMARY KEY, enfant TEXT, article TEXT, nom TEXT, ico TEXT,
+                     prix INTEGER, type TEXT, statut TEXT DEFAULT 'en_attente', ts TEXT DEFAULT (datetime('now','localtime')))""")
+init()
+
+def debut_semaine():
+    d = dt.date.today(); return (d - dt.timedelta(days=d.weekday())).isoformat()
+
+def resume(c, e):
+    q = lambda sql, *a: c.execute(sql, (e["id"], *a)).fetchone()[0] or 0
+    total = q("SELECT SUM(delta) FROM xp WHERE enfant=?")
+    jour = q("SELECT SUM(delta) FROM xp WHERE enfant=? AND date(ts)=date('now','localtime')")
+    semaine = q("SELECT SUM(delta) FROM xp WHERE enfant=? AND date(ts)>=?", debut_semaine())
+    quiz_jour = q("SELECT SUM(delta) FROM xp WHERE enfant=? AND type='quiz' AND date(ts)=date('now','localtime')")
+    gagne = q("SELECT SUM(delta) FROM xp WHERE enfant=? AND delta>0")
+    niveau = 1 + max(0, gagne) // 100          # le niveau ne redescend jamais (basé sur les XP gagnés)
+    debloques = AVATARS[:min(len(AVATARS), niveau)]
+    row = c.execute("SELECT avatar FROM profil WHERE enfant=?", (e["id"],)).fetchone()
+    avatar = row["avatar"] if row and row["avatar"] in debloques else debloques[-1]
+    c.execute("CREATE TABLE IF NOT EXISTS fond (enfant TEXT PRIMARY KEY, fond TEXT)")
+    perso = [f for f in fonds_perso() if not f.get("enfant") or f.get("enfant") == e["id"]]
+    fonds_ok = [f for f, n in FONDS if niveau >= n] + [f["id"] for f in perso if niveau >= int(f.get("niveau", 1))]
+    rf = c.execute("SELECT fond FROM fond WHERE enfant=?", (e["id"],)).fetchone()
+    fond_choisi = rf[0] if rf and rf[0] in fonds_ok else "nuit"
+    gains = q("SELECT SUM(cents) FROM xp WHERE enfant=?")
+    depenses = q("SELECT SUM(prix) FROM achat WHERE enfant=?")
+    cts_jour = q("SELECT SUM(cents) FROM xp WHERE enfant=? AND cents>0 AND date(ts)=date('now','localtime')")
+    return {**e, "tirelire": gains - depenses, "gagne_jour": cts_jour, "max_jour": R()["pieces_max_jour"], "xp_max_jour": R()["xp_max_jour"], "xp_objectif_jour": R()["xp_objectif_jour"], "recre_minutes": R()["recre_minutes"], "fonds_animes": R()["fonds_animes"], "switch": bool(e.get("switch")),
+            "xp_total": total, "xp_jour": jour, "xp_semaine": semaine, "xp_quiz_jour": quiz_jour,
+            "niveau": niveau, "xp_niveau_suivant": niveau * 100 - max(0, gagne),
+            "avatar": avatar, "avatars_debloques": debloques, "fond": fond_choisi, "fonds_debloques": fonds_ok,
+            "fonds_niveaux": dict(FONDS), "fonds_perso": perso}
+
+def get_enfant(eid):
+    for e in joueurs():
+        if e["id"] == eid: return e
+    raise HTTPException(404, "enfant inconnu")
+
+app = FastAPI(title="Révisions")
+
+@app.get("/api/config")
+def config():
+    g = R(); return {"chrono": [g["chrono_eclair"], g["chrono_rapide"], g["chrono_lent"]], "chrono_xp": CHRONO_XP, "chrono_pieces": CHRONO_PIECES}
+
+@app.get("/api/enfants")
+def enfants():
+    with db() as c: return [resume(c, e) for e in joueurs()]
+
+class Resultat(BaseModel):
+    enfant: str; jeu: str; bonnes: int; total: int; vitesses: list[int] | None = None
+    defis: int = 0; defis_rates: int = 0; ops: int = 0   # questions défi réussies / ratées, opérations bien choisies (problèmes)
+
+@app.post("/api/resultat")
+def resultat(r: Resultat):
+    e = get_enfant(r.enfant)
+    if not (0 <= r.bonnes <= r.total <= 30): raise HTTPException(400, "résultat invalide")
+    if not (0 <= r.defis <= r.bonnes and 0 <= r.defis_rates <= r.total - r.bonnes and 0 <= r.ops <= r.total): raise HTTPException(400, "résultat invalide")
+    g = R(); parfait = r.bonnes == r.total - r.defis_rates and r.total >= 5   # une question défi ratée ne casse pas le sans-faute
+    if r.vitesses is not None:   # jeu chronométré : plus c'est rapide, plus ça rapporte
+        if len(r.vitesses) != r.bonnes or any(v not in (0, 1, 2, 3) for v in r.vitesses): raise HTTPException(400, "chrono invalide")
+        xp = sum(CHRONO_XP[v] for v in r.vitesses) + (g["xp_parfait"] if parfait else 0)
+        cts = sum(CHRONO_PIECES[v] for v in r.vitesses) + (g["pieces_parfait"] if parfait else 0)
+    else:
+        xp = r.bonnes * g["xp_bonne"] + (g["xp_parfait"] if parfait else 0)
+        cts = r.bonnes * g["pieces_bonne"] + (g["pieces_parfait"] if parfait else 0)
+    xp += 2 * r.defis + r.ops
+    with db() as c:
+        avant = resume(c, e)
+        plafond_xp = min(XP_QUIZ_MAX_JOUR, g["xp_max_jour"])
+        entrainement = avant["xp_quiz_jour"] >= plafond_xp      # révisions du jour finies : on joue sans points
+        xp_ok = max(0, min(xp, plafond_xp - avant["xp_quiz_jour"]))
+        cts_ok = 0 if entrainement else max(0, min(cts, g["pieces_max_jour"] - avant["gagne_jour"]))
+        if xp_ok or cts_ok:
+            c.execute("INSERT INTO xp(enfant,delta,cents,type,raison,detail) VALUES(?,?,?,?,?,?)",
+                      (e["id"], xp_ok, cts_ok, "quiz", r.jeu, f"{r.bonnes}/{r.total}"))
+        return {"xp": xp_ok, "cents": cts_ok, "plafond_atteint": cts_ok < cts and not entrainement, "entrainement": entrainement,
+                "xp_fini": not entrainement and xp_ok < xp, "enfant": resume(c, e)}
+
+def _recre(c, e):
+    c.execute("CREATE TABLE IF NOT EXISTS recre (enfant TEXT, jour TEXT, secondes INTEGER, PRIMARY KEY(enfant, jour))")
+    g = R(); r = resume(c, e)
+    row = c.execute("SELECT secondes FROM recre WHERE enfant=? AND jour=date('now','localtime')", (e["id"],)).fetchone()
+    utilise = row[0] if row else 0
+    return {"debloquee": r["xp_quiz_jour"] >= g["xp_objectif_jour"], "objectif": g["xp_objectif_jour"], "xp_quiz_jour": r["xp_quiz_jour"],
+            "secondes_restantes": max(0, int(g["recre_minutes"] * 60) - utilise)}
+
+@app.get("/api/recre/{eid}")
+def recre(eid: str):
+    e = get_enfant(eid)
+    with db() as c: return _recre(c, e)
+
+class Tic(BaseModel):
+    secondes: int
+
+@app.post("/api/recre/{eid}/tic")
+def recre_tic(eid: str, t: Tic):
+    e = get_enfant(eid)
+    with db() as c:
+        etat = _recre(c, e)
+        if etat["debloquee"]:
+            s = max(0, min(t.secondes, 30))
+            c.execute("""INSERT INTO recre(enfant, jour, secondes) VALUES(?, date('now','localtime'), ?)
+                         ON CONFLICT(enfant, jour) DO UPDATE SET secondes = secondes + excluded.secondes""", (e["id"], s))
+        return _recre(c, e)
+
+class Comportement(BaseModel):
+    enfant: str; code: str
+
+def mouvement(c, e, xp, pieces, typ, raison, plafonner=True):
+    r = resume(c, e)
+    if pieces > 0 and plafonner: pieces = max(0, min(pieces, R()["pieces_max_jour"] - r["gagne_jour"]))
+    elif pieces < 0: pieces = -min(-pieces, max(0, r["tirelire"]))          # la cagnotte ne descend pas sous 0
+    c.execute("INSERT INTO xp(enfant,delta,cents,type,raison) VALUES(?,?,?,?,?)", (e["id"], xp, pieces, typ, raison))
+    return pieces
+
+@app.post("/api/comportement")
+def comportement(b: Comportement, request: Request):
+    exiger_parent(request)
+    e = get_enfant(b.enfant)
+    comp = next((x for x in R()["comportements"] if x["code"] == b.code), None)
+    if not comp: raise HTTPException(400, "code inconnu")
+    delta = int(comp["xp"]); pieces = int(delta * R()["ratio_comportement"])
+    with db() as c:
+        pieces = mouvement(c, e, delta, pieces, "comportement", comp["nom"])
+        return {"delta": delta, "cents": pieces, "raison": comp["nom"], "enfant": resume(c, e)}
+
+class Avatar(BaseModel):
+    enfant: str; avatar: str
+
+class Fond(BaseModel):
+    enfant: str; fond: str
+
+@app.post("/api/fond")
+def choisir_fond(f: Fond):
+    e = get_enfant(f.enfant)
+    with db() as c:
+        if f.fond not in resume(c, e)["fonds_debloques"]: raise HTTPException(400, "fond pas encore débloqué")
+        c.execute("INSERT INTO fond(enfant,fond) VALUES(?,?) ON CONFLICT(enfant) DO UPDATE SET fond=excluded.fond", (e["id"], f.fond))
+        return resume(c, e)
+
+@app.post("/api/avatar")
+def avatar(a: Avatar):
+    e = get_enfant(a.enfant)
+    with db() as c:
+        if a.avatar not in resume(c, e)["avatars_debloques"]: raise HTTPException(400, "avatar pas encore débloqué")
+        c.execute("INSERT INTO profil(enfant,avatar) VALUES(?,?) ON CONFLICT(enfant) DO UPDATE SET avatar=excluded.avatar", (e["id"], a.avatar))
+        return resume(c, e)
+
+@app.get("/api/historique")
+def historique(enfant: str, n: int = 30):
+    get_enfant(enfant)
+    with db() as c:
+        return [dict(r) for r in c.execute("SELECT delta,cents,type,raison,detail,ts FROM xp WHERE enfant=? ORDER BY id DESC LIMIT ?", (enfant, n))]
+
+@app.get("/api/comportements")
+def liste_comportements():
+    return R()["comportements"]
+
+@app.get("/api/ha")
+def ha():
+    """Résumé compact pour les capteurs REST de Home Assistant."""
+    with db() as c:
+        out = {}
+        for e in joueurs():
+            r = resume(c, e)
+            dernier = c.execute("SELECT raison,delta,ts FROM xp WHERE enfant=? ORDER BY id DESC LIMIT 1", (e["id"],)).fetchone()
+            out[e["id"]] = {k: r[k] for k in ("nom", "xp_total", "xp_jour", "xp_semaine", "niveau", "avatar", "tirelire", "gagne_jour")}
+            out[e["id"]]["pieces"] = r["tirelire"]
+            out[e["id"]]["dernier"] = dict(dernier) if dernier else None
+        vrais = [e["id"] for e in joueurs() if not e.get("test")]
+        classement = sorted(vrais, key=lambda k: -out[k]["xp_semaine"])
+        attente = [dict(a) for a in c.execute("SELECT id,enfant,nom,type,ts FROM achat WHERE statut='en_attente' ORDER BY id")]
+        return {"enfants": out, "classement": [out[k]["nom"] for k in classement], "achats_en_attente": attente,
+                "nb_achats_en_attente": len(attente)}
+
+# ---------------- boutique ----------------
+@app.get("/api/boutique")
+def boutique(enfant: str):
+    e = get_enfant(enfant); items = []
+    g = R(); cat = catalogue()
+    if e.get("switch") and g["switch_prix"] > 0:
+        items.append({"id": "switch30", "nom": f"{g['switch_minutes']} min de {ECRAN_NOM}", "ico": "🎮", "prix": g["switch_prix"], "type": "switch"})
+    if g["tirage_prix"] > 0 and any(x["prix"] <= g["tirage_max_prix"] for x in cat):
+        items.append({"id": "tirage", "nom": "Tirage surprise : un petit jouet au hasard", "ico": "🎁", "prix": g["tirage_prix"], "type": "tirage"})
+    jouets = [{**a, "type": "jouet"} for a in cat]
+    jouets.sort(key=lambda a: (not a.get("vedette"), a["prix"]))
+    items += jouets
+    with db() as c:
+        r = resume(c, e)
+        mes = [dict(a) for a in c.execute("SELECT id,nom,ico,prix,type,statut,ts FROM achat WHERE enfant=? ORDER BY id DESC LIMIT 30", (e["id"],))]
+    return {"tirelire": r["tirelire"], "articles": items, "achats": mes}
+
+class Achat(BaseModel):
+    enfant: str; article: str
+
+@app.post("/api/acheter")
+def acheter(a: Achat):
+    import random
+    e = get_enfant(a.enfant)
+    b = boutique(e["id"]); art = next((x for x in b["articles"] if x["id"] == a.article), None)
+    if not art: raise HTTPException(404, "article inconnu")
+    if b["tirelire"] < art["prix"]: raise HTTPException(400, "pas assez dans la tirelire")
+    obtenu = art
+    if art["type"] == "tirage":
+        pool = [x for x in catalogue() if x["prix"] <= R()["tirage_max_prix"]]; poids = [1000 / max(10, x["prix"]) for x in pool]   # petits et moyens jouets seulement
+        obtenu = {**random.choices(pool, weights=poids)[0], "type": "tirage"}
+    with db() as c:
+        c.execute("INSERT INTO achat(enfant,article,nom,ico,prix,type) VALUES(?,?,?,?,?,?)",
+                  (e["id"], obtenu["id"], obtenu["nom"], obtenu["ico"], art["prix"], art["type"]))
+        return {"obtenu": obtenu, "enfant": resume(c, e)}
+
+class Statut(BaseModel):
+    statut: str
+
+@app.post("/api/achat/{aid}/statut")
+def statut_achat(aid: int, s: Statut, request: Request):
+    exiger_parent(request)
+    if s.statut not in ("en_attente", "fait"): raise HTTPException(400, "statut inconnu")
+    with db() as c:
+        c.execute("UPDATE achat SET statut=? WHERE id=?", (s.statut, aid)); return {"ok": True}
+
+# ---------------- espace parents (code PIN) ----------------
+ESSAIS = {"n": 0, "bloque_jusqu": 0}
+def _hash(pin, sel): return hashlib.sha256((sel + pin).encode()).hexdigest()
+def _parent(): return _lire("parent.json", {})
+def parent_ok(request: Request):
+    if request.client.host in HA_IPS: return True
+    tok = request.cookies.get("parent", "")
+    if not tok: return False
+    h = hashlib.sha256(tok.encode()).hexdigest()
+    with db() as c:
+        return c.execute("SELECT 1 FROM session_parent WHERE h=? AND expire > ?", (h, time.time())).fetchone() is not None
+def exiger_parent(request: Request):
+    if not parent_ok(request): raise HTTPException(403, "réservé aux parents")
+
+with db() as _c:
+    _c.execute("CREATE TABLE IF NOT EXISTS session_parent (h TEXT PRIMARY KEY, expire REAL)")
+
+@app.get("/api/parent/etat")
+def parent_etat(request: Request):
+    return {"pin_defini": bool(_parent().get("hash")), "connecte": parent_ok(request)}
+
+class Pin(BaseModel):
+    pin: str; ancien: str | None = None
+
+def _ouvrir_session(response):
+    tok = secrets.token_urlsafe(32)
+    with db() as c:
+        c.execute("INSERT INTO session_parent VALUES(?,?)", (hashlib.sha256(tok.encode()).hexdigest(), time.time() + 90 * 86400))
+    response.set_cookie("parent", tok, max_age=90 * 86400, httponly=True, samesite="strict")
+
+from fastapi import Response
+@app.post("/api/parent/pin")
+def parent_pin(p: Pin, request: Request, response: Response):
+    if not (p.pin.isdigit() and 4 <= len(p.pin) <= 8): raise HTTPException(400, "le code doit faire 4 à 8 chiffres")
+    cur = _parent()
+    if cur.get("hash") and not parent_ok(request):
+        raise HTTPException(403, "connecte-toi d'abord avec l'ancien code")
+    sel = secrets.token_hex(8); _ecrire("parent.json", {"sel": sel, "hash": _hash(p.pin, sel)})
+    _ouvrir_session(response); return {"ok": True}
+
+@app.post("/api/parent/login")
+def parent_login(p: Pin, response: Response):
+    if time.time() < ESSAIS["bloque_jusqu"]: raise HTTPException(429, "trop d'essais, réessaie dans quelques minutes")
+    cur = _parent()
+    if not cur.get("hash") or _hash(p.pin, cur["sel"]) != cur["hash"]:
+        ESSAIS["n"] += 1
+        if ESSAIS["n"] >= 5: ESSAIS.update(n=0, bloque_jusqu=time.time() + 600)
+        raise HTTPException(403, "code incorrect")
+    ESSAIS["n"] = 0; _ouvrir_session(response); return {"ok": True}
+
+@app.post("/api/parent/logout")
+def parent_logout(response: Response):
+    response.delete_cookie("parent"); return {"ok": True}
+
+@app.get("/api/parent/tout")
+def parent_tout(request: Request):
+    exiger_parent(request)
+    with db() as c:
+        achats = [dict(a) for a in c.execute("SELECT id,enfant,nom,ico,prix,type,statut,ts FROM achat ORDER BY statut='fait', id DESC LIMIT 60")]
+        enf = [resume(c, e) for e in joueurs()]
+        hist = [dict(a) for a in c.execute("SELECT enfant,delta,cents,type,raison,ts FROM xp WHERE type!='quiz' ORDER BY id DESC LIMIT 30")]
+    return {"reglages": R(), "catalogue": catalogue(tous=True), "achats": achats, "enfants": enf, "historique": hist,
+            "joueurs": joueurs(tous=True), "niveaux": NIVEAUX, "fonds_perso": fonds_perso()}
+
+@app.post("/api/parent/fonds")
+def parent_fonds(liste: list[dict], request: Request):
+    exiger_parent(request)
+    ids = {j["id"] for j in joueurs(tous=True)}; ok = []
+    for x in liste:
+        img = str(x.get("image", ""))
+        if not img.startswith("/photos/") or len(img) > 80: continue
+        fid = x.get("id") or "p_" + secrets.token_hex(4)
+        ok.append({"id": str(fid)[:20], "nom": str(x.get("nom", "") or "Mon fond")[:30], "image": img,
+                   "niveau": max(1, min(50, int(x.get("niveau", 1) or 1))), "enfant": x.get("enfant") if x.get("enfant") in ids else None})
+    _ecrire("fonds_perso.json", ok); return ok
+
+@app.post("/api/parent/joueurs")
+def parent_joueurs(liste: list[dict], request: Request):
+    import unicodedata, re
+    exiger_parent(request)
+    anciens = {j["id"] for j in joueurs(tous=True)}; ok = []; vus = set()
+    for x in liste:
+        nom = str(x.get("nom", "")).strip()[:20]
+        if not nom: continue
+        jid = x.get("id")
+        if not jid:
+            base = re.sub(r"[^a-z0-9]+", "", unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().lower()) or "joueur"
+            jid, k = base, 2
+            while jid in anciens or jid in vus: jid = f"{base}{k}"; k += 1
+        vus.add(jid)
+        niv = x.get("niveau_scolaire") if x.get("niveau_scolaire") in NIVEAUX else "GS"
+        ok.append({"id": jid, "nom": nom, "niveau_scolaire": niv, "switch": bool(x.get("switch")),
+                   "actif": bool(x.get("actif", True)), "test": bool(x.get("test"))})
+    # un joueur supprimé de la liste n'est jamais effacé : il est seulement désactivé
+    for j in joueurs(tous=True):
+        if j["id"] not in vus: ok.append({**j, "actif": False})
+    _ecrire("joueurs.json", ok); return ok
+
+@app.post("/api/parent/joueur/{jid}/raz")
+def parent_raz(jid: str, request: Request):
+    exiger_parent(request)
+    j = next((x for x in joueurs(tous=True) if x["id"] == jid), None)
+    if not j or not j.get("test"): raise HTTPException(400, "remise à zéro possible seulement pour un compte de test")
+    with db() as c:
+        c.execute("DELETE FROM xp WHERE enfant=?", (jid,)); c.execute("DELETE FROM achat WHERE enfant=?", (jid,))
+        c.execute("DELETE FROM profil WHERE enfant=?", (jid,))
+    return {"ok": True}
+
+@app.post("/api/parent/reglages")
+def parent_reglages(val: dict, request: Request):
+    exiger_parent(request)
+    r = R()
+    for k, v in val.items():
+        if k not in REGLAGES_DEFAUT: continue
+        if k == "comportements":
+            ok = []
+            for x in v:
+                nom = str(x.get("nom", "")).strip()[:40]
+                if not nom: continue
+                code = x.get("code") or "c_" + secrets.token_hex(3)
+                ok.append({"code": code, "nom": nom, "xp": max(-100, min(100, int(x.get("xp", 0))))})
+            r[k] = ok
+        else:
+            r[k] = max(0, float(v)) if k == "ratio_comportement" else max(0, int(v))
+    _ecrire("reglages.json", r); return r
+
+@app.post("/api/parent/catalogue")
+def parent_catalogue(lots: list[dict], request: Request):
+    exiger_parent(request)
+    ok = []
+    for x in lots:
+        nom = str(x.get("nom", "")).strip()[:50]
+        if not nom: continue
+        ok.append({"id": x.get("id") or "lot_" + secrets.token_hex(3), "nom": nom, "ico": str(x.get("ico") or "🎁")[:4],
+                   "prix": max(1, int(x.get("prix", 10))), "grammes": max(0, int(x.get("grammes", 0) or 0)),
+                   "actif": bool(x.get("actif", True)), "vedette": bool(x.get("vedette", False)),
+                   "fichier": str(x.get("fichier", "") or "")[:200],
+                   "photo": p if (p := str(x.get("photo", "") or "")).startswith("/photos/") and len(p) < 80 else ""})
+    _ecrire("catalogue.json", ok); return ok
+
+class Ajuste(BaseModel):
+    enfant: str; pieces: int = 0; xp: int = 0; raison: str = "Ajustement parent"
+
+@app.post("/api/parent/ajuster")
+def parent_ajuster(a: Ajuste, request: Request):
+    exiger_parent(request)
+    e = get_enfant(a.enfant)
+    with db() as c:
+        p = mouvement(c, e, a.xp, a.pieces, "parent", a.raison[:60] or "Ajustement parent", plafonner=False)
+        return {"pieces": p, "enfant": resume(c, e)}
+
+class Photo(BaseModel):
+    data: str
+
+@app.post("/api/parent/photo")
+def parent_photo(ph: Photo, request: Request):
+    import base64
+    exiger_parent(request)
+    try: brut = base64.b64decode(ph.data.split(",", 1)[-1], validate=True)
+    except Exception: raise HTTPException(400, "photo illisible")
+    ext = ".jpg" if brut[:3] == b"\xff\xd8\xff" else ".png" if brut[:8] == b"\x89PNG\r\n\x1a\n" else ".webp" if brut[8:12] == b"WEBP" \
+        else ".gif" if brut[:4] == b"GIF8" else ".mp4" if brut[4:8] == b"ftyp" else ".webm" if brut[:4] == b"\x1a\x45\xdf\xa3" else None
+    if len(brut) > (12_000_000 if ext in (".gif", ".mp4", ".webm") else 3_000_000): raise HTTPException(400, "fichier trop lourd (12 Mo max pour une animation)")
+    if not ext: raise HTTPException(400, "format non reconnu (jpg, png ou webp)")
+    os.makedirs(os.path.join(DATA, "photos"), exist_ok=True)
+    nom = secrets.token_hex(8) + ext
+    with open(os.path.join(DATA, "photos", nom), "wb") as f: f.write(brut)
+    return {"url": "/photos/" + nom}
+
+@app.get("/photos/{nom}")
+def photo(nom: str):
+    import re
+    if not re.fullmatch(r"[0-9a-f]{16}\.(jpg|png|webp|gif|mp4|webm)", nom): raise HTTPException(404)
+    f = os.path.join(DATA, "photos", nom)
+    if not os.path.isfile(f): raise HTTPException(404)
+    return FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+@app.get("/parents")
+def page_parents():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "parents.html"))
+
+app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
+
+@app.get("/")
+def index():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "index.html"))
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "manifest.webmanifest"), media_type="application/manifest+json")

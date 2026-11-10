@@ -1,0 +1,7 @@
+data/
+.git/
+*.bak
+*.bak-*
+*.avant-*
+revisions.conf
+.env

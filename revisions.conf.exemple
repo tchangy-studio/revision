@@ -1,0 +1,29 @@
+# =====================================================================
+#  revisions.conf — tout ce qui est propre à la maison
+#  (les autres réglages : prix, XP, récré, joueurs… se font dans
+#   l'espace parents : http://<adresse>/parents)
+#  Après une modification : docker compose up -d
+# =====================================================================
+
+# Port de l'appli sur la machine (http://<ip-de-la-machine>:PORT)
+PORT=8010
+
+# Fuseau horaire au format POSIX (l'image Docker n'a pas la base des fuseaux)
+# France : CET-1CEST,M3.5.0,M10.5.0/3
+TZ=CET-1CEST,M3.5.0,M10.5.0/3
+
+# Home Assistant : adresse(s) IP autorisée(s) à donner des points et valider
+# les achats sans code PIN (séparées par des virgules). Vide = pas de Home Assistant.
+HA_IPS=
+
+# Reverse proxy (Caddy, Nginx…) placé devant l'appli : son adresse IP.
+# Sans reverse proxy : 127.0.0.1
+PROXY_IPS=127.0.0.1
+
+# Joueurs créés au TOUT PREMIER lancement seulement (ensuite : espace parents → Joueurs)
+# Format : Prénom:NIVEAU[:switch] séparés par des virgules — niveaux : GS, CE1, TOUS
+# « switch » = le joueur peut acheter du temps d'écran
+JOUEURS=Léo:CE1:switch,Lina:GS
+
+# Nom de l'écran dans la boutique : « 30 min de … » (Switch, tablette, console…)
+ECRAN_NOM=tablette

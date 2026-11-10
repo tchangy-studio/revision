@@ -1,0 +1,355 @@
+// Révisions — jeux, XP, avatars. Aucune dépendance.
+const $ = (s, el = document) => el.querySelector(s);
+const ecran = $("#ecran"), titre = $("#titre"), retour = $("#retour"), badge = $("#badge-xp");
+let enfants = [], enfant = null, pile = [];
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const melange = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const api = async (u, body) => { const r = await fetch(u, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}); if (!r.ok) throw new Error(await r.text()); return r.json(); };
+
+// ---------- voix ----------
+let voix = null, voixEn = null;
+function choisirVoix() {
+  const toutes = speechSynthesis.getVoices(), v = toutes.filter(v => v.lang && v.lang.startsWith("fr")), e = toutes.filter(v => v.lang && /^en/i.test(v.lang));
+  voix = v.find(x => /fr-FR/i.test(x.lang)) || v[0] || null;
+  voixEn = e.find(x => /en-GB/i.test(x.lang)) || e.find(x => /en-US/i.test(x.lang)) || e[0] || null;   // pour les jeux d'anglais
+}
+if ("speechSynthesis" in window) { choisirVoix(); speechSynthesis.onvoiceschanged = choisirVoix; }
+const NOM_LETTRE = new Proxy({ A: "ah" }, { get: (o, k) => o[k] || k });
+// à l'oral : + − × ÷ = < dits en mots, sans émojis ni balises ; [[…]] est lu avec la voix anglaise
+const pourOral = t => String(t).replace(/<[^>]+>/g, " ").replace(/ \+ /g, " plus ").replace(/ − /g, " moins ").replace(/ × /g, " fois ").replace(/ ÷ /g, " divisé par ")
+  .replace(/ = /g, " égale ").replace(/ [<↔] /g, ", ").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, "");
+const enGras = t => String(t).replace(/\[\[(.+?)\]\]/g, "<b>$1</b>");
+function dire(t) {
+  if (!("speechSynthesis" in window) || !t) return; speechSynthesis.cancel();
+  const morceaux = String(t).split(/\[\[(.+?)\]\]/).map((x, i) => [i % 2 === 1, i % 2 ? x : pourOral(x)]).filter(([, x]) => x.trim());
+  return new Promise(r => {
+    if (!morceaux.length) return r();
+    morceaux.forEach(([en, x], k) => {
+      const u = new SpeechSynthesisUtterance(x); u.lang = en ? "en-GB" : "fr-FR"; const vx = en ? voixEn : voix; if (vx) u.voice = vx; u.rate = en ? 0.85 : 0.9;
+      if (k === morceaux.length - 1) u.onend = u.onerror = r;
+      speechSynthesis.speak(u);
+    });
+    setTimeout(r, 25000);
+  });
+}
+// après une erreur : l'explication s'affiche et se lit ; on continue quand l'enfant a compris
+function boiteExplication(ecrit, dit, parole, ensuite) {
+  ecran.insertAdjacentHTML("beforeend", `<div class="carte explication"><p>💡 ${enGras(ecrit)}</p>
+    <p class="centre"><button class="haut-parleur" id="reexp">🔊 Réécouter</button> <button class="primaire" id="compris" disabled>J'ai compris ➜</button></p></div>`);
+  const b = $("#compris"); $(".explication").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  Promise.race([Promise.resolve(parole), new Promise(r => setTimeout(r, 20000))]).then(() => b.disabled = false);
+  $("#reexp").onclick = () => dire(dit);
+  b.onclick = () => { b.disabled = true; speechSynthesis.cancel(); ensuite(); };
+}
+
+// ---------- les jeux sont dans jeux.js ----------
+
+// ---------- écrans ----------
+function nav(f, t) { pile.push(f); afficher(f, t); }
+function afficher(f, t) { retour.hidden = pile.length <= 1; titre.textContent = t || "Révisions"; f(); window.scrollTo(0, 0); }
+retour.onclick = () => { speechSynthesis && speechSynthesis.cancel(); pile.pop(); const f = pile[pile.length - 1]; if (f) f(); retour.hidden = pile.length <= 1; if (pile.length <= 1) { titre.textContent = "Révisions"; badge.hidden = true; } };
+const eur = c => `${c} 🪙`;
+const eurDit = c => `${c} pièce${Math.abs(c) > 1 ? "s" : ""} de platine`;
+function majBadge() { if (!enfant) { badge.hidden = true; return; } badge.hidden = false; badge.textContent = `⭐ ${enfant.xp_semaine} XP · ${eur(enfant.tirelire)}`; }
+
+async function accueil() {
+  enfant = null; badge.hidden = true; titre.textContent = "Qui joue ?"; appliquerFond(null);
+  enfants = await api("/api/enfants");
+  if (!enfants.length) { ecran.innerHTML = `<div class="fin carte"><div class="gros">👋</div><h2>Bienvenue !</h2><p>Aucun joueur pour l'instant.</p><a class="primaire" href="/parents">Espace parents → Joueurs</a></div>`; return; }
+  ecran.innerHTML = `<div class="grille">${enfants.map(e => `
+    <button class="carte enfant" data-id="${e.id}">
+      <div class="avatar">${e.avatar}</div><div class="nom">${e.nom}</div>
+      <div class="info">Niveau ${e.niveau} · ${e.xp_semaine} XP cette semaine</div>
+      <div class="barre"><div style="width:${100 - Math.min(100, e.xp_niveau_suivant)}%"></div></div>
+    </button>`).join("")}</div>
+    <p class="section" style="text-align:center"><button class="haut-parleur" id="vclass">🏆 Classement de la semaine</button></p>`;
+  ecran.querySelectorAll(".enfant").forEach(b => b.onclick = () => { enfant = enfants.find(e => e.id === b.dataset.id); nav(pageEnfant, enfant.nom); });
+  $("#vclass").onclick = () => nav(classement, "Classement");
+}
+
+function pageEnfant() {
+  titre.textContent = `${enfant.avatar} ${enfant.nom}`; majBadge(); appliquerFond(enfant.fond);
+  const jeux = Object.entries(JEUX).filter(([, j]) => enfant.niveau_scolaire === "TOUS" || j.niveau === enfant.niveau_scolaire);
+  ecran.innerHTML = `<div class="carte tirelire"><span class="ico">🐷</span><div><b>Mes pièces de platine : ${eur(enfant.tirelire)}</b>
+      <div class="info">Gagné aujourd'hui : ${eur(enfant.gagne_jour)} sur ${eur(enfant.max_jour)} maximum</div>
+      <div class="barre"><div style="width:${Math.min(100, 100 * enfant.gagne_jour / enfant.max_jour)}%"></div></div>
+      <div class="info" style="margin-top:8px">Révisions du jour : ${Math.min(enfant.xp_quiz_jour, enfant.xp_max_jour)} / ${enfant.xp_max_jour} XP · 🎮 récré à ${enfant.xp_objectif_jour} XP</div>
+      <div class="barre repere" style="--obj:${100 * enfant.xp_objectif_jour / enfant.xp_max_jour}%"><div style="width:${Math.min(100, 100 * enfant.xp_quiz_jour / enfant.xp_max_jour)}%;background:linear-gradient(90deg,var(--bleu),var(--vert))"></div></div></div></div>
+    <button class="carte recre ${enfant.xp_quiz_jour >= enfant.xp_objectif_jour ? "ouverte" : ""}" id="b-recre">${enfant.xp_quiz_jour >= enfant.xp_objectif_jour
+      ? `🎮 <b>La récré est ouverte !</b> Mini-jeux pendant ${enfant.recre_minutes || 10} minutes`
+      : `🔒 <b>Récré</b> : encore ${enfant.xp_objectif_jour - enfant.xp_quiz_jour} XP pour débloquer les mini-jeux`}</button>
+    ${enfant.xp_quiz_jour >= enfant.xp_max_jour ? `<div class="carte fini-jour">🎉 <b>Bravo, tes révisions du jour sont finies !</b><br>Tu peux encore t'entraîner, mais sans gagner de points ni de pièces. Le mieux maintenant : va jouer, lire ou dessiner, et reviens demain !</div>` : ""}
+    ${CATS.map(([c, t]) => [t, jeux.filter(([, j]) => (j.cat || "nombres") === c)]).filter(([, l]) => l.length).map(([t, l]) => `<p class="section">${t}</p>
+    <div class="grille jeux">${l.map(([k, j]) => `<button class="carte jeu" data-k="${k}"><span class="ico">${j.ico}</span>${j.nom}</button>`).join("")}</div>`).join("")}
+    <p class="section">Mes trucs :</p>
+    <div class="grille">
+      <button class="carte jeu" id="b-bo"><span class="ico">🛍️</span>La boutique</button>
+      <button class="carte jeu" id="b-av"><span class="ico">${enfant.avatar}</span>Avatars et fonds</button>
+      <button class="carte jeu" id="b-hi"><span class="ico">📜</span>Mes points</button>
+    </div>`;
+  ecran.querySelectorAll("[data-k]").forEach(b => b.onclick = () => nav(() => jouer(b.dataset.k), JEUX[b.dataset.k].nom));
+  $("#b-av").onclick = () => nav(avatars, "Avatars et fonds");
+  $("#b-recre").onclick = () => nav(pageRecre, "🎮 La récré");
+  $("#b-bo").onclick = () => nav(boutique, "La boutique");
+  $("#b-hi").onclick = () => nav(historique, "Mes points");
+  if (enfant.niveau_scolaire !== "CE1") dire(`Bonjour ${enfant.nom} ! Choisis ton jeu.`);
+}
+
+const VITESSES = [{ ico: "⚡", nom: "Éclair", dit: "Éclair !" }, { ico: "🚀", nom: "Rapide", dit: "Rapide !" }, { ico: "🐢", nom: "Bien", dit: "Bravo !" }, { ico: "⏳", nom: "Un peu lent", dit: "C'est juste, mais un peu lent !" }];
+let CONFIG = { chrono: [6, 12, 25], chrono_xp: [4, 3, 2, 1], chrono_pieces: [2, 1, 1, 0] };
+fetch("/api/config").then(r => r.json()).then(c => CONFIG = c).catch(() => {});
+// jauge du chrono : 4 zones colorées (⚡ 🚀 🐢 ⏳) et un curseur qui avance avec le temps
+function jauge() {
+  const [e, r, l] = CONFIG.chrono, max = l * 1.25, w = x => (100 * x / max).toFixed(2) + "%";
+  const zones = [[0, e, "var(--vert)"], [e, r, "var(--jaune)"], [r, l, "#ff9f43"], [l, max, "var(--rouge)"]];
+  return `<div class="chrono"><div class="jauge">${zones.map(([a, b, c], n) => `<div class="zone" style="left:${w(a)};width:${w(b - a)};background:${c}">${VITESSES[n].ico}</div>`).join("")}<div id="curseur"></div></div><span id="chs">⏱️</span></div>`;
+}
+async function jouer(k) {
+  try { CONFIG = await api("/api/config"); } catch (e) {}
+  const jeu = JEUX[k], N = jeu.n, res = [], vit = [], bonus = { defis: 0, defis_rates: 0, ops: 0 };
+  const entrainement = enfant.xp_quiz_jour >= enfant.xp_max_jour;
+  let i = 0, verrou = false, sel = null, t0 = null, anim = null;
+  const etape = () => {
+    const estDefi = !!jeu.defi && i > 0 && Math.random() < 0.2;   // ~1 question sur 5 : notion simple de la classe au-dessus
+    const q = estDefi ? jeu.defi() : jeu.gen(); sel = null; verrou = false; t0 = null; cancelAnimationFrame(anim);
+    const dit = (estDefi ? "Question défi ! " : "") + q.dire;
+    const prog = `<div class="progression">${Array.from({ length: N }, (_, j) => `<span class="${j < i ? (res[j] ? "ok" : "ko") : j === i ? "cur" : ""}"></span>`).join("")}</div>${entrainement ? `<div class="entr">🏋️ Entraînement : sans points</div>` : ""}${estDefi ? `<div class="defi">⭐ Question défi !</div>` : ""}`;
+    const haut = (consigne, chrono) => `<div class="question">${q.gros ? `<div class="gros ${q.petit ? "moyen" : ""}">${q.gros}</div>` : ""}<div class="consigne">${consigne}</div>
+      <button class="haut-parleur" id="reec">🔊 Réécouter</button>${chrono ? jauge() : ""}</div>`;
+    const tic = () => {
+      if (t0 === null || verrou) return;
+      const t = (performance.now() - t0) / 1000, [e, r, l] = CONFIG.chrono, niv = t < e ? 0 : t < r ? 1 : t < l ? 2 : 3;
+      const cur = $("#curseur"); if (!cur) return;
+      cur.style.left = Math.min(100, 100 * t / (l * 1.25)) + "%";
+      $("#chs").textContent = `${VITESSES[niv].ico} ${Math.floor(t)} s`;
+      anim = requestAnimationFrame(tic);
+    };
+    // problèmes : d'abord choisir l'opération, ensuite le résultat
+    if (q.op) {
+      const question = q.opPremier ? "Quelle opération faut-il faire en premier ?" : "Quelle opération faut-il faire ?";
+      ecran.innerHTML = prog + haut(q.consigne, false) + `<p class="section centre">${question}</p><div class="reponses ops">${Object.keys(OPS).map(o => `<button class="rep" data-o="${o}">${o}</button>`).join("")}</div>`;
+      $("#reec").onclick = () => dire(dit + " " + question);
+      setTimeout(() => dire(dit + " " + question), 250);
+      let fait = false;
+      ecran.querySelectorAll("[data-o]").forEach(b => b.onclick = async () => {
+        if (fait) return; fait = true;
+        const ok = b.dataset.o === q.op; if (ok) bonus.ops++;
+        b.classList.add(ok ? "bon" : "faux"); if (!ok) { b.classList.add("secoue"); ecran.querySelector(`[data-o="${q.op}"]`).classList.add("bon"); }
+        if (!ok && q.pourquoi) {   // on explique pourquoi cette opération
+          const t = `Il fallait faire ${OPS[q.op]} : ${q.pourquoi}.`;
+          return boiteExplication(t, t, dire(`Non. ${t}`), () => reponses(true));
+        }
+        const p = dire(ok ? `Oui, il faut faire ${OPS[q.op]} !` : `Non, il fallait faire ${OPS[q.op]}.`);
+        await Promise.race([Promise.resolve(p), new Promise(r => setTimeout(r, 8000))]);
+        setTimeout(() => reponses(true), 300);
+      });
+    } else reponses(false);
+
+    function reponses(apresOp) {
+      ecran.innerHTML = prog + haut(apresOp ? `${q.consigne}<br><b>Quel est le résultat ?</b>` : q.consigne, jeu.chrono) + `
+        <div class="reponses">${q.choix.map((c, j) => `<button class="rep ${c.mot ? "mot" : ""} ${c.img ? "img" : ""} ${c.couleur ? "couleur" : ""}" data-j="${j}" style="${c.couleur ? `background:${c.couleur}` : ""}">${c.label}</button>`).join("")}</div>
+        ${q.lireChoix ? `<p style="text-align:center"><button class="primaire" id="valider" disabled>✔ Valider</button></p>` : ""}`;
+      $("#reec").onclick = () => dire(apresOp ? "Quel est le résultat ?" : dit);
+      setTimeout(() => { const p = dire(apresOp ? "Quel est le résultat ?" : dit); if (jeu.chrono) Promise.race([Promise.resolve(p), new Promise(r => setTimeout(r, 6000))]).then(() => { if (!verrou) { t0 = performance.now(); tic(); } }); }, 250);
+      const boutons = [...ecran.querySelectorAll(".rep")];
+      const repondre = j => {
+        if (verrou) return; verrou = true;
+        const c = q.choix[j], ok = c.valeur === q.bonne;
+        res.push(ok); cancelAnimationFrame(anim);
+        if (estDefi) ok ? bonus.defis++ : bonus.defis_rates++;
+        let niv = null;
+        if (jeu.chrono && ok) {
+          const t = t0 === null ? 0 : (performance.now() - t0) / 1000, [e, r, l] = CONFIG.chrono;
+          niv = t < e ? 0 : t < r ? 1 : t < l ? 2 : 3; vit.push(niv);
+          $("#chs").textContent = `${VITESSES[niv].ico} ${VITESSES[niv].nom} ! +${CONFIG.chrono_xp[niv]} XP`;
+        }
+        boutons[j].classList.add(ok ? "bon" : "faux");
+        if (!ok) { boutons[j].classList.add("secoue"); boutons[q.choix.findIndex(x => x.valeur === q.bonne)].classList.add("bon"); }
+        const parle = q.parle || (v => { const x = q.choix.find(y => y.valeur === v); return String((x && x.label) || v); });
+        const bravo = estDefi ? "Défi réussi, bravo !" : niv !== null ? VITESSES[niv].dit : pick(["Bravo !", "Super !", "Génial !", "Oui, c'est ça !"]);
+        const ex = q.explique, exE = ex && (typeof ex === "object" ? ex.ecrit : ex), exD = ex && (typeof ex === "object" ? ex.dit : ex);
+        const parole = dire(ok ? bravo : `Tu t'es trompé ! Tu as choisi ${parle(c.valeur)} ; il fallait choisir ${parle(q.bonne)} ! ${exD || ""}`);
+        if (ok) pluie(estDefi ? ["⭐", "🏅", "✨"] : niv === 0 ? ["⚡", "⭐", "✨"] : ["⭐", "✨"], estDefi || niv === 0 ? 12 : 6);
+        const suite = () => { i++; i < N ? etape() : fin(k, res, jeu.chrono ? vit : null, bonus); };
+        if (ok) Promise.race([Promise.resolve(parole), new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(suite, niv === 3 ? 900 : 400));
+        else if (exE) boiteExplication(exE, exD, parole, suite);
+        else Promise.race([Promise.resolve(parole), new Promise(r => setTimeout(r, 15000))]).then(() => setTimeout(suite, 1500));
+      };
+      boutons.forEach((b, j) => b.onclick = () => {
+        if (q.lireChoix) { dire(q.choix[j].dit || q.choix[j].label); sel = j; boutons.forEach(x => x.style.outline = ""); b.style.outline = "4px solid var(--jaune)"; $("#valider").disabled = false; }
+        else repondre(j);
+      });
+      if (q.lireChoix) $("#valider").onclick = () => sel !== null && repondre(sel);
+    }
+  };
+  etape();
+}
+
+async function fin(k, res, vit, bonus = {}) {
+  const bonnes = res.filter(Boolean).length, total = res.length;
+  const corps = { enfant: enfant.id, jeu: JEUX[k].nom, bonnes, total, ...bonus }; if (vit) corps.vitesses = vit;
+  let r; try { r = await api("/api/resultat", corps); } catch (e) { r = { xp: 0, erreur: true }; }
+  const avant = enfant.niveau; if (r.enfant) { enfant = r.enfant; majBadge(); }
+  const monte = r.enfant && r.enfant.niveau > avant;
+  ecran.innerHTML = `<div class="fin carte">
+      <div class="gros">${bonnes === total ? "🏆" : bonnes >= total / 2 ? "😃" : "💪"}</div>
+      <h2>${bonnes} / ${total} bonnes réponses</h2>
+      ${bonus.defis ? `<p style="font-size:1.3rem">🏅 ${bonus.defis} question${bonus.defis > 1 ? "s" : ""} défi réussie${bonus.defis > 1 ? "s" : ""} !</p>` : ""}
+      ${bonus.ops ? `<p style="font-size:1.1rem">🧠 Bonne opération trouvée ${bonus.ops} fois</p>` : ""}
+      ${vit && vit.length ? `<p style="font-size:1.4rem">${VITESSES.map((v, n) => vit.filter(x => x === n).length ? `${v.ico} × ${vit.filter(x => x === n).length}` : "").filter(Boolean).join(" · ")}</p>` : ""}
+      <div class="xp">+${r.xp} XP · +${eur(r.cents || 0)}</div>
+      ${r.plafond_atteint ? `<p>Tu as gagné les ${eur(enfant.max_jour)} maximum d'aujourd'hui. Reviens demain pour remplir ta tirelire !</p>` : ""}
+      ${r.entrainement ? `<p>🏋️ C'était de l'entraînement : tes révisions du jour étaient déjà finies. Bravo quand même !</p>` : ""}
+      ${r.xp_fini ? `<p>🎉 Tu as fini tes révisions du jour ! Va jouer, et reviens demain pour gagner encore des points.</p>` : ""}
+      ${monte ? `<p class="xp">⬆ Niveau ${enfant.niveau} ! Nouvel avatar : ${enfant.avatars_debloques.slice(-1)[0]}</p>` : ""}
+      <p>Dans ta tirelire : <b>${eur(enfant.tirelire)}</b></p>
+      <button class="primaire" id="rejouer">🔁 Rejouer</button><button class="primaire" id="menu">🏠 Menu</button>
+    </div>`;
+  pluie(bonnes === total ? ["⭐", "🎉", "✨", "🏆"] : ["⭐"], bonnes === total ? 30 : 8);
+  dire(`${bonnes} sur ${total} ! Tu gagnes ${r.xp} points` + (r.cents ? ` et ${eurDit(r.cents)}.` : ".") + (monte ? ` Niveau ${enfant.niveau} !` : ""));
+  $("#rejouer").onclick = () => jouer(k);
+  $("#menu").onclick = () => { pile.pop(); pageEnfant(); };
+}
+
+// fonds d'écran : dégradé + petit motif d'émojis en filigrane
+const motif = e => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><text x='10' y='40' font-size='26' opacity='.16'>${e}</text><text x='70' y='100' font-size='22' opacity='.12'>${e}</text></svg>`)}")`;
+const FONDS = {
+  nuit: { nom: "Nuit étoilée", fond: "radial-gradient(circle at 20% 0%,#3b2a8f 0,#1e1650 55%)", e: "✨" },
+  ocean: { nom: "Océan", fond: "linear-gradient(180deg,#0a4f8a,#06253f)", e: "🐠" },
+  jungle: { nom: "Jungle", fond: "linear-gradient(180deg,#1f6b3a,#0b2e19)", e: "🌿" },
+  bonbons: { nom: "Bonbons", fond: "linear-gradient(160deg,#b8327a,#5a1a6b)", e: "🍬" },
+  espace: { nom: "Espace", fond: "radial-gradient(circle at 70% 20%,#1b2a6b 0,#03030f 70%)", e: "🪐" },
+  coucher: { nom: "Coucher de soleil", fond: "linear-gradient(180deg,#e2563f,#6b2a7a 60%,#241040)", e: "🌅" },
+  neige: { nom: "Neige", fond: "linear-gradient(180deg,#3a6ea5,#1b3657)", e: "❄️" },
+  lave: { nom: "Volcan", fond: "linear-gradient(180deg,#8a1c0c,#2a0703)", e: "🔥" },
+  arcenciel: { nom: "Arc-en-ciel", fond: "linear-gradient(160deg,#c0392b,#d68910,#1e8449,#1f618d,#6c3483)", e: "🌈" },
+  ninja: { nom: "Égouts ninja", fond: "linear-gradient(180deg,#1d4d2b,#0e1f14)", e: "🐢" },
+  galaxie: { nom: "Galaxie", fond: "radial-gradient(ellipse at 30% 30%,#7b2ff7 0,#1a0b3d 45%,#000 100%)", e: "🌌" },
+  royal: { nom: "Trésor royal", fond: "linear-gradient(160deg,#7a5a00,#3d2a00)", e: "👑" },
+  orage: { nom: "Orage électrique", fond: "linear-gradient(180deg,#2b3a55,#11151f)", e: "⚡" },
+  champignons: { nom: "Champignons géants", fond: "linear-gradient(180deg,#2e7d32,#123d16)", e: "🍄" },
+  cubes: { nom: "Monde en cubes", fond: "linear-gradient(180deg,#4f8f3a 0,#4f8f3a 35%,#7a5230 35%,#4a3018)", e: "🟩" },
+  sorciers: { nom: "Sorciers", fond: "radial-gradient(circle at 50% 10%,#5b3b8c 0,#1c0f33 70%)", e: "🧙" },
+  concert: { nom: "Concert", fond: "radial-gradient(ellipse at 50% 0%,#ff4fa3 0,#5a1660 40%,#12051c 80%)", e: "🎤" },
+  tambours: { nom: "Jungle sauvage", fond: "linear-gradient(180deg,#5d7a2a,#26340f)", e: "🥁" },
+  vaisseaux: { nom: "Vaisseaux de l'espace", fond: "radial-gradient(circle at 80% 80%,#24427a 0,#060a1a 60%)", e: "🛸" },
+};
+const ORDRE_FONDS = ["nuit", "ocean", "jungle", "bonbons", "orage", "espace", "champignons", "coucher", "cubes", "neige", "sorciers", "lave", "concert", "arcenciel", "tambours", "ninja", "vaisseaux", "galaxie", "royal"];
+const fondPerso = id => ((enfant && enfant.fonds_perso) || []).find(f => f.id === id);
+// animations des fonds : type de mouvement + émojis (légères : ~16 éléments, coupées si l'appareil demande moins d'animations)
+const ANIM = {
+  nuit: ["scintille", ["✨", "⭐"]], ocean: ["monte", ["🫧", "🫧", "🐟"]], jungle: ["tombe", ["🍃", "🌿"]], bonbons: ["tombe", ["🍬", "🍭", "🍩"]],
+  orage: ["eclair", ["🌧️", "💧"]], espace: ["scintille", ["⭐", "✨", "🪐"]], champignons: ["monte", ["✨", "🍄"]], coucher: ["derive", ["🐦", "☁️"]],
+  cubes: ["tombe", ["🟩", "🟫", "🟨"]], neige: ["tombe", ["❄️", "❄️", "⛄"]], sorciers: ["scintille", ["✨", "🌙", "🦉"]], lave: ["monte", ["🔥", "✨"]],
+  concert: ["faisceaux", ["🎵", "🎶", "✨"]], arcenciel: ["monte", ["🌈", "☁️", "✨"]], tambours: ["tombe", ["🍃", "🥁"]], ninja: ["monte", ["🫧", "🐢"]],
+  vaisseaux: ["derive", ["🛸", "🚀", "⭐"]], galaxie: ["scintille", ["⭐", "✨", "💫"]], royal: ["scintille", ["✨", "💎", "👑"]],
+};
+function couche() { let d = document.getElementById("deco"); if (!d) { d = document.createElement("div"); d.id = "deco"; document.body.prepend(d); } return d; }
+function animerFond(id, p) {
+  const d = couche(); d.innerHTML = ""; d.className = "";
+  if (!id || !enfant || !enfant.fonds_animes || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (p && /\.(mp4|webm)$/.test(p.image)) { d.innerHTML = `<video src="${p.image}" autoplay muted loop playsinline></video>`; return; }
+  const a = ANIM[id]; if (!a) return;
+  const [type, emos] = a; d.className = type;
+  if (type === "faisceaux") d.innerHTML = `<i class="faisceau f1"></i><i class="faisceau f2"></i><i class="faisceau f3"></i>`;
+  if (type === "eclair") d.innerHTML = `<i class="flash"></i>`;
+  for (let k = 0; k < 16; k++) {
+    const s = document.createElement("span"); s.textContent = emos[k % emos.length];
+    s.style.left = rnd(0, 96) + "%"; s.style.top = rnd(0, 96) + "%"; s.style.fontSize = rnd(14, 34) + "px";
+    s.style.animationDuration = (type === "scintille" ? rnd(20, 50) / 10 : rnd(90, 220) / 10) + "s"; s.style.animationDelay = -rnd(0, 200) / 10 + "s";
+    d.appendChild(s);
+  }
+}
+function appliquerFond(id) {
+  const p = fondPerso(id);
+  animerFond(id, p);
+  if (p) { document.body.style.background = /\.(mp4|webm)$/.test(p.image) ? "#1e1650" : `linear-gradient(rgba(20,12,60,.35),rgba(20,12,60,.55)), url("${p.image}") center / cover no-repeat, #1e1650`; document.body.style.backgroundAttachment = "fixed"; return; }
+  const f = FONDS[id] || FONDS.nuit;
+  document.body.style.background = id && FONDS[id] ? `${motif(f.e)}, ${f.fond}` : "";
+  document.body.style.backgroundAttachment = "fixed";
+}
+function avatars() {
+  ecran.innerHTML = `<p class="section">Gagne des XP pour débloquer de nouveaux avatars (un tous les 100 XP).</p>
+    <div class="avatars">${["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑"].map(a => {
+      const ok = enfant.avatars_debloques.includes(a);
+      return `<button class="${ok ? "" : "verrou"} ${a === enfant.avatar ? "sel" : ""}" data-a="${a}" ${ok ? "" : "disabled"}>${a}</button>`; }).join("")}</div>
+    <p style="text-align:center">Encore <b>${enfant.xp_niveau_suivant} XP</b> pour le prochain !</p>`;
+  const perso = (enfant.fonds_perso || []).map(p => {
+    const ok = (enfant.fonds_debloques || []).includes(p.id);
+    return `<button class="fond-choix ${ok ? "" : "verrou"} ${p.id === enfant.fond ? "sel" : ""}" data-f="${p.id}" ${ok ? "" : "disabled"} style="background:url('${p.image}') center / cover">
+      <span class="fe">${ok ? (/\.(mp4|webm)$/.test(p.image) ? "🎬" : "") : "🔒"}</span><span class="fond-nom">${p.nom}</span>${ok ? "" : `<small>niveau ${p.niveau}</small>`}</button>`; }).join("");
+  ecran.innerHTML += `<p class="section">🖼️ Mes fonds d'écran</p><div class="fonds">${perso}${ORDRE_FONDS.map(id => [id, FONDS[id]]).map(([id, f]) => {
+      const ok = (enfant.fonds_debloques || ["nuit"]).includes(id), niv = (enfant.fonds_niveaux || {})[id] || 1;
+      return `<button class="fond-choix ${ok ? "" : "verrou"} ${id === enfant.fond ? "sel" : ""}" data-f="${id}" ${ok ? "" : "disabled"} style="background:${motif(f.e)}, ${f.fond}">
+        <span class="fe">${ok ? f.e : "🔒"}</span><span>${f.nom}</span>${ok ? "" : `<small>niveau ${niv}</small>`}</button>`; }).join("")}</div>`;
+  ecran.querySelectorAll("[data-a]:not([disabled])").forEach(b => b.onclick = async () => { enfant = await api("/api/avatar", { enfant: enfant.id, avatar: b.dataset.a }); titre.textContent = `${enfant.avatar} ${enfant.nom}`; avatars(); pluie([enfant.avatar], 10); });
+  ecran.querySelectorAll("[data-f]:not([disabled])").forEach(b => b.onclick = async () => { enfant = await api("/api/fond", { enfant: enfant.id, fond: b.dataset.f }); appliquerFond(enfant.fond); avatars(); pluie([FONDS[enfant.fond] ? FONDS[enfant.fond].e : "🌟"], 10); });
+}
+
+async function historique() {
+  const h = await api(`/api/historique?enfant=${enfant.id}`);
+  ecran.innerHTML = `<div class="carte" style="text-align:left"><table>${h.map(x => `<tr><td>${x.ts.slice(5, 16).replace("-", "/")}</td><td>${x.raison}${x.detail ? ` (${x.detail})` : ""}</td><td class="${x.delta >= 0 ? "plus" : "moins"}">${x.delta >= 0 ? "+" : ""}${x.delta} XP</td><td class="${x.cents >= 0 ? "plus" : "moins"}">${x.cents ? (x.cents > 0 ? "+" : "−") + eur(Math.abs(x.cents)) : ""}</td></tr>`).join("") || "<tr><td>Rien pour l'instant</td></tr>"}</table></div>`;
+}
+
+async function classement() {
+  const l = (await api("/api/enfants")).filter(e => !e.test).sort((a, b) => b.xp_semaine - a.xp_semaine);
+  const med = ["🥇", "🥈", "🥉"];
+  ecran.innerHTML = `<div class="podium">${l.map((e, i) => `<div style="height:${150 - i * 30}px"><div class="a">${e.avatar}</div><b>${med[i] || ""} ${e.nom}</b><div>${e.xp_semaine} XP</div></div>`).join("")}</div>
+    <p style="text-align:center;opacity:.8">Classement de la semaine (remis à zéro chaque lundi)</p>`;
+}
+
+const visuel = a => a.photo ? `<img class="photo" src="${a.photo}" alt="" loading="lazy">` : `<span class="ico">${a.ico}</span>`;
+const grandVisuel = a => a.photo ? `<img class="grande-photo" src="${a.photo}" alt="">` : `<div class="gros">${a.ico}</div>`;
+async function boutique() {
+  const b = await api(`/api/boutique?enfant=${enfant.id}`); enfant.tirelire = b.tirelire; majBadge();
+  ecran.innerHTML = `<div class="carte tirelire"><span class="ico">🐷</span><div><b>Mes pièces de platine : ${eur(b.tirelire)}</b>
+      <div class="info">Économise pour t'offrir ce que tu veux !</div></div></div>
+    <div class="grille" style="margin-top:16px">${b.articles.map(a => {
+      const ok = b.tirelire >= a.prix, manque = a.prix - b.tirelire;
+      return `<button class="carte jeu article ${ok ? "" : "cher"}" data-id="${a.id}">${visuel(a)}${a.nom}
+        <div class="prix">${eur(a.prix)}</div>${ok ? "" : `<div class="info">Encore ${eur(manque)} à économiser</div>`}</button>`; }).join("")}</div>
+    <p class="section">Mes achats :</p>
+    <div class="carte" style="text-align:left"><table>${b.achats.map(x => `<tr><td>${x.ico} ${x.nom}</td><td>${eur(x.prix)}</td><td>${x.statut === "fait" ? "✅ reçu" : "⏳ en préparation"}</td></tr>`).join("") || "<tr><td>Pas encore d'achat</td></tr>"}</table></div>`;
+  ecran.querySelectorAll(".article").forEach(btn => btn.onclick = () => {
+    const a = b.articles.find(x => x.id === btn.dataset.id);
+    if (b.tirelire < a.prix) { dire(`Il te manque ${eurDit(a.prix - b.tirelire)}. Continue à jouer !`); btn.classList.add("secoue"); setTimeout(() => btn.classList.remove("secoue"), 400); return; }
+    confirmer(a, b.tirelire);
+  });
+}
+
+function confirmer(a, tirelire) {
+  ecran.innerHTML = `<div class="fin carte">${grandVisuel(a)}<h2>${a.nom}</h2>
+      <p class="xp">${eur(a.prix)}</p><p>Il te restera <b>${eur(tirelire - a.prix)}</b>.</p>
+      <button class="primaire" id="oui">✔ J'achète</button><button class="primaire" id="non" style="background:#8a86b8">✖ Non, j'économise</button></div>`;
+  dire(`Tu veux acheter ${a.nom} pour ${eurDit(a.prix)} ? Il te restera ${eurDit(tirelire - a.prix)}.`);
+  $("#non").onclick = () => boutique();
+  $("#oui").onclick = async () => {
+    const r = await api("/api/acheter", { enfant: enfant.id, article: a.id }); enfant = r.enfant; majBadge();
+    if (a.id === "tirage") return tirage(r.obtenu);
+    ecran.innerHTML = `<div class="fin carte">${grandVisuel(r.obtenu)}<h2>Acheté !</h2><p>${r.obtenu.nom}</p>
+      <p>${a.type === "switch" ? "Papa ou maman vont ajouter ton temps d'écran." : "Il va être fabriqué pour toi !"}</p><button class="primaire" id="ok">👍 Super</button></div>`;
+    pluie(["🪙", "✨", r.obtenu.ico], 20); dire(`Bravo ! Tu as acheté ${r.obtenu.nom}.`);
+    $("#ok").onclick = () => boutique();
+  };
+}
+
+function tirage(obtenu) {
+  const icos = ["🔑", "🌀", "🌪️", "🎵", "⚪", "🎶", "🐱", "🪀", "🐴", "🐉", "🦄", "🐲"]; let k = 0;
+  ecran.innerHTML = `<div class="fin carte"><div class="gros" id="roue">🎁</div><h2 id="t-nom">Tirage en cours…</h2><div id="t-suite"></div></div>`;
+  dire("Tirage en cours !");
+  const t = setInterval(() => { $("#roue").textContent = icos[k++ % icos.length]; }, 90 + k);
+  setTimeout(() => {
+    clearInterval(t); if (obtenu.photo) $("#roue").outerHTML = grandVisuel(obtenu); else $("#roue").textContent = obtenu.ico; $("#t-nom").textContent = obtenu.nom;
+    $("#t-suite").innerHTML = `<p>Papa va l'imprimer pour toi !</p><button class="primaire" id="ok">🎉 Trop bien</button>`;
+    pluie(["🎉", "✨", obtenu.ico], 30); dire(`Tu as gagné : ${obtenu.nom} !`);
+    $("#ok").onclick = () => boutique();
+  }, 2600);
+}
+
+function pluie(emojis, n) {
+  const p = $("#pluie");
+  for (let k = 0; k < n; k++) { const e = document.createElement("i"); e.textContent = pick(emojis); e.style.left = rnd(0, 95) + "vw"; e.style.animationDelay = (Math.random() * .5) + "s"; p.appendChild(e); setTimeout(() => e.remove(), 2300); }
+}
+
+pile = [accueil]; accueil().catch(e => { ecran.innerHTML = `<p>Erreur de connexion : ${e.message}</p>`; });

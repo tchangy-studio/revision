@@ -1,0 +1,11 @@
+# Révisions — tous les réglages propres à la maison sont dans revisions.conf
+services:
+  revisions:
+    build: .
+    container_name: revisions
+    restart: unless-stopped
+    env_file: revisions.conf
+    ports:
+      - "${PORT:-8010}:8010"
+    volumes:
+      - ./data:/data

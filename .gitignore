@@ -1,0 +1,9 @@
+# propre à chaque maison : jamais dans le dépôt
+data/
+revisions.conf
+.env
+# sauvegardes locales
+*.bak
+*.bak-*
+*.avant-*
+__pycache__/

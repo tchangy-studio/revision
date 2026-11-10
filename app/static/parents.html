@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Révisions · Parents</title>
+<meta name="theme-color" content="#1f2433">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👪</text></svg>">
+<style>
+:root{--fond:#f4f5f8;--carte:#fff;--txt:#1f2433;--doux:#6b7186;--bord:#e2e5ee;--acc:#5b4bdb;--vert:#1f9d55;--rouge:#d64545;--jaune:#f5b700}
+@media (prefers-color-scheme:dark){:root{--fond:#14161d;--carte:#1e2130;--txt:#eef0f6;--doux:#9aa0b4;--bord:#2e3245;--acc:#8f84ff;--vert:#3ddc84;--rouge:#ff6b6b}}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px}
+header{position:sticky;top:0;z-index:5;background:var(--carte);border-bottom:1px solid var(--bord);padding:10px 16px;display:flex;gap:10px;align-items:center}
+header h1{font-size:1.1rem;margin:0;flex:1}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;background:var(--carte);border-bottom:1px solid var(--bord)}
+nav button{border:0;background:none;color:var(--doux);font:inherit;font-weight:600;padding:8px 12px;border-radius:999px;white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff}
+main{max-width:900px;margin:0 auto;padding:16px}
+.carte{background:var(--carte);border:1px solid var(--bord);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:1rem;margin:4px 0 10px}
+.ligne{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bord)}
+.ligne:last-child{border-bottom:0}
+.ligne .grow{flex:1;min-width:140px}
+.doux{color:var(--doux);font-size:.85rem}
+button.b{border:1px solid var(--bord);background:var(--carte);color:var(--txt);font:inherit;padding:8px 12px;border-radius:10px;cursor:pointer}
+button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b.plus{border-color:var(--vert);color:var(--vert)}button.b.moins{border-color:var(--rouge);color:var(--rouge)}
+input,select{font:inherit;color:var(--txt);background:var(--fond);border:1px solid var(--bord);border-radius:8px;padding:7px 8px}
+input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{flex:1;min-width:140px}
+.enfants{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600}
+.pill.att{background:#fff4d6;color:#7a5600}.pill.ok{background:#dcf5e6;color:#14663a}
+@media (prefers-color-scheme:dark){.pill.att{background:#4a3b0b;color:#ffd977}.pill.ok{background:#123d26;color:#7ee2a8}}
+.grille2{display:grid;grid-template-columns:1fr 110px;gap:8px 12px;align-items:center}
+#login{max-width:360px;margin:40px auto;text-align:center}
+#login .points{font-size:2rem;letter-spacing:10px;min-height:2.6rem;margin:10px 0}
+.pave{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center;margin:8px 0}
+.pave button{height:60px;border-radius:14px;border:1px solid var(--bord);background:var(--fond);color:var(--txt);font:inherit;font-size:1.5rem;font-weight:600;cursor:pointer}
+.pave button:active{background:var(--acc);color:#fff}
+.toast{pointer-events:none}
+.vignette{width:52px;height:52px;border:1px dashed var(--bord);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;cursor:pointer;overflow:hidden;flex:none}
+.vignette img{width:100%;height:100%;object-fit:cover}
+.vignette.grande{width:96px;height:64px}.vignette video{width:100%;height:100%;object-fit:cover}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--txt);color:var(--fond);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;z-index:20}
+.toast.v{opacity:1}
+</style>
+</head>
+<body>
+<header><h1>👪 Révisions · Espace parents</h1><a class="doux" href="/">← appli enfants</a></header>
+<nav id="nav" hidden>
+  <button data-t="achats" class="on">🛍️ Achats</button><button data-t="comport">⚖️ Comportement</button>
+  <button data-t="boutique">🏷️ Boutique</button><button data-t="joueurs">👧 Joueurs</button><button data-t="fonds">🖼️ Fonds</button><button data-t="reglages">⚙️ Réglages</button>
+</nav>
+<main id="m"></main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = s => document.querySelector(s), m = $("#m");
+let D = null, onglet = "achats";
+let NOMS = {};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("v"); setTimeout(() => e.classList.remove("v"), 1800); }
+async function api(u, body) {
+  const r = await fetch(u, body !== undefined ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || r.statusText); return j;
+}
+
+async function demarrer() {
+  const e = await api("/api/parent/etat");
+  if (e.connecte) { $("#nav").hidden = false; return charger(); }
+  $("#nav").hidden = true;
+  let pin = "";
+  m.innerHTML = `<div id="login" class="carte"><h2>${e.pin_defini ? "Code parent" : "Choisis un code parent"}</h2>
+    <p class="doux">${e.pin_defini ? "Tape ton code pour gérer la boutique et les points." : "4 à 8 chiffres. Les enfants ne doivent pas le connaître : c'est lui qui protège les bonus, les malus et la boutique."}</p>
+    <div class="points" id="pts"></div>
+    <div class="pave">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-n="${n}">${n}</button>`).join("")}<button data-n="del">⌫</button><button data-n="0">0</button><button data-n="ok" style="background:var(--acc);color:#fff">✔</button></div>
+    <p id="err" class="doux"></p></div>`;
+  const maj = () => { $("#pts").textContent = "●".repeat(pin.length) || "\u00a0"; };
+  const go = async () => {
+    try { await api(e.pin_defini ? "/api/parent/login" : "/api/parent/pin", { pin }); demarrer(); }
+    catch (x) { $("#err").textContent = x.message; pin = ""; maj(); }
+  };
+  const touche = n => { if (n === "ok") return go(); if (n === "del") pin = pin.slice(0, -1); else if (pin.length < 8) pin += n; $("#err").textContent = ""; maj(); };
+  m.querySelectorAll(".pave button").forEach(b => b.onclick = () => touche(b.dataset.n));
+  document.onkeydown = k => { if ($("#pts") && /^[0-9]$/.test(k.key)) touche(k.key); else if ($("#pts") && k.key === "Backspace") touche("del"); else if ($("#pts") && k.key === "Enter") touche("ok"); };
+  maj();
+}
+
+async function charger() { D = await api("/api/parent/tout"); NOMS = Object.fromEntries(D.joueurs.map(j => [j.id, j.nom])); rendre(); }
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
+  onglet = b.dataset.t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); rendre();
+});
+function rendre() { ({ achats, comport, boutique, joueurs, fonds, reglages })[onglet](); }
+
+// ---------- achats ----------
+function achats() {
+  const att = D.achats.filter(a => a.statut !== "fait"), faits = D.achats.filter(a => a.statut === "fait");
+  const ligne = a => `<div class="ligne"><span style="font-size:1.6rem">${a.ico}</span><div class="grow"><b>${esc(a.nom)}</b>
+      <div class="doux">${NOMS[a.enfant] || a.enfant} · ${a.prix} 🪙 · ${a.ts.slice(0, 16)}${a.type === "tirage" ? " · tirage" : ""}</div></div>
+      ${a.statut === "fait" ? `<span class="pill ok">✅ donné</span>` : `<span class="pill att">⏳ à faire</span><button class="b p" data-fait="${a.id}">${a.type === "switch" ? "Temps ajouté" : "Imprimé / donné"}</button>`}</div>`;
+  m.innerHTML = `<div class="carte"><h2>À préparer (${att.length})</h2>${att.map(ligne).join("") || `<p class="doux">Rien en attente.</p>`}</div>
+    <div class="carte"><h2>Déjà donnés</h2>${faits.slice(0, 20).map(ligne).join("") || `<p class="doux">—</p>`}</div>`;
+  m.querySelectorAll("[data-fait]").forEach(b => b.onclick = async () => { await api(`/api/achat/${b.dataset.fait}/statut`, { statut: "fait" }); toast("Noté ✅"); charger(); });
+}
+
+// ---------- comportement ----------
+function comport() {
+  const comps = D.reglages.comportements;
+  m.innerHTML = `<div class="enfants">${D.enfants.map(e => `<div class="carte"><h2>${e.avatar} ${e.nom} <span class="doux">· ${e.tirelire} 🪙 · ${e.xp_semaine} XP sem.</span></h2>
+      ${comps.map(c => `<button class="b ${c.xp >= 0 ? "plus" : "moins"}" style="margin:3px" data-e="${e.id}" data-c="${c.code}">${c.xp >= 0 ? "+" : ""}${c.xp} ${esc(c.nom)}</button>`).join("")}
+      <details style="margin-top:8px"><summary class="doux">Ajustement manuel</summary>
+        <div class="ligne"><input type="number" id="aj_p_${e.id}" placeholder="pièces"><input type="number" id="aj_x_${e.id}" placeholder="XP">
+        <input class="nom" id="aj_r_${e.id}" placeholder="raison (ex. anniversaire)"><button class="b" data-aj="${e.id}">OK</button></div></details></div>`).join("")}</div>
+    <div class="carte"><h2>Derniers bonus / malus</h2>${D.historique.map(h => `<div class="ligne"><div class="grow">${NOMS[h.enfant] || h.enfant} · ${esc(h.raison)}<div class="doux">${h.ts.slice(0, 16)}</div></div>
+      <b style="color:var(--${h.delta >= 0 ? "vert" : "rouge"})">${h.delta >= 0 ? "+" : ""}${h.delta} XP ${h.cents ? `· ${h.cents > 0 ? "+" : ""}${h.cents} 🪙` : ""}</b></div>`).join("") || `<p class="doux">—</p>`}</div>`;
+  m.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => {
+    const r = await api("/api/comportement", { enfant: b.dataset.e, code: b.dataset.c });
+    toast(`${NOMS[b.dataset.e]} : ${r.delta >= 0 ? "+" : ""}${r.delta} XP, ${r.cents >= 0 ? "+" : ""}${r.cents} 🪙`); charger();
+  });
+  m.querySelectorAll("[data-aj]").forEach(b => b.onclick = async () => {
+    const id = b.dataset.aj, p = +$("#aj_p_" + id).value || 0, x = +$("#aj_x_" + id).value || 0;
+    if (!p && !x) return;
+    await api("/api/parent/ajuster", { enfant: id, pieces: p, xp: x, raison: $("#aj_r_" + id).value || "Ajustement parent" }); toast("Ajusté"); charger();
+  });
+}
+
+// ---------- boutique ----------
+function boutique() {
+  const L = D.catalogue.map(x => ({ ...x }));
+  const dessin = () => {
+    m.innerHTML = `<div class="carte"><h2>Lots de la boutique</h2>
+      <p class="doux">Règle conseillée : 1 pièce ≈ 1 g de filament (un peu plus pour les impressions très longues). ⭐ = mis en avant en haut de la boutique. Décoché = retiré de la vente (rien n'est effacé).</p>
+      ${L.map((x, i) => `<div class="ligne">
+        <input type="checkbox" data-i="${i}" data-k="actif" ${x.actif !== false ? "checked" : ""} title="En vente">
+        <label class="vignette" title="Photo de l'impression">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : "📷"}<input type="file" accept="image/*" data-photo="${i}" hidden></label>
+        ${x.photo ? `<button class="b" data-sansphoto="${i}" title="Retirer la photo">✖</button>` : ""}
+        <input class="ico" data-i="${i}" data-k="ico" value="${esc(x.ico)}">
+        <input class="nom" data-i="${i}" data-k="nom" value="${esc(x.nom)}">
+        <label class="doux">prix <input type="number" min="1" data-i="${i}" data-k="prix" value="${x.prix}"></label>
+        <label class="doux">g <input type="number" min="0" data-i="${i}" data-k="grammes" value="${x.grammes || 0}"></label>
+        <label title="Vedette"><input type="checkbox" data-i="${i}" data-k="vedette" ${x.vedette ? "checked" : ""}>⭐</label>
+        ${x.prix <= D.reglages.tirage_max_prix ? `<span class="doux">🎁 tirage</span>` : ""}
+      </div>`).join("")}
+      <p><button class="b" id="ajout">➕ Ajouter un lot</button> <button class="b p" id="save">💾 Enregistrer</button></p></div>`;
+    m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => {
+      const x = L[+inp.dataset.i], k = inp.dataset.k;
+      x[k] = inp.type === "checkbox" ? inp.checked : inp.type === "number" ? +inp.value : inp.value;
+      if (k === "grammes" && (!x.prix || x.prix === x._g)) { x.prix = +inp.value; dessin(); } x._g = x.grammes;
+    });
+    $("#ajout").onclick = () => { L.push({ nom: "", ico: "🎁", prix: 20, grammes: 20, actif: true }); dessin(); m.querySelectorAll("input.nom")[L.length - 1].focus(); };
+    const sauver = async t => { const r = await api("/api/parent/catalogue", L.map(({ _g, ...x }) => x)); r.forEach((x, n) => { if (L[n]) L[n].id = x.id; }); D.catalogue = r; toast(t); dessin(); };
+    m.querySelectorAll("[data-photo]").forEach(inp => inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return; const i = +inp.dataset.photo;
+      if (!L[i].nom.trim()) return toast("Donne d'abord un nom au lot");
+      toast("Envoi de la photo…");
+      try { L[i].photo = (await api("/api/parent/photo", { data: await reduire(f) })).url; await sauver("Photo ajoutée ✅"); }
+      catch (x) { toast("Photo : " + x.message); }
+    });
+    m.querySelectorAll("[data-sansphoto]").forEach(b => b.onclick = () => { L[+b.dataset.sansphoto].photo = ""; sauver("Photo retirée"); });
+    $("#save").onclick = async () => { D.catalogue = await api("/api/parent/catalogue", L.map(({ _g, ...x }) => x)); toast("Boutique enregistrée ✅"); boutique(); };
+  };
+  dessin();
+}
+
+// ---------- joueurs ----------
+// ---------- fonds d'écran personnalisés (images choisies par les parents) ----------
+function fonds() {
+  const L = (D.fonds_perso || []).map(x => ({ ...x }));
+  const pour = j => `<option value="">tous les enfants</option>${D.joueurs.filter(x => x.actif !== false).map(x => `<option value="${x.id}" ${j === x.id ? "selected" : ""}>${esc(x.nom)}</option>`).join("")}`;
+  const dessin = () => {
+    m.innerHTML = `<div class="carte"><h2>Fonds d'écran personnalisés</h2>
+      <p class="doux">Ajoute tes propres images (📷 : photo ou galerie) — un GIF animé ou une petite vidéo (MP4, 12 Mo max) font un fond animé. Chaque fond se débloque à un niveau, pour tous les enfants ou pour un seul. Les enfants le choisissent dans « Avatars et fonds ».</p>
+      ${L.map((x, i) => `<div class="ligne">
+        <label class="vignette grande" title="Changer l'image">${x.image ? (/\.(mp4|webm)$/.test(x.image) ? `<video src="${esc(x.image)}" muted autoplay loop playsinline></video>` : `<img src="${esc(x.image)}" alt="">`) : "📷"}<input type="file" accept="image/*,video/mp4,video/webm" data-img="${i}" hidden></label>
+        <input class="nom" data-i="${i}" data-k="nom" value="${esc(x.nom || "")}" placeholder="nom du fond" maxlength="30">
+        <label class="doux">niveau <input type="number" min="1" max="50" data-i="${i}" data-k="niveau" value="${x.niveau || 1}" style="width:64px"></label>
+        <select data-i="${i}" data-k="enfant">${pour(x.enfant)}</select>
+        <button class="b moins" data-suppr="${i}" title="Retirer ce fond">✖</button>
+      </div>`).join("") || `<p class="doux">Aucun fond pour l'instant.</p>`}
+      <p><label class="b">➕ Ajouter une image<input type="file" accept="image/*,video/mp4,video/webm" id="nouveau" hidden></label> <button class="b p" id="save">💾 Enregistrer</button></p></div>`;
+    m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => { L[+inp.dataset.i][inp.dataset.k] = inp.type === "number" ? +inp.value : inp.value || null; });
+    const brut = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(new Error("lecture impossible")); r.readAsDataURL(f); });
+    const envoyer = async (f) => {
+      const anime = /^video\//.test(f.type) || f.type === "image/gif";   // GIF et vidéos : envoyés tels quels (12 Mo max)
+      if (anime && f.size > 12e6) throw new Error("trop lourd (12 Mo max) : prends une vidéo plus courte");
+      return (await api("/api/parent/photo", { data: anime ? await brut(f) : await reduire(f, 1600) })).url;
+    };
+    $("#nouveau").onchange = async e => { const f = e.target.files[0]; if (!f) return; toast("Envoi de l'image…");
+      try { L.push({ nom: f.name.replace(/\.[^.]+$/, "").slice(0, 30), image: await envoyer(f), niveau: 1, enfant: null }); await sauver("Fond ajouté ✅"); } catch (x) { toast("Image : " + x.message); } };
+    m.querySelectorAll("[data-img]").forEach(inp => inp.onchange = async () => { const f = inp.files[0]; if (!f) return; toast("Envoi de l'image…");
+      try { L[+inp.dataset.img].image = await envoyer(f); await sauver("Image changée ✅"); } catch (x) { toast("Image : " + x.message); } });
+    m.querySelectorAll("[data-suppr]").forEach(b => b.onclick = () => { L.splice(+b.dataset.suppr, 1); dessin(); toast("Pense à enregistrer"); });
+    $("#save").onclick = () => sauver("Fonds enregistrés ✅");
+  };
+  const sauver = async t => { const r = await api("/api/parent/fonds", L); L.splice(0, L.length, ...r); D.fonds_perso = r; toast(t); dessin(); };
+  dessin();
+}
+
+function joueurs() {
+  const J = D.joueurs.map(x => ({ ...x })), NIV = { GS: "Grande section", CE1: "CE1", TOUS: "Tous les jeux" };
+  const dessin = () => {
+    m.innerHTML = `<div class="carte"><h2>Joueurs</h2>
+      <p class="doux">Décoché « actif » = le joueur disparaît de l'appli (ses points sont gardés, rien n'est effacé).
+      « Test » = n'apparaît pas dans le classement et peut être remis à zéro. « Switch » = peut acheter du temps de Switch.</p>
+      ${J.map((j, i) => `<div class="ligne">
+        <input class="nom" data-i="${i}" data-k="nom" value="${esc(j.nom)}" placeholder="prénom" maxlength="20">
+        <select data-i="${i}" data-k="niveau_scolaire">${D.niveaux.map(n => `<option value="${n}" ${j.niveau_scolaire === n ? "selected" : ""}>${NIV[n] || n}</option>`).join("")}</select>
+        <label class="doux"><input type="checkbox" data-i="${i}" data-k="switch" ${j.switch ? "checked" : ""}> 🎮 Switch</label>
+        <label class="doux"><input type="checkbox" data-i="${i}" data-k="actif" ${j.actif !== false ? "checked" : ""}> actif</label>
+        <label class="doux"><input type="checkbox" data-i="${i}" data-k="test" ${j.test ? "checked" : ""}> 🧪 test</label>
+        ${j.test && j.id ? `<button class="b moins" data-raz="${j.id}">Remettre à zéro</button>` : ""}
+      </div>`).join("")}
+      <p><button class="b" id="ajout">➕ Ajouter un joueur</button> <button class="b" id="ajtest">🧪 Compte de test</button> <button class="b p" id="save">💾 Enregistrer</button></p></div>`;
+    m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => {
+      J[+inp.dataset.i][inp.dataset.k] = inp.type === "checkbox" ? inp.checked : inp.value;
+    });
+    $("#ajout").onclick = () => { J.push({ nom: "", niveau_scolaire: "GS", switch: false, actif: true, test: false }); dessin(); m.querySelectorAll("input.nom")[J.length - 1].focus(); };
+    $("#ajtest").onclick = () => { J.push({ nom: "Papa", niveau_scolaire: "TOUS", switch: true, actif: true, test: true }); dessin(); };
+    $("#save").onclick = async () => {
+      if (J.some(j => !j.nom.trim())) return toast("Il manque un prénom");
+      await api("/api/parent/joueurs", J); toast("Joueurs enregistrés ✅"); charger();
+    };
+    m.querySelectorAll("[data-raz]").forEach(b => b.onclick = async () => {
+      if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Sûr ? (re-cliquer)"; return; }
+      await api(`/api/parent/joueur/${b.dataset.raz}/raz`, {}); toast("Compte de test remis à zéro"); charger();
+    });
+  };
+  dessin();
+}
+
+// réduit une photo du téléphone (souvent 4000 px) à 800 px en JPEG avant l'envoi
+function reduire(f, max = 800) {
+  return new Promise((ok, ko) => {
+    const img = new Image(), u = URL.createObjectURL(f);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => ko(new Error("image illisible")); img.src = u;
+  });
+}
+
+// ---------- réglages ----------
+function reglages() {
+  const r = D.reglages;
+  const champ = (k, t, aide) => `<label>${t}<div class="doux">${aide || ""}</div></label><input type="number" step="${k === "ratio_comportement" ? "0.1" : "1"}" min="0" id="r_${k}" value="${r[k]}">`;
+  m.innerHTML = `<div class="carte"><h2>Gains</h2><div class="grille2">
+      ${champ("pieces_bonne", "Pièces par bonne réponse")}${champ("pieces_parfait", "Bonus pièces si sans faute", "partie d'au moins 5 questions")}
+      ${champ("pieces_max_jour", "Maximum de pièces gagnées par jour")}${champ("xp_max_jour", "Maximum d'XP de révisions par jour", "au-delà : entraînement sans points")}${champ("xp_objectif_jour", "Objectif d'XP pour ouvrir la récré", "mini-jeux")}${champ("recre_minutes", "Durée de la récré (minutes par jour)")}${champ("fonds_animes", "Fonds animés", "1 = oui, 0 = non (économise la batterie)")}${champ("xp_bonne", "XP par bonne réponse")}${champ("xp_parfait", "Bonus XP si sans faute")}
+      ${champ("ratio_comportement", "Pièces par XP de comportement", "0,5 → −10 XP = −5 pièces")}</div></div>
+    <div class="carte"><h2>Boutique</h2><div class="grille2">
+      ${champ("switch_prix", "Prix du temps de Switch", "0 = pas en vente")}${champ("switch_minutes", "Minutes de Switch achetées")}
+      ${champ("tirage_prix", "Prix du tirage surprise", "0 = pas de tirage")}${champ("tirage_max_prix", "Le tirage ne donne que des lots jusqu'à", "en pièces")}</div></div>
+    <div class="carte"><h2>⏱️ Chrono (calculs CE1)</h2><p class="doux">Par bonne réponse : ⚡ éclair 4 XP + 2 pièces · 🚀 rapide 3 XP + 1 · 🐢 normal 2 XP + 1 · ⏳ trop long 1 XP + 0. Le chrono démarre quand la voix a fini de lire le calcul.</p><div class="grille2">
+      ${champ("chrono_eclair", "⚡ Éclair : moins de … secondes")}${champ("chrono_rapide", "🚀 Rapide : moins de … secondes")}${champ("chrono_lent", "🐢 Normal : moins de … secondes", "au-delà : ⏳ trop long")}</div></div>
+    <div class="carte"><h2>Bonus / malus de comportement</h2><div id="comps"></div>
+      <p><button class="b" id="addc">➕ Ajouter</button></p></div>
+    <p><button class="b p" id="saver">💾 Enregistrer les réglages</button></p>
+    <div class="carte"><h2>Code parent</h2><div class="ligne"><input id="npin" type="tel" inputmode="numeric" maxlength="8" placeholder="nouveau code" style="-webkit-text-security:disc">
+      <button class="b" id="cpin">Changer le code</button><button class="b" id="logout">Se déconnecter</button></div></div>`;
+  const C = r.comportements.map(x => ({ ...x }));
+  const dc = () => {
+    $("#comps").innerHTML = C.map((c, i) => `<div class="ligne"><input class="nom" data-ci="${i}" data-k="nom" value="${esc(c.nom)}">
+      <label class="doux">XP <input type="number" data-ci="${i}" data-k="xp" value="${c.xp}"></label>
+      <span class="doux">= ${Math.trunc(c.xp * r.ratio_comportement)} 🪙</span><button class="b" data-del="${i}">✖</button></div>`).join("");
+    $("#comps").querySelectorAll("[data-ci]").forEach(inp => inp.onchange = () => { C[+inp.dataset.ci][inp.dataset.k] = inp.type === "number" ? +inp.value : inp.value; dc(); });
+    $("#comps").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { C.splice(+b.dataset.del, 1); dc(); });
+  };
+  dc();
+  $("#addc").onclick = () => { C.push({ nom: "", xp: 5 }); dc(); };
+  $("#saver").onclick = async () => {
+    const v = { comportements: C };
+    ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "fonds_animes", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"].forEach(k => v[k] = +$("#r_" + k).value);
+    D.reglages = await api("/api/parent/reglages", v); toast("Réglages enregistrés ✅"); reglages();
+  };
+  $("#cpin").onclick = async () => { try { await api("/api/parent/pin", { pin: $("#npin").value }); toast("Code changé ✅"); } catch (x) { toast(x.message); } };
+  $("#logout").onclick = async () => { await api("/api/parent/logout", {}); demarrer(); };
+}
+
+demarrer().catch(e => m.textContent = "Erreur : " + e.message);
+</script>
+</body>
+</html>
