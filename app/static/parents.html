@@ -153,6 +153,15 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 function rendre() { ({ achats, comport, boutique, joueurs, fonds, reglages, sauvegarde, ha })[onglet](); }
 if (window.AUTONOME) { $("#nav-sauv").hidden = false; $("#nav-ha").hidden = true; }
 
+// copier : le presse-papiers moderne n'existe qu'en HTTPS ; en http://IP on passe par une zone de texte temporaire
+async function copierTexte(t) {
+  if (navigator.clipboard && window.isSecureContext) { try { await navigator.clipboard.writeText(t); return true; } catch (e) {} }
+  const z = document.createElement("textarea"); z.value = t; z.setAttribute("readonly", ""); z.style.position = "fixed"; z.style.opacity = "0";
+  document.body.appendChild(z); z.select(); z.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+  z.remove(); return ok;
+}
+
 // ---------- Home Assistant : paquet (capteurs, commandes, scripts) et tableau de bord générés pour cette famille ----------
 const slugHA = s => String(s).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
 function haGenerer(url, notif) {
@@ -346,7 +355,7 @@ function ha() {
     <ol class="doux"><li>Dans Home Assistant : <b>Paramètres → Marketplace</b> (ou HACS) → ⋮ → <b>Dépôts personnalisés</b> → <code>tchangy-studio/revisions-ha</code>, catégorie <b>Intégration</b> → installer, puis redémarrer.</li>
     <li><b>Paramètres → Appareils et services → Ajouter une intégration → Révisions</b> : l'adresse directe de Révisions (par ex. <code>${esc(urlDefaut)}</code>) et le jeton ci-dessous.</li></ol>
     <p><b>Jeton Home Assistant</b> <button class="b" id="ha-jeton-voir">👁️ Afficher</button> <button class="b" id="ha-jeton-copier">📋 Copier</button> <button class="b" id="ha-jeton-nouveau">🔄 Nouveau jeton</button></p>
-    <pre id="ha-jeton" style="background:var(--fond);padding:10px;border-radius:8px;font-size:.85rem;overflow:auto">••••••••••••••••••••</pre>
+    <pre id="ha-jeton" style="background:var(--fond);padding:10px;border-radius:8px;font-size:.85rem;overflow:auto;user-select:all;-webkit-user-select:all;white-space:pre-wrap;word-break:break-all">••••••••••••••••••••</pre>
     <p class="doux" id="ha-jeton-info">Home Assistant doit avoir le bon jeton <b>et</b> une adresse IP autorisée (<code>HA_IPS</code> de revisions.conf) : un appareil de la maison ne peut ni lire ni modifier les points. Garde le jeton pour toi ; si tu penses qu'il a fuité, crée-en un nouveau (Home Assistant te le redemandera).</p></div>
     <details class="carte"><summary><b>Sans l'intégration : configuration YAML</b> (pour les habitués)</summary>
     <p class="doux">Prépare la configuration de Home Assistant pour ta famille : la tirelire, les révisions du jour et la récré de chaque enfant, des boutons de bonus / malus, les lots à préparer (avec une notification quand un enfant achète) et un tableau de bord prêt à coller.
@@ -359,7 +368,8 @@ function ha() {
   const lireJeton = async () => jeton || (jeton = (await api("/api/parent/jeton_ha")));
   $("#ha-jeton-voir").onclick = async () => { const j = await lireJeton(); $("#ha-jeton").textContent = j.jeton;
     $("#ha-jeton-info").innerHTML += j.ips.length ? "" : ` <b style="color:#c9443a">Attention : HA_IPS est vide dans revisions.conf, Home Assistant sera refusé.</b>`; };
-  $("#ha-jeton-copier").onclick = async () => { const j = await lireJeton(); try { await navigator.clipboard.writeText(j.jeton); toast("Jeton copié ✅"); } catch (e) { $("#ha-jeton").textContent = j.jeton; toast("Sélectionne le jeton pour le copier"); } };
+  $("#ha-jeton-copier").onclick = async () => { const j = await lireJeton(); $("#ha-jeton").textContent = j.jeton;
+    toast(await copierTexte(j.jeton) ? "Jeton copié ✅" : "Touche le jeton pour le sélectionner, puis copie-le"); };
   $("#ha-jeton-nouveau").onclick = async () => {
     if (!confirm("Créer un nouveau jeton ? L'ancien ne marchera plus : Home Assistant te demandera le nouveau.")) return;
     try { jeton = await api("/api/parent/jeton_ha/nouveau", {}); $("#ha-jeton").textContent = jeton.jeton; toast("Nouveau jeton créé"); } catch (e) { toast(String(e.message || e)); }
@@ -378,7 +388,7 @@ function ha() {
       `Enregistre-le dans <code>config/packages/revisions.yaml</code> (avec l'extension File editor ou Studio Code Server). Si ce n'est pas déjà fait, ajoute dans <code>configuration.yaml</code> :<br><code>homeassistant:</code><br><code>&nbsp;&nbsp;packages: !include_dir_named packages</code><br>puis redémarre Home Assistant (Paramètres → Système → Redémarrer).`)
       + boite("ha-dash", "2. Le tableau de bord", "tableau-de-bord.yaml", dash,
       `Paramètres → Tableaux de bord → Ajouter un tableau de bord → « Nouveau tableau de bord à partir de zéro ». Ouvre-le, ✏️ Modifier → ⋮ → Éditeur de configuration brute, remplace tout par ce texte et enregistre.`);
-    $("#ha-sortie").querySelectorAll("[data-copier]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText($("#" + b.dataset.copier).textContent); toast("Copié ✅"); } catch (e) { toast("Sélectionne le texte pour le copier"); } });
+    $("#ha-sortie").querySelectorAll("[data-copier]").forEach(b => b.onclick = async () => toast(await copierTexte($("#" + b.dataset.copier).textContent) ? "Copié ✅" : "Sélectionne le texte pour le copier"));
     $("#ha-sortie").querySelectorAll("[data-telecharger]").forEach(b => b.onclick = () => {
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([$("#" + b.dataset.telecharger).textContent], { type: "text/yaml" })); a.download = b.dataset.nom; document.body.appendChild(a); a.click(); a.remove();
     });

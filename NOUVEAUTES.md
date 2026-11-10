@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.6.1 — 10/11/2026
+- Espace parents : les boutons « Copier » (jeton, configuration) marchent aussi quand l'appli est ouverte en http:// ; le jeton se sélectionne en entier d'une touche.
+
 ## 0.6.0 — 10/11/2026
 - Sécurité Home Assistant : en plus de son adresse IP (HA_IPS), Home Assistant doit donner un jeton. Il est créé tout seul et se lit dans l'espace parents (onglet 🏠 Home Assistant), où l'on peut aussi en créer un nouveau.
 - Les données des enfants (/api/ha) ne sont plus lisibles par n'importe quel appareil de la maison : seulement Home Assistant et les parents.
