@@ -197,7 +197,7 @@ function fonds() {
 }
 
 function joueurs() {
-  const J = D.joueurs.map(x => ({ ...x })), NIV = { GS: "Grande section", CE1: "CE1", TOUS: "Tous les jeux" };
+  const J = D.joueurs.map(x => ({ ...x })), NIV = { PS: "Petite section", MS: "Moyenne section", GS: "Grande section", CP: "CP", CE1: "CE1", CE2: "CE2", CM1: "CM1", CM2: "CM2", TOUS: "Tous les jeux" };
   const dessin = () => {
     m.innerHTML = `<div class="carte"><h2>Joueurs</h2>
       <p class="doux">Décoché « actif » = le joueur disparaît de l'appli (ses points sont gardés, rien n'est effacé).

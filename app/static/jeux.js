@@ -141,6 +141,7 @@ function conj(v, t, p) {           // p = 0..5
   if (t === "imparfait") return r + ["ais", "ais", "ait", "ions", "iez", "aient"][p];
   if (t === "futur") return v + ["ai", "as", "a", "ons", "ez", "ont"][p];
 }
+const auTemps = t => t === "imparfait" ? "à l'imparfait" : `au ${t}`;
 const avecPronom = (pr, forme) => pr === "je" && /^[aeiouéèêh]/i.test(forme) ? `j'${forme}` : `${pr} ${forme}`;
 
 // ---------- français CE1 : nature des mots, contraires, accords ----------
@@ -337,7 +338,7 @@ const JEUX = {
       return { gros: t.g, petit: true, consigne: t.e, dire: t.e, choix: choixNombres(t.r, [-2, -1, 1, 2], 0, 10), bonne: t.r, explique: t.x };
     },
     defi() { const a = rnd(2, 6), b = rnd(1, 10 - a); return { gros: `${a} + ${b}`, consigne: "Combien ça fait ?", dire: `${a} plus ${b}`, choix: choixNombres(a + b, [-2, -1, 1, 2], 0, 12), bonne: a + b, explique: `On part de ${a} et on avance de ${b} : ${serie(a + 1, a + b).join(", ")}. ${a} + ${b} = ${a + b}.` }; } },
-  formes: { nom: "Formes et solides", ico: "🔷", niveau: "GS", cat: "monde", n: 8,
+  formes: { nom: "Formes et solides", ico: "🔷", niveau: ["GS", "CP"], cat: "monde", n: 8,
     gen() {
       const pool = palier() === 1 ? PLANES : Math.random() < 0.5 ? PLANES : SOLIDES;
       const b = pick(pool), autres = melange(pool.filter(f => f !== b)).slice(0, 3);
@@ -345,7 +346,7 @@ const JEUX = {
       return { consigne: `Touche ${art} ${b}`, dire: `Touche ${art} ${b}.`, parle: v => v, choix: melange([b, ...autres]).map(f => ({ label: forme(f), valeur: f, img: true })), bonne: b,
         explique: `${art === "la" ? "La" : "Le"} ${b}, c'est celui en vert : ${FORME_DE[b]}.` };
     } },
-  jours: { nom: "Les jours", ico: "📅", niveau: "GS", cat: "monde", n: 6,
+  jours: { nom: "Les jours", ico: "📅", niveau: ["GS", "CP"], cat: "monde", n: 6,
     gen() {
       const i = rnd(0, 6), apres = palier() >= 2 ? Math.random() < 0.6 : true;  // « avant » à partir du palier 2
       const b = apres ? JOURS[(i + 1) % 7] : JOURS[(i + 6) % 7];
@@ -432,7 +433,7 @@ const JEUX = {
   problemes: { nom: "Problèmes", ico: "🧩", niveau: "CE1", cat: "problemes", n: 6,
     gen() { const p = probleme(palier(), false); return { gros: "🧩", consigne: p.e, dire: p.e, op: p.op, opPremier: p.etapes, pourquoi: p.x, choix: choixNombres(p.r, [-10, -1, 1, 10, 2], 0, 200), bonne: p.r, explique: p.c.endsWith(".") ? p.c : `Le calcul : ${p.c}.` }; },
     defi() { const p = probleme(1, true); return { gros: "🧩", consigne: p.e, dire: p.e, op: p.op, opPremier: p.etapes, pourquoi: p.x, choix: choixNombres(p.r, [-10, -1, 1, 10, 2], 0, 200), bonne: p.r, explique: p.c.endsWith(".") ? p.c : `Le calcul : ${p.c}.` }; } },
-  fractions: { nom: "Les fractions", ico: "🍕", niveau: "CE1", cat: "nombres", n: 8,
+  fractions: { nom: "Les fractions", ico: "🍕", niveau: ["CE1", "CE2"], cat: "nombres", n: 8,
     gen() {
       const pal = palier(), dens = P([2, 3, 4], [2, 3, 4, 5, 6], [2, 3, 4, 5, 6, 8, 10]);
       if (pal === 3 && Math.random() < 0.35) {   // comparer deux fractions de numérateur 1
@@ -461,7 +462,7 @@ const JEUX = {
     defi() { const h = rnd(1, 12), m = 5 * rnd(1, 11), cle = `${h}:${m}`; const aut = [`${h}:${(m + 10) % 60}`, `${h % 12 + 1}:${m}`, `${h}:${(m + 50) % 60}`].filter(v => v !== cle);
       return { gros: horloge(h, m), consigne: "Quelle heure est-il ?", dire: "Quelle heure est-il ?", parle: v => { const [a, b] = v.split(":").map(Number); return heureDit(a, b); }, choix: melange([cle, ...aut]).map(v => { const [a, b] = v.split(":").map(Number); return { label: heureEcrit(a, b), valeur: v }; }), bonne: cle,
       explique: { ecrit: `La grande aiguille est sur le ${m / 5}. Chaque chiffre vaut 5 minutes : ${m / 5} × 5 = ${m} minutes. Il est ${heureEcrit(h, m)}.`, dit: `La grande aiguille est sur le ${m / 5}. Chaque chiffre vaut 5 minutes, donc ${m} minutes. Il est ${heureDit(h, m)}.` } }; } },
-  monnaie: { nom: "La monnaie", ico: "💶", niveau: "CE1", cat: "monde", n: 8,
+  monnaie: { nom: "La monnaie", ico: "💶", niveau: ["CE1", "CE2"], cat: "monde", n: 8,
     gen() {
       const pal = palier(), vals = P([1, 2, 5, 10], [1, 2, 5, 10, 20], [0.1, 0.2, 0.5, 1, 2, 5, 10]);
       const l = Array.from({ length: rnd(2, P(4, 5, 5)) }, () => pick(vals)).sort((a, b) => b - a);
@@ -482,16 +483,16 @@ const JEUX = {
       const pieges = [...new Set([...[0, 1, 2, 3, 4, 5].map(q => conj(v, temps, q)), conj(v, temps === "présent" ? "futur" : "présent", p)])].filter(f => f !== bonne);
       const PR6 = ["je", "tu", "il", "nous", "vous", "ils"], tout = PR6.map((x, q) => avecPronom(x, conj(v, temps, q))).join(", ");
       const fin = { présent: ["e", "es", "e", "ons", "ez", "ent"], imparfait: ["ais", "ais", "ait", "ions", "iez", "aient"], futur: ["ai", "as", "a", "ons", "ez", "ont"] }[temps];
-      const regle = IRR[v] ? `${v} est un verbe à apprendre par cœur. Au ${temps} : ${tout}.`
+      const regle = IRR[v] ? `${v} est un verbe à apprendre par cœur. ${auTemps(temps).replace(/^./, c => c.toUpperCase())} : ${tout}.`
         : temps === "passé composé" ? `Au passé composé, on met avoir puis le verbe en é : ${avecPronom(pr, bonne)}.`
-        : `${v} est un verbe en -er. Au ${temps}, avec ${pr}, ${temps === "futur" ? "on garde tout le verbe et on ajoute" : "la fin est"} « -${fin[p]} » : ${avecPronom(pr, bonne)}.`;
-      return { gros: `${pr === "je" && /^[aeiouéèêh]/i.test(bonne) ? "j'" : pr + " "}❓ <span class="petit-mot">(${v})</span>`, consigne: `Conjugue au ${temps}`, dire: `Conjugue le verbe ${v} au ${temps}, avec : ${pr}.`, parle: f => avecPronom(pr, f),
-        choix: melange([bonne, ...melange(pieges).slice(0, 3)]).map(f => ({ label: f, valeur: f, mot: true })), bonne, explique: { ecrit: regle, dit: IRR[v] || temps === "passé composé" ? regle : `Au ${temps}, le verbe ${v} se conjugue comme ça : ${tout}.` } };
+        : `${v} est un verbe en -er. ${auTemps(temps).replace(/^./, c => c.toUpperCase())}, avec ${pr}, ${temps === "futur" ? "on garde tout le verbe et on ajoute" : "la fin est"} « -${fin[p]} » : ${avecPronom(pr, bonne)}.`;
+      return { gros: `${pr === "je" && /^[aeiouéèêh]/i.test(bonne) ? "j'" : pr + " "}❓ <span class="petit-mot">(${v})</span>`, consigne: `Conjugue ${auTemps(temps)}`, dire: `Conjugue le verbe ${v} ${auTemps(temps)}, avec : ${pr}.`, parle: f => avecPronom(pr, f),
+        choix: melange([bonne, ...melange(pieges).slice(0, 3)]).map(f => ({ label: f, valeur: f, mot: true })), bonne, explique: { ecrit: regle, dit: IRR[v] || temps === "passé composé" ? regle : `${auTemps(temps).replace(/^./, c => c.toUpperCase())}, le verbe ${v} se conjugue comme ça : ${tout}.` } };
     },
     defi() { const v = pick(["faire", "aller", "venir"]), i = rnd(0, 8), pr = PRONOMS[i], bonne = IRR[v].présent[PERS[i]], pieges = [...new Set(IRR[v].présent)].filter(f => f !== bonne);
       return { gros: `${pr} ❓ <span class="petit-mot">(${v})</span>`, consigne: "Conjugue au présent", dire: `Conjugue le verbe ${v} au présent, avec : ${pr}.`, parle: f => `${pr} ${f}`, choix: melange([bonne, ...melange(pieges).slice(0, 3)]).map(f => ({ label: f, valeur: f, mot: true })), bonne,
         explique: `${v} est un verbe à apprendre par cœur. Au présent : ${["je", "tu", "il", "nous", "vous", "ils"].map((x, q) => `${x} ${IRR[v].présent[q]}`).join(", ")}.` }; } },
-  nature: { nom: "La nature des mots", ico: "🏷️", niveau: "CE1", cat: "francais", n: 8,
+  nature: { nom: "La nature des mots", ico: "🏷️", niveau: ["CE1", "CE2"], cat: "francais", n: 8,
     gen() {
       if (Math.random() < 0.35) {   // contraires (palier 1-2) et synonymes (palier 3)
         const syn = palier() === 3 && Math.random() < 0.5, l = syn ? SYNONYMES : CONTRAIRES, [m, b] = pick(l), autres = l.map(x => x[1]).filter(x => x !== b);
@@ -505,7 +506,7 @@ const JEUX = {
         explique: `« ${m} » est un ${nat} : ${NATURE_DE[nat]}.` };
     },
     defi() { const ph = pick(PHRASES_ADV), [m] = ph.find(x => x[1] === "adverbe"); return { gros: ph.map(([w]) => w === m ? `<u>${w}</u>` : w).join(" ") + ".", petit: true, consigne: `Quelle est la nature du mot « ${m} » ?`, dire: `${ph.map(x => x[0]).join(" ")}. Quelle est la nature du mot : ${m} ?`, choix: choixMots("adverbe", ["nom", "verbe", "adjectif"]), bonne: "adverbe", explique: `« ${m} » est un adverbe : ${NATURE_DE.adverbe}.` }; } },
-  accords: { nom: "Les accords", ico: "🔗", niveau: "CE1", cat: "francais", n: 8,
+  accords: { nom: "Les accords", ico: "🔗", niveau: ["CE1", "CE2"], cat: "francais", n: 8,
     gen() {
       const [nom, g] = pick(NOMS_G), n = Math.random() < 0.5 ? "s" : "p", plur = nom === "souris" ? nom : nom + (n === "p" ? "s" : "");
       if (palier() === 1 || Math.random() < 0.3) {   // trouver le bon déterminant
@@ -522,10 +523,10 @@ const JEUX = {
     } },
 
   // ======================= ANGLAIS =======================
-  anglais_gs: { nom: "Mots en anglais", ico: "💂", niveau: "GS", cat: "anglais", n: 8,
+  anglais_gs: { nom: "Mots en anglais", ico: "💂", niveau: ["GS", "CP"], cat: "anglais", n: 8,
     gen() { return ecouteAnglais(P(["couleurs", "nombres", "animaux"], ["couleurs", "nombres", "animaux", "nourriture"], ["couleurs", "nombres", "animaux", "nourriture"]), P(5, 10, 10)); },
     defi() { return ecouteAnglais(["corps", "vetements"], 10); } },
-  anglais_ce1: { nom: "Anglais", ico: "💂", niveau: "CE1", cat: "anglais", n: 8,
+  anglais_ce1: { nom: "Anglais", ico: "💂", niveau: ["CE1", "CE2"], cat: "anglais", n: 8,
     gen() {
       const pal = palier(), r = Math.random();
       if (pal >= 2 && r < 0.25) return dialogueAnglais();

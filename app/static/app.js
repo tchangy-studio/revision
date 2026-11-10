@@ -70,7 +70,7 @@ async function accueil() {
 
 function pageEnfant() {
   titre.textContent = `${enfant.avatar} ${enfant.nom}`; majBadge(); appliquerFond(enfant.fond);
-  const jeux = Object.entries(JEUX).filter(([, j]) => enfant.niveau_scolaire === "TOUS" || j.niveau === enfant.niveau_scolaire);
+  const jeux = Object.entries(JEUX).filter(([, j]) => enfant.niveau_scolaire === "TOUS" || [].concat(j.niveau).includes(enfant.niveau_scolaire));
   ecran.innerHTML = `<div class="carte tirelire"><span class="ico">🐷</span><div><b>Mes pièces de platine : ${eur(enfant.tirelire)}</b>
       <div class="info">Gagné aujourd'hui : ${eur(enfant.gagne_jour)} sur ${eur(enfant.max_jour)} maximum</div>
       <div class="barre"><div style="width:${Math.min(100, 100 * enfant.gagne_jour / enfant.max_jour)}%"></div></div>
@@ -80,6 +80,7 @@ function pageEnfant() {
       ? `🎮 <b>La récré est ouverte !</b> Mini-jeux pendant ${enfant.recre_minutes || 10} minutes`
       : `🔒 <b>Récré</b> : encore ${enfant.xp_objectif_jour - enfant.xp_quiz_jour} XP pour débloquer les mini-jeux`}</button>
     ${enfant.xp_quiz_jour >= enfant.xp_max_jour ? `<div class="carte fini-jour">🎉 <b>Bravo, tes révisions du jour sont finies !</b><br>Tu peux encore t'entraîner, mais sans gagner de points ni de pièces. Le mieux maintenant : va jouer, lire ou dessiner, et reviens demain !</div>` : ""}
+    ${jeux.length ? "" : `<div class="carte fini-jour">🚧 <b>Les jeux de ta classe arrivent bientôt !</b><br>En attendant, demande à papa ou maman de choisir une autre classe dans l'espace parents.</div>`}
     ${CATS.map(([c, t]) => [t, jeux.filter(([, j]) => (j.cat || "nombres") === c)]).filter(([, l]) => l.length).map(([t, l]) => `<p class="section">${t}</p>
     <div class="grille jeux">${l.map(([k, j]) => `<button class="carte jeu" data-k="${k}"><span class="ico">${j.ico}</span>${j.nom}</button>`).join("")}</div>`).join("")}
     <p class="section">Mes trucs :</p>
@@ -93,7 +94,7 @@ function pageEnfant() {
   $("#b-recre").onclick = () => nav(pageRecre, "🎮 La récré");
   $("#b-bo").onclick = () => nav(boutique, "La boutique");
   $("#b-hi").onclick = () => nav(historique, "Mes points");
-  if (enfant.niveau_scolaire !== "CE1") dire(`Bonjour ${enfant.nom} ! Choisis ton jeu.`);
+  if (["PS", "MS", "GS", "CP"].includes(enfant.niveau_scolaire)) dire(`Bonjour ${enfant.nom} ! Choisis ton jeu.`);
 }
 
 const VITESSES = [{ ico: "⚡", nom: "Éclair", dit: "Éclair !" }, { ico: "🚀", nom: "Rapide", dit: "Rapide !" }, { ico: "🐢", nom: "Bien", dit: "Bravo !" }, { ico: "⏳", nom: "Un peu lent", dit: "C'est juste, mais un peu lent !" }];
@@ -147,15 +148,16 @@ async function jouer(k) {
     } else reponses(false);
 
     function reponses(apresOp) {
-      ecran.innerHTML = prog + haut(apresOp ? `${q.consigne}<br><b>Quel est le résultat ?</b>` : q.consigne, jeu.chrono) + `
-        <div class="reponses">${q.choix.map((c, j) => `<button class="rep ${c.mot ? "mot" : ""} ${c.img ? "img" : ""} ${c.couleur ? "couleur" : ""}" data-j="${j}" style="${c.couleur ? `background:${c.couleur}` : ""}">${c.label}</button>`).join("")}</div>
+      const pave = `<div class="saisie"><div class="ecran-saisie" id="sv">&nbsp;</div><div class="pave">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✔"].map(t => `<button class="touche ${t === "✔" ? "ok" : ""}" data-t="${t}">${t}</button>`).join("")}</div></div>`;
+      ecran.innerHTML = prog + haut(apresOp ? `${q.consigne}<br><b>Quel est le résultat ?</b>` : q.consigne, jeu.chrono) + (q.saisie ? pave : "") + `
+        <div class="reponses" ${q.saisie ? "hidden" : ""}>${q.choix.map((c, j) => `<button class="rep ${c.mot ? "mot" : ""} ${c.img ? "img" : ""} ${c.couleur ? "couleur" : ""}" data-j="${j}" style="${c.couleur ? `background:${c.couleur}` : ""}">${c.label}</button>`).join("")}</div>
         ${q.lireChoix ? `<p style="text-align:center"><button class="primaire" id="valider" disabled>✔ Valider</button></p>` : ""}`;
       $("#reec").onclick = () => dire(apresOp ? "Quel est le résultat ?" : dit);
       setTimeout(() => { const p = dire(apresOp ? "Quel est le résultat ?" : dit); if (jeu.chrono) Promise.race([Promise.resolve(p), new Promise(r => setTimeout(r, 6000))]).then(() => { if (!verrou) { t0 = performance.now(); tic(); } }); }, 250);
       const boutons = [...ecran.querySelectorAll(".rep")];
-      const repondre = j => {
+      const repondre = (j, tape) => {
         if (verrou) return; verrou = true;
-        const c = q.choix[j], ok = c.valeur === q.bonne;
+        const c = q.saisie ? { valeur: tape, label: String(tape) } : q.choix[j], ok = c.valeur === q.bonne;
         res.push(ok); cancelAnimationFrame(anim);
         if (estDefi) ok ? bonus.defis++ : bonus.defis_rates++;
         let niv = null;
@@ -164,8 +166,9 @@ async function jouer(k) {
           niv = t < e ? 0 : t < r ? 1 : t < l ? 2 : 3; vit.push(niv);
           $("#chs").textContent = `${VITESSES[niv].ico} ${VITESSES[niv].nom} ! +${CONFIG.chrono_xp[niv]} XP`;
         }
-        boutons[j].classList.add(ok ? "bon" : "faux");
-        if (!ok) { boutons[j].classList.add("secoue"); boutons[q.choix.findIndex(x => x.valeur === q.bonne)].classList.add("bon"); }
+        if (q.saisie) { const sv = $("#sv"); sv.classList.add(ok ? "bon" : "faux"); if (!ok) { sv.innerHTML = `<s>${tape}</s> → ${q.bonne}`; sv.classList.add("secoue"); } }
+        else { boutons[j].classList.add(ok ? "bon" : "faux");
+        if (!ok) { boutons[j].classList.add("secoue"); boutons[q.choix.findIndex(x => x.valeur === q.bonne)].classList.add("bon"); } }
         const parle = q.parle || (v => { const x = q.choix.find(y => y.valeur === v); return String((x && x.label) || v); });
         const bravo = estDefi ? "Défi réussi, bravo !" : niv !== null ? VITESSES[niv].dit : pick(["Bravo !", "Super !", "Génial !", "Oui, c'est ça !"]);
         const ex = q.explique, exE = ex && (typeof ex === "object" ? ex.ecrit : ex), exD = ex && (typeof ex === "object" ? ex.dit : ex);
@@ -181,6 +184,16 @@ async function jouer(k) {
         else repondre(j);
       });
       if (q.lireChoix) $("#valider").onclick = () => sel !== null && repondre(sel);
+      if (q.saisie) {
+        let tape = "";
+        const touche = t => {
+          if (verrou) return;
+          if (t === "⌫") tape = tape.slice(0, -1); else if (t === "✔") { if (tape) repondre(null, Number(tape)); return; } else if (tape.length < 6) tape = (tape + t).replace(/^0+(?=\d)/, "");
+          $("#sv").innerHTML = tape || "&nbsp;";
+        };
+        ecran.querySelectorAll(".touche").forEach(b => b.onclick = () => touche(b.dataset.t));
+        document.onkeydown = e => { if (!document.getElementById("sv")) return; if (/^\d$/.test(e.key)) touche(e.key); else if (e.key === "Backspace") touche("⌫"); else if (e.key === "Enter") touche("✔"); };
+      }
     }
   };
   etape();

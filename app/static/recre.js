@@ -8,7 +8,7 @@ const MINIS = {
   taquin: { nom: "Taquin", ico: "🧩", jeu: miniTaquin },
 };
 let RECRE = null, recreTimer = null;
-const grand = () => enfant && enfant.niveau_scolaire !== "GS";   // un peu plus dur pour les grands
+const grand = () => enfant && !["PS", "MS", "GS"].includes(enfant.niveau_scolaire);   // un peu plus dur pour les grands
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
 async function pageRecre() {

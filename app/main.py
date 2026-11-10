@@ -44,7 +44,7 @@ def R():
     r = {**REGLAGES_DEFAUT, **_lire("reglages.json", REGLAGES_DEFAUT)}
     return r
 
-NIVEAUX = ["GS", "CE1", "TOUS"]
+NIVEAUX = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "TOUS"]
 def _joueurs_conf():
     """JOUEURS=Prénom:NIVEAU[:switch],... (revisions.conf) : joueurs créés au tout premier lancement"""
     import unicodedata, re
