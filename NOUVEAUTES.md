@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.5.3 — 10/11/2026
+- Espace parents : un bandeau rappelle de mettre à jour Home Assistant quand les joueurs ou les comportements ont changé depuis la dernière génération.
+
 ## 0.5.2 — 10/11/2026
 - Tableau de bord Home Assistant : bonus en vert et malus en rouge, en petites tuiles séparées.
 

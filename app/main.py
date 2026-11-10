@@ -429,7 +429,12 @@ def parent_tout(request: Request):
         enf = [resume(c, e) for e in joueurs()]
         hist = [dict(a) for a in c.execute("SELECT enfant,delta,cents,type,raison,ts FROM xp WHERE type!='quiz' ORDER BY id DESC LIMIT 30")]
     return {"reglages": R(), "catalogue": catalogue(tous=True), "achats": achats, "enfants": enf, "historique": hist,
-            "joueurs": joueurs(tous=True), "niveaux": NIVEAUX, "fonds_perso": fonds_perso()}
+            "joueurs": joueurs(tous=True), "niveaux": NIVEAUX, "fonds_perso": fonds_perso(), "ha_signature": _lire("ha.json", {}).get("signature")}
+
+# empreinte des joueurs et comportements au moment où la config Home Assistant a été générée (sert au rappel « à mettre à jour »)
+@app.post("/api/parent/ha_signature")
+def parent_ha_signature(s: dict, request: Request):
+    exiger_parent(request); _ecrire("ha.json", {"signature": str(s.get("signature", ""))[:20000]}); return {"ok": True}
 
 @app.post("/api/parent/fonds")
 def parent_fonds(liste: list[dict], request: Request):

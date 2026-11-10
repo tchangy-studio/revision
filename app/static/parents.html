@@ -52,7 +52,7 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
   <button data-t="achats" class="on">🛍️ Achats</button><button data-t="comport">⚖️ Comportement</button>
   <button data-t="boutique">🏷️ Boutique</button><button data-t="joueurs">👧 Joueurs</button><button data-t="fonds">🖼️ Fonds</button><button data-t="reglages">⚙️ Réglages</button><button data-t="sauvegarde" id="nav-sauv" hidden>💾 Sauvegarde</button><button data-t="ha" id="nav-ha">🏠 Home Assistant</button>
 </nav>
-<div id="maj"></div><div id="rentree"></div>
+<div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
@@ -137,7 +137,15 @@ async function rentree() {
     $("#rentree-non").onclick = async () => { await api("/api/parent/rentree", { action: "ignorer" }); $("#rentree").innerHTML = ""; };
   } catch (e) {}
 }
-async function charger() { D = await api("/api/parent/tout"); if (!charger.v) { charger.v = 1; versionAppli(); rentree(); } NOMS = Object.fromEntries(D.joueurs.map(j => [j.id, j.nom])); rendre(); }
+// rappel : la config Home Assistant a été générée avec d'autres joueurs / comportements que maintenant
+const haSignature = () => JSON.stringify([D.joueurs.filter(j => j.actif !== false && !j.test).map(j => [j.id, j.nom]), (D.reglages.comportements || []).map(c => [c.code, c.nom, c.xp])]);
+function rappelHA() {
+  const vieux = !window.AUTONOME && D && D.ha_signature && D.ha_signature !== haSignature();
+  $("#ha-rappel").innerHTML = vieux ? `<div class="carte bandeau-maj" style="background:#fff7e6;border-color:#f0a020"><b>🏠 Les joueurs ou les comportements ont changé.</b>
+    Pense à mettre à jour Home Assistant, sinon il ne les connaîtra pas. <button class="b" id="ha-aller">Ouvrir l'onglet Home Assistant</button></div>` : "";
+  if (vieux) $("#ha-aller").onclick = () => document.querySelector('#nav button[data-t="ha"]').click();
+}
+async function charger() { D = await api("/api/parent/tout"); rappelHA(); if (!charger.v) { charger.v = 1; versionAppli(); rentree(); } NOMS = Object.fromEntries(D.joueurs.map(j => [j.id, j.nom])); rendre(); }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
   onglet = b.dataset.t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); rendre();
 });
@@ -338,6 +346,7 @@ function ha() {
     if (notif && !/^notify\.[a-z0-9_]+$/.test(notif)) return toast("Notification : de la forme notify.mobile_app_…");
     try { localStorage.setItem("ha_pref", JSON.stringify({ url, notif })); } catch (e) {}
     const { paquet, dash } = haGenerer(url, notif);
+    D.ha_signature = haSignature(); api("/api/parent/ha_signature", { signature: D.ha_signature }).catch(() => {}); rappelHA();
     const boite = (id, titre, nom, texte, aide) => `<h2>${titre}</h2><p class="doux">${aide}</p>
       <p><button class="b" data-copier="${id}">📋 Copier</button> <button class="b" data-telecharger="${id}" data-nom="${nom}">⬇️ ${nom}</button></p>
       <pre id="${id}" style="max-height:260px;overflow:auto;background:var(--fond);padding:10px;border-radius:8px;font-size:.8rem">${esc(texte)}</pre>`;
@@ -564,7 +573,7 @@ function reglages() {
   $("#saver").onclick = async () => {
     const v = { comportements: C };
     ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "recre_bonus_minutes", "fonds_animes", "parties_max_jeu", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"].forEach(k => v[k] = +$("#r_" + k).value);
-    D.reglages = await api("/api/parent/reglages", v); toast("Réglages enregistrés ✅"); reglages();
+    D.reglages = await api("/api/parent/reglages", v); toast("Réglages enregistrés ✅"); reglages(); rappelHA();
   };
   $("#cpin").onclick = async () => { try { await api("/api/parent/pin", { pin: $("#npin").value }); toast("Code changé ✅"); } catch (x) { toast(x.message); } };
   $("#logout").onclick = async () => { await api("/api/parent/logout", {}); demarrer(); };
