@@ -50,7 +50,7 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 <header><h1>👪 Révisions · Espace parents</h1><a class="doux" href="/">← appli enfants</a></header>
 <nav id="nav" hidden>
   <button data-t="achats" class="on">🛍️ Achats</button><button data-t="comport">⚖️ Comportement</button>
-  <button data-t="boutique">🏷️ Boutique</button><button data-t="joueurs">👧 Joueurs</button><button data-t="fonds">🖼️ Fonds</button><button data-t="reglages">⚙️ Réglages</button>
+  <button data-t="boutique">🏷️ Boutique</button><button data-t="joueurs">👧 Joueurs</button><button data-t="fonds">🖼️ Fonds</button><button data-t="reglages">⚙️ Réglages</button><button data-t="sauvegarde" id="nav-sauv" hidden>💾 Sauvegarde</button>
 </nav>
 <div id="maj"></div>
 <main id="m"></main>
@@ -94,6 +94,8 @@ async function versionAppli() {
   try {
     const v = await api("/api/parent/version");
     $("#version").textContent = `Révisions ${v.actuelle}${v.configure ? (v.maj ? "" : v.erreur ? ` · vérification des mises à jour : ${v.erreur}` : " · à jour ✅") : ""}`;
+    if (v.alteree) $("#maj").innerHTML = `<div class="carte bandeau-maj" style="background:#fdecea;border-color:#e5484d"><b>⚠️ Les données de cet appareil ont été modifiées en dehors de l'appli.</b>
+      <p class="doux">Les points ou la tirelire ont peut-être été changés à la main. Vérifie les points des enfants ; au besoin, restaure une sauvegarde (onglet 💾 Sauvegarde).</p></div>`;
     if (!v.maj) return;
     $("#maj").innerHTML = `<div class="carte bandeau-maj"><b>🆕 Nouvelle version ${esc(v.derniere)} disponible</b> (installée : ${esc(v.actuelle)})
       ${v.nouveautes.length ? `<details><summary>Nouveautés</summary>${v.nouveautes.map(n => `<p><b>${esc(n.version)}</b></p><pre>${esc(n.texte)}</pre>`).join("")}</details>` : ""}
@@ -107,7 +109,32 @@ async function charger() { D = await api("/api/parent/tout"); if (!charger.v) { 
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
   onglet = b.dataset.t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); rendre();
 });
-function rendre() { ({ achats, comport, boutique, joueurs, fonds, reglages })[onglet](); }
+function rendre() { ({ achats, comport, boutique, joueurs, fonds, reglages, sauvegarde })[onglet](); }
+if (window.AUTONOME) $("#nav-sauv").hidden = false;
+
+// ---------- version tablette : tout est dans l'appareil, la sauvegarde est un fichier ----------
+function sauvegarde() {
+  m.innerHTML = `<div class="carte"><h2>Sauvegarde</h2>
+    <p class="doux">Sur cette version, tout est enregistré dans cet appareil : joueurs, points, boutique, photos. Si l'appareil est réinitialisé ou perdu, tout disparaît.
+    Fais une sauvegarde de temps en temps (par exemple dans ton Google Drive) : elle sert aussi à passer sur un autre appareil.</p>
+    <p><button class="b p" id="exporter">⬇️ Télécharger une sauvegarde</button></p>
+    <h2>Restaurer</h2>
+    <p class="doux">Remplace tout ce qu'il y a sur cet appareil par le contenu de la sauvegarde.</p>
+    <p><label class="b">📂 Choisir un fichier de sauvegarde<input type="file" accept=".json,application/json" id="importer" hidden></label></p></div>`;
+  $("#exporter").onclick = async () => {
+    toast("Préparation…");
+    const s = await api("/api/parent/export"), d = new Date(), nom = `revisions-sauvegarde-${d.toISOString().slice(0, 10)}.json`;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: "application/json" })); a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+    toast("Sauvegarde téléchargée ✅");
+  };
+  $("#importer").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    let s; try { s = JSON.parse(await f.text()); } catch (x) { return toast("Fichier illisible"); }
+    const n = (s.etat && s.etat.joueurs || []).length;
+    e.target.parentElement.insertAdjacentHTML("afterend", ` <button class="b moins" id="confirmer">Remplacer tout par la sauvegarde du ${esc(String(s.date || "?").slice(0, 10))} (${n} joueur${n > 1 ? "s" : ""}) ?</button>`);
+    $("#confirmer").onclick = async () => { try { const r = await api("/api/parent/import", s); toast(`Sauvegarde restaurée : ${r.joueurs} joueur(s) ✅`); charger(); } catch (x) { toast("Erreur : " + x.message); } };
+  };
+}
 
 // ---------- achats ----------
 function achats() {

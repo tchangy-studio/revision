@@ -46,3 +46,10 @@ Pour être prévenu dans l'espace parents, renseigne dans `revisions.conf` :
 - `MAJ_JETON=…` si le dépôt est privé : un jeton GitHub « fine-grained » limité à ce dépôt, droit *Contents* en lecture seule.
 
 Puis `docker compose up -d`. Le serveur vérifie au plus toutes les 6 heures ; la liste des nouveautés vient de `NOUVEAUTES.md`.
+
+## Version tablette (sans serveur)
+
+Les mêmes jeux, mais tout tourne et tout est stocké dans la tablette : pour une famille sans serveur.
+Elle est assemblée automatiquement au build Docker et servie sur `/tablette` pour l'essayer.
+Pour l'assembler à la main : `cd autonome && npm install terser@5.36.0 && node construire.mjs` (résultat dans `autonome/www`).
+L'espace parents a un onglet 💾 Sauvegarde : à utiliser régulièrement, car les données ne sont que dans l'appareil.

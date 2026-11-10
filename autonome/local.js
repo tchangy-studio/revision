@@ -1,0 +1,278 @@
+// Révisions — version tablette : le « serveur » tourne dans le navigateur.
+// Toutes les requêtes /api/... de l'appli sont interceptées ici et traitées avec les mêmes règles que app/main.py.
+// Données : IndexedDB de l'appareil (rien ne sort), signées pour repérer une modification faite hors de l'appli.
+(() => {
+  "use strict";
+  const VERSION = "__VERSION__";
+  window.AUTONOME = true;
+
+  // ---------- SHA-256 / HMAC (sans dépendance, marche aussi hors HTTPS) ----------
+  const K = new Uint32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  function sha256(bytes) {
+    const l = bytes.length, n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n); m.set(bytes); m[l] = 0x80;
+    const dv = new DataView(m.buffer); dv.setUint32(n - 4, l * 8); dv.setUint32(n - 8, Math.floor(l / 0x20000000));
+    const H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]), W = new Uint32Array(64);
+    const r = (x, k) => (x >>> k) | (x << (32 - k));
+    for (let o = 0; o < n; o += 64) {
+      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(o + 4 * i);
+      for (let i = 16; i < 64; i++) W[i] = (r(W[i - 15], 7) ^ r(W[i - 15], 18) ^ (W[i - 15] >>> 3)) + W[i - 16] + (r(W[i - 2], 17) ^ r(W[i - 2], 19) ^ (W[i - 2] >>> 10)) + W[i - 7];
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+    }
+    const out = new Uint8Array(32); for (let i = 0; i < 8; i++) new DataView(out.buffer).setUint32(4 * i, H[i]); return out;
+  }
+  const enc = s => new TextEncoder().encode(s), hex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+  const hacher = s => hex(sha256(enc(s)));
+  function hmac(cle, msg) {
+    let k = enc(cle); if (k.length > 64) k = sha256(k);
+    const ki = new Uint8Array(64), ko = new Uint8Array(64); for (let i = 0; i < 64; i++) { ki[i] = (k[i] || 0) ^ 0x36; ko[i] = (k[i] || 0) ^ 0x5c; }
+    const m = enc(msg), a = new Uint8Array(64 + m.length); a.set(ki); a.set(m, 64);
+    const ih = sha256(a), b = new Uint8Array(96); b.set(ko); b.set(ih, 64); return hex(sha256(b));
+  }
+  const aleatoire = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+
+  // ---------- stockage (IndexedDB : état + photos) ----------
+  const ouvrir = () => new Promise((ok, ko) => { const r = indexedDB.open("revisions", 1); r.onupgradeneeded = () => { r.result.createObjectStore("kv"); r.result.createObjectStore("photos"); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const req = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  let BASE; const st = (nom, mode = "readonly") => BASE.transaction(nom, mode).objectStore(nom);
+  const lire = (nom, k) => req(st(nom).get(k)), ecrire = (nom, k, v) => req(st(nom, "readwrite").put(v, k));
+
+  // ---------- règles (mêmes valeurs que main.py) ----------
+  const REGLAGES_DEFAUT = { xp_bonne: 2, xp_parfait: 5, pieces_bonne: 1, pieces_parfait: 2, pieces_max_jour: 50, xp_max_jour: 200, xp_objectif_jour: 100, recre_minutes: 10, fonds_animes: 1,
+    parties_max_jeu: 3, ratio_comportement: 0.5, switch_prix: 50, switch_minutes: 30, tirage_prix: 30, tirage_max_prix: 50, chrono_eclair: 6, chrono_rapide: 12, chrono_lent: 25,
+    comportements: [{ code: "ecoute_pas", nom: "N'écoute pas", xp: -10 }, { code: "violence", nom: "Violence", xp: -10 }, { code: "hurle", nom: "Hurle", xp: -5 }, { code: "range_pas", nom: "Ne range pas", xp: -10 }, { code: "met_table", nom: "Met la table", xp: 5 }] };
+  const CHRONO_XP = [4, 3, 2, 1], CHRONO_PIECES = [2, 1, 1, 0], XP_QUIZ_MAX_JOUR = 300, ECRAN_NOM = "écran";
+  const NIVEAUX = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "TOUS"];
+  const CATALOGUE_DEFAUT = [{ id: "petit_jouet", nom: "Petit jouet", ico: "🧸", prix: 60, grammes: 15 }, { id: "porte_cles", nom: "Porte-clés", ico: "🔑", prix: 60, grammes: 15 },
+    { id: "figurine", nom: "Figurine", ico: "🦖", prix: 200, grammes: 40 }, { id: "gros_jouet", nom: "Gros jouet articulé", ico: "🐉", prix: 350, grammes: 150 }];
+  const FONDS = [["nuit", 1], ["ocean", 2], ["jungle", 3], ["bonbons", 4], ["orage", 5], ["espace", 6], ["champignons", 7], ["coucher", 8], ["cubes", 9], ["neige", 10], ["sorciers", 11], ["lave", 12],
+    ["concert", 13], ["arcenciel", 14], ["tambours", 15], ["ninja", 16], ["vaisseaux", 17], ["galaxie", 18], ["royal", 20]];
+  const AVATARS = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑"];
+  const VIDE = () => ({ format: 1, joueurs: [], catalogue: CATALOGUE_DEFAUT, reglages: {}, fonds_perso: [], parent: {}, xp: [], achat: [], profil: {}, fond: {}, recre: {}, seq: 0 });
+
+  let E = VIDE(), CLE = null, ALTEREE = false;
+  const R = () => ({ ...REGLAGES_DEFAUT, ...E.reglages });
+  const joueurs = (tous = false) => tous ? E.joueurs : E.joueurs.filter(x => x.actif !== false);
+  const catalogue = (tous = false) => tous ? E.catalogue : E.catalogue.filter(x => x.actif !== false);
+  const pad = n => String(n).padStart(2, "0");
+  const jourDe = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, ajd = () => jourDe(new Date());
+  const maintenant = () => { const d = new Date(); return `${jourDe(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+  const debutSemaine = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return jourDe(d); };
+  class Err extends Error { constructor(s, m) { super(m); this.status = s; } }
+  const sauver = async () => { const t = JSON.stringify(E); await ecrire("kv", "etat", t); await ecrire("kv", "sig", hmac(CLE, t)); };
+
+  function resume(e) {
+    const mes = E.xp.filter(x => x.enfant === e.id), j = ajd(), s = (l, f) => l.reduce((a, x) => a + (f(x) || 0), 0);
+    const total = s(mes, x => x.delta), jour = s(mes.filter(x => x.ts.slice(0, 10) === j), x => x.delta), semaine = s(mes.filter(x => x.ts.slice(0, 10) >= debutSemaine()), x => x.delta);
+    const quiz = mes.filter(x => x.type === "quiz" && x.ts.slice(0, 10) === j), quizJour = s(quiz, x => x.delta), gagne = s(mes.filter(x => x.delta > 0), x => x.delta);
+    const niveau = 1 + Math.floor(Math.max(0, gagne) / 100), debloques = AVATARS.slice(0, Math.min(AVATARS.length, niveau));
+    const avatar = debloques.includes(E.profil[e.id]) ? E.profil[e.id] : debloques[debloques.length - 1];
+    const perso = E.fonds_perso.filter(f => !f.enfant || f.enfant === e.id);
+    const fondsOk = [...FONDS.filter(([, n]) => niveau >= n).map(([f]) => f), ...perso.filter(f => niveau >= (+f.niveau || 1)).map(f => f.id)];
+    const jeuxJour = quiz.map(x => x.raison), partiesJeu = {}; jeuxJour.forEach(k => partiesJeu[k] = (partiesJeu[k] || 0) + 1);
+    const gains = s(mes, x => x.cents), depenses = s(E.achat.filter(a => a.enfant === e.id), a => a.prix), ctsJour = s(mes.filter(x => x.cents > 0 && x.ts.slice(0, 10) === j), x => x.cents);
+    const g = R();
+    return { ...e, tirelire: gains - depenses, gagne_jour: ctsJour, max_jour: g.pieces_max_jour, xp_max_jour: g.xp_max_jour, xp_objectif_jour: g.xp_objectif_jour, recre_minutes: g.recre_minutes,
+      fonds_animes: g.fonds_animes, switch: !!e.switch, xp_total: total, xp_jour: jour, xp_semaine: semaine, xp_quiz_jour: quizJour, niveau, xp_niveau_suivant: niveau * 100 - Math.max(0, gagne),
+      avatar, avatars_debloques: debloques, fond: fondsOk.includes(E.fond[e.id]) ? E.fond[e.id] : "nuit", fonds_debloques: fondsOk, fonds_niveaux: Object.fromEntries(FONDS), fonds_perso: perso,
+      dernier_jeu: jeuxJour.length ? jeuxJour[jeuxJour.length - 1] : null, parties_jeu: partiesJeu, parties_max_jeu: g.parties_max_jeu };
+  }
+  const getEnfant = id => { const e = joueurs().find(x => x.id === id); if (!e) throw new Err(404, "enfant inconnu"); return e; };
+  const ajouterXp = (enfant, delta, cents, type, raison, detail = null) => E.xp.push({ id: ++E.seq, enfant, delta, cents, type, raison, detail, ts: maintenant() });
+  function mouvement(e, xp, pieces, typ, raison, plafonner = true) {
+    const r = resume(e);
+    if (pieces > 0 && plafonner) pieces = Math.max(0, Math.min(pieces, R().pieces_max_jour - r.gagne_jour));
+    else if (pieces < 0) pieces = -Math.min(-pieces, Math.max(0, r.tirelire));
+    ajouterXp(e.id, xp, pieces, typ, raison); return pieces;
+  }
+  const idDe = nom => (nom.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "")) || "joueur";
+
+  // ---------- session parent : courte, car la tablette est partagée avec les enfants ----------
+  const SESSION_MIN = 15, ESSAIS = { n: 0, bloque: 0 };
+  const parentOk = () => { const t = +(sessionStorage.getItem("parent_jusqu") || 0); if (t > Date.now()) { sessionStorage.setItem("parent_jusqu", Date.now() + SESSION_MIN * 60000); return true; } return false; };
+  const exigerParent = () => { if (!parentOk()) throw new Err(403, "réservé aux parents"); };
+  const ouvrirSession = () => sessionStorage.setItem("parent_jusqu", Date.now() + SESSION_MIN * 60000);
+
+  function boutique(enfant) {
+    const e = getEnfant(enfant), g = R(), cat = catalogue(), items = [];
+    if (e.switch && g.switch_prix > 0) items.push({ id: "switch30", nom: `${g.switch_minutes} min de ${ECRAN_NOM}`, ico: "🎮", prix: g.switch_prix, type: "switch" });
+    if (g.tirage_prix > 0 && cat.some(x => x.prix <= g.tirage_max_prix)) items.push({ id: "tirage", nom: "Tirage surprise : un petit jouet au hasard", ico: "🎁", prix: g.tirage_prix, type: "tirage" });
+    items.push(...cat.map(a => ({ ...a, type: "jouet" })).sort((a, b) => (!a.vedette - !b.vedette) || a.prix - b.prix));
+    const mes = E.achat.filter(a => a.enfant === e.id).slice(-30).reverse().map(({ id, nom, ico, prix, type, statut, ts }) => ({ id, nom, ico, prix, type, statut, ts }));
+    return { tirelire: resume(e).tirelire, articles: items, achats: mes };
+  }
+  function recreEtat(e) {
+    const g = R(), r = resume(e), utilise = E.recre[`${e.id}|${ajd()}`] || 0;
+    return { debloquee: r.xp_quiz_jour >= g.xp_objectif_jour, objectif: g.xp_objectif_jour, xp_quiz_jour: r.xp_quiz_jour, secondes_restantes: Math.max(0, Math.floor(g.recre_minutes * 60) - utilise) };
+  }
+
+  // ---------- photos : stockées dans l'appareil, montrées via des adresses blob: (avec #nom pour garder l'extension) ----------
+  const URLS = {};
+  const versBlob = nom => URLS[nom] ? `${URLS[nom]}#${nom}` : "";
+  const sortie = v => typeof v === "string" ? (v.startsWith("/photos/") ? versBlob(v.slice(8)) : v) : Array.isArray(v) ? v.map(sortie) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, sortie(x)])) : v;
+  const entree = v => typeof v === "string" ? v.replace(/^blob:.*#([0-9a-f]{16}\.(jpg|png|webp|gif|mp4|webm))$/, "/photos/$1") : Array.isArray(v) ? v.map(entree) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, entree(x)])) : v;
+  const TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm" };
+  const b64 = { de: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), vers: async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); } };
+
+  // ---------- les routes (mêmes adresses que le serveur) ----------
+  const ROUTES = [
+    ["GET", /^\/api\/config$/, () => { const g = R(); return { chrono: [g.chrono_eclair, g.chrono_rapide, g.chrono_lent], chrono_xp: CHRONO_XP, chrono_pieces: CHRONO_PIECES }; }],
+    ["GET", /^\/api\/enfants$/, () => joueurs().map(resume)],
+    ["POST", /^\/api\/resultat$/, (m, r) => {
+      const e = getEnfant(r.enfant), defis = r.defis || 0, rates = r.defis_rates || 0, ops = r.ops || 0;
+      if (!(0 <= r.bonnes && r.bonnes <= r.total && r.total <= 30)) throw new Err(400, "résultat invalide");
+      if (!(0 <= defis && defis <= r.bonnes && 0 <= rates && rates <= r.total - r.bonnes && 0 <= ops && ops <= r.total)) throw new Err(400, "résultat invalide");
+      const g = R(), parfait = r.bonnes === r.total - rates && r.total >= 5; let xp, cts;
+      if (r.vitesses != null) {
+        if (r.vitesses.length !== r.bonnes || r.vitesses.some(v => ![0, 1, 2, 3].includes(v))) throw new Err(400, "chrono invalide");
+        xp = r.vitesses.reduce((a, v) => a + CHRONO_XP[v], 0) + (parfait ? g.xp_parfait : 0); cts = r.vitesses.reduce((a, v) => a + CHRONO_PIECES[v], 0) + (parfait ? g.pieces_parfait : 0);
+      } else { xp = r.bonnes * g.xp_bonne + (parfait ? g.xp_parfait : 0); cts = r.bonnes * g.pieces_bonne + (parfait ? g.pieces_parfait : 0); }
+      xp += 2 * defis + ops;
+      const avant = resume(e), plafond = Math.min(XP_QUIZ_MAX_JOUR, g.xp_max_jour), entrainement = avant.xp_quiz_jour >= plafond;
+      const repetition = avant.dernier_jeu === r.jeu ? "meme" : g.parties_max_jeu && (avant.parties_jeu[r.jeu] || 0) >= g.parties_max_jeu ? "max" : null;
+      if (repetition && !entrainement) xp = cts = 0;
+      const xpOk = Math.max(0, Math.min(xp, plafond - avant.xp_quiz_jour)), ctsOk = entrainement ? 0 : Math.max(0, Math.min(cts, g.pieces_max_jour - avant.gagne_jour));
+      if (xpOk || ctsOk) ajouterXp(e.id, xpOk, ctsOk, "quiz", String(r.jeu).slice(0, 60), `${r.bonnes}/${r.total}`);
+      return { xp: xpOk, cents: ctsOk, plafond_atteint: ctsOk < cts && !entrainement, entrainement, repetition, xp_fini: !entrainement && xpOk < xp, enfant: resume(e), _sauver: true };
+    }],
+    ["GET", /^\/api\/recre\/([^/]+)$/, m => recreEtat(getEnfant(m[1]))],
+    ["POST", /^\/api\/recre\/([^/]+)\/tic$/, (m, t) => { const e = getEnfant(m[1]), etat = recreEtat(e); if (etat.debloquee) { const k = `${e.id}|${ajd()}`; E.recre[k] = (E.recre[k] || 0) + Math.max(0, Math.min(+t.secondes || 0, 30)); } return { ...recreEtat(e), _sauver: true }; }],
+    ["POST", /^\/api\/comportement$/, (m, b) => {
+      exigerParent(); const e = getEnfant(b.enfant), comp = R().comportements.find(x => x.code === b.code); if (!comp) throw new Err(400, "code inconnu");
+      const delta = +comp.xp, p = mouvement(e, delta, Math.trunc(delta * R().ratio_comportement), "comportement", comp.nom); return { delta, cents: p, raison: comp.nom, enfant: resume(e), _sauver: true };
+    }],
+    ["POST", /^\/api\/fond$/, (m, f) => { const e = getEnfant(f.enfant); if (!resume(e).fonds_debloques.includes(f.fond)) throw new Err(400, "fond pas encore débloqué"); E.fond[e.id] = f.fond; return { ...resume(e), _sauver: true }; }],
+    ["POST", /^\/api\/avatar$/, (m, a) => { const e = getEnfant(a.enfant); if (!resume(e).avatars_debloques.includes(a.avatar)) throw new Err(400, "avatar pas encore débloqué"); E.profil[e.id] = a.avatar; return { ...resume(e), _sauver: true }; }],
+    ["GET", /^\/api\/historique$/, (m, b, q) => { getEnfant(q.get("enfant")); return E.xp.filter(x => x.enfant === q.get("enfant")).slice(-(+q.get("n") || 30)).reverse().map(({ delta, cents, type, raison, detail, ts }) => ({ delta, cents, type, raison, detail, ts })); }],
+    ["GET", /^\/api\/comportements$/, () => R().comportements],
+    ["GET", /^\/api\/boutique$/, (m, b, q) => boutique(q.get("enfant"))],
+    ["POST", /^\/api\/acheter$/, (m, a) => {
+      const e = getEnfant(a.enfant), b = boutique(e.id), art = b.articles.find(x => x.id === a.article);
+      if (!art) throw new Err(404, "article inconnu"); if (b.tirelire < art.prix) throw new Err(400, "pas assez dans la tirelire");
+      let obtenu = art;
+      if (art.type === "tirage") { const pool = catalogue().filter(x => x.prix <= R().tirage_max_prix), poids = pool.map(x => 1000 / Math.max(10, x.prix)); let t = Math.random() * poids.reduce((s, p) => s + p, 0), i = 0; while ((t -= poids[i]) > 0) i++; obtenu = { ...pool[i], type: "tirage" }; }
+      E.achat.push({ id: ++E.seq, enfant: e.id, article: obtenu.id, nom: obtenu.nom, ico: obtenu.ico, prix: art.prix, type: art.type, statut: "en_attente", ts: maintenant() });
+      return { obtenu, enfant: resume(e), _sauver: true };
+    }],
+    ["POST", /^\/api\/achat\/(\d+)\/statut$/, (m, s) => { exigerParent(); if (!["en_attente", "fait"].includes(s.statut)) throw new Err(400, "statut inconnu"); const a = E.achat.find(x => x.id === +m[1]); if (a) a.statut = s.statut; return { ok: true, _sauver: true }; }],
+    // ----- espace parents -----
+    ["GET", /^\/api\/parent\/etat$/, () => ({ pin_defini: !!E.parent.hash, connecte: parentOk() })],
+    ["POST", /^\/api\/parent\/pin$/, (m, p) => {
+      if (!/^\d{4,8}$/.test(p.pin || "")) throw new Err(400, "le code doit faire 4 à 8 chiffres");
+      if (E.parent.hash && !parentOk()) throw new Err(403, "connecte-toi d'abord avec l'ancien code");
+      const sel = aleatoire(8); E.parent = { sel, hash: hacher(sel + p.pin) }; ouvrirSession(); return { ok: true, _sauver: true };
+    }],
+    ["POST", /^\/api\/parent\/login$/, (m, p) => {
+      if (Date.now() < ESSAIS.bloque) throw new Err(429, "trop d'essais, réessaie dans quelques minutes");
+      if (!E.parent.hash || hacher(E.parent.sel + (p.pin || "")) !== E.parent.hash) { if (++ESSAIS.n >= 5) Object.assign(ESSAIS, { n: 0, bloque: Date.now() + 600000 }); throw new Err(403, "code incorrect"); }
+      ESSAIS.n = 0; ouvrirSession(); return { ok: true };
+    }],
+    ["POST", /^\/api\/parent\/logout$/, () => { sessionStorage.removeItem("parent_jusqu"); return { ok: true }; }],
+    ["GET", /^\/api\/parent\/tout$/, () => {
+      exigerParent();
+      const achats = [...E.achat].sort((a, b) => (a.statut === "fait") - (b.statut === "fait") || b.id - a.id).slice(0, 60).map(({ id, enfant, nom, ico, prix, type, statut, ts }) => ({ id, enfant, nom, ico, prix, type, statut, ts }));
+      const hist = E.xp.filter(x => x.type !== "quiz").slice(-30).reverse().map(({ enfant, delta, cents, type, raison, ts }) => ({ enfant, delta, cents, type, raison, ts }));
+      return { reglages: R(), catalogue: catalogue(true), achats, enfants: joueurs().map(resume), historique: hist, joueurs: joueurs(true), niveaux: NIVEAUX, fonds_perso: E.fonds_perso };
+    }],
+    ["GET", /^\/api\/parent\/version$/, () => { exigerParent(); return { actuelle: VERSION + " (tablette)", configure: false, derniere: null, maj: false, nouveautes: [], erreur: null, alteree: ALTEREE }; }],
+    ["POST", /^\/api\/parent\/fonds$/, (m, liste) => {
+      exigerParent(); const ids = new Set(E.joueurs.map(j => j.id));
+      E.fonds_perso = liste.filter(x => String(x.image || "").startsWith("/photos/")).map(x => ({ id: String(x.id || "p_" + aleatoire(4)).slice(0, 20), nom: String(x.nom || "Mon fond").slice(0, 30), image: x.image,
+        niveau: Math.max(1, Math.min(50, parseInt(x.niveau) || 1)), enfant: ids.has(x.enfant) ? x.enfant : null }));
+      return Object.assign(E.fonds_perso.slice(), { _sauver: true });
+    }],
+    ["POST", /^\/api\/parent\/joueurs$/, (m, liste) => {
+      exigerParent(); const anciens = new Set(E.joueurs.map(j => j.id)), vus = new Set(), ok = [];
+      for (const x of liste) {
+        const nom = String(x.nom || "").trim().slice(0, 20); if (!nom) continue;
+        let id = x.id; if (!id) { const base = idDe(nom); id = base; for (let k = 2; anciens.has(id) || vus.has(id); k++) id = base + k; }
+        vus.add(id); ok.push({ id, nom, niveau_scolaire: NIVEAUX.includes(x.niveau_scolaire) ? x.niveau_scolaire : "GS", switch: !!x.switch, actif: x.actif !== false, test: !!x.test });
+      }
+      for (const j of E.joueurs) if (!vus.has(j.id)) ok.push({ ...j, actif: false });   // jamais effacé ici : seulement désactivé
+      E.joueurs = ok; return Object.assign(ok.slice(), { _sauver: true });
+    }],
+    ["POST", /^\/api\/parent\/joueur\/([^/]+)\/raz$/, m => {
+      exigerParent(); const j = E.joueurs.find(x => x.id === m[1]); if (!j || !j.test) throw new Err(400, "remise à zéro possible seulement pour un compte de test");
+      E.xp = E.xp.filter(x => x.enfant !== j.id); E.achat = E.achat.filter(x => x.enfant !== j.id); delete E.profil[j.id]; return { ok: true, _sauver: true };
+    }],
+    ["POST", /^\/api\/parent\/joueur\/([^/]+)\/supprimer$/, m => {
+      exigerParent(); const id = m[1]; if (!E.joueurs.some(x => x.id === id)) throw new Err(404, "joueur inconnu");
+      E.joueurs = E.joueurs.filter(x => x.id !== id); E.xp = E.xp.filter(x => x.enfant !== id); E.achat = E.achat.filter(x => x.enfant !== id);
+      delete E.profil[id]; delete E.fond[id]; Object.keys(E.recre).filter(k => k.startsWith(id + "|")).forEach(k => delete E.recre[k]);
+      E.fonds_perso = E.fonds_perso.map(f => f.enfant === id ? { ...f, enfant: null } : f); return { ok: true, _sauver: true };
+    }],
+    ["POST", /^\/api\/parent\/reglages$/, (m, val) => {
+      exigerParent(); const r = R();
+      for (const [k, v] of Object.entries(val)) {
+        if (!(k in REGLAGES_DEFAUT)) continue;
+        if (k === "comportements") r[k] = v.filter(x => String(x.nom || "").trim()).map(x => ({ code: x.code || "c_" + aleatoire(3), nom: String(x.nom).trim().slice(0, 40), xp: Math.max(-100, Math.min(100, parseInt(x.xp) || 0)) }));
+        else r[k] = k === "ratio_comportement" ? Math.max(0, parseFloat(v) || 0) : Math.max(0, parseInt(v) || 0);
+      }
+      E.reglages = r; return { ...r, _sauver: true };
+    }],
+    ["POST", /^\/api\/parent\/catalogue$/, (m, lots) => {
+      exigerParent();
+      E.catalogue = lots.filter(x => String(x.nom || "").trim()).map(x => ({ id: x.id || "lot_" + aleatoire(3), nom: String(x.nom).trim().slice(0, 50), ico: String(x.ico || "🎁").slice(0, 4), prix: Math.max(1, parseInt(x.prix) || 10),
+        grammes: Math.max(0, parseInt(x.grammes) || 0), actif: x.actif !== false, vedette: !!x.vedette, fichier: String(x.fichier || "").slice(0, 200), photo: String(x.photo || "").startsWith("/photos/") ? x.photo : "" }));
+      return Object.assign(E.catalogue.slice(), { _sauver: true });
+    }],
+    ["POST", /^\/api\/parent\/ajuster$/, (m, a) => { exigerParent(); const e = getEnfant(a.enfant), p = mouvement(e, parseInt(a.xp) || 0, parseInt(a.pieces) || 0, "parent", String(a.raison || "Ajustement parent").slice(0, 60), false); return { pieces: p, enfant: resume(e), _sauver: true }; }],
+    ["POST", /^\/api\/parent\/photo$/, async (m, ph) => {
+      exigerParent(); let b; try { b = b64.de(String(ph.data).split(",").pop()); } catch (x) { throw new Err(400, "photo illisible"); }
+      const tag = String.fromCharCode(...b.subarray(0, 12)), ext = b[0] === 0xff && b[1] === 0xd8 ? "jpg" : tag.startsWith("\x89PNG") ? "png" : tag.slice(8, 12) === "WEBP" ? "webp" : tag.startsWith("GIF8") ? "gif" : tag.slice(4, 8) === "ftyp" ? "mp4" : b[0] === 0x1a && b[1] === 0x45 ? "webm" : null;
+      if (!ext) throw new Err(400, "format non reconnu (jpg, png ou webp)");
+      if (b.length > (["gif", "mp4", "webm"].includes(ext) ? 12e6 : 3e6)) throw new Err(400, "fichier trop lourd (12 Mo max pour une animation)");
+      const nom = `${aleatoire(8)}.${ext}`, blob = new Blob([b], { type: TYPES[ext] }); await ecrire("photos", nom, blob); URLS[nom] = URL.createObjectURL(blob);
+      return { url: "/photos/" + nom };
+    }],
+    // ----- sauvegarde : un fichier à garder (ou à mettre sur un autre appareil) -----
+    ["GET", /^\/api\/parent\/export$/, async () => {
+      exigerParent(); const photos = {};
+      for (const nom of await req(st("photos").getAllKeys())) photos[nom] = await b64.vers(await lire("photos", nom));
+      return { format: "revisions-sauvegarde", version: VERSION, date: maintenant(), etat: E, photos };
+    }],
+    ["POST", /^\/api\/parent\/import$/, async (m, s) => {
+      exigerParent(); if (!s || s.format !== "revisions-sauvegarde" || !s.etat || !Array.isArray(s.etat.joueurs)) throw new Err(400, "ce fichier n'est pas une sauvegarde de Révisions");
+      for (const [nom, d] of Object.entries(s.photos || {})) { if (!/^[0-9a-f]{16}\.(jpg|png|webp|gif|mp4|webm)$/.test(nom)) continue; const blob = new Blob([b64.de(d)], { type: TYPES[nom.split(".")[1]] }); await ecrire("photos", nom, blob); URLS[nom] = URL.createObjectURL(blob); }
+      E = { ...VIDE(), ...s.etat }; ALTEREE = false; ouvrirSession(); return { ok: true, joueurs: E.joueurs.length, _sauver: true };
+    }],
+  ];
+
+  // ---------- démarrage : on charge (et on vérifie) les données avant de répondre à l'appli ----------
+  const pret = (async () => {
+    BASE = await ouvrir();
+    CLE = await lire("kv", "cle"); if (!CLE) { CLE = aleatoire(32); await ecrire("kv", "cle", CLE); }
+    const t = await lire("kv", "etat");
+    if (t) { E = { ...VIDE(), ...JSON.parse(t) }; ALTEREE = hmac(CLE, t) !== await lire("kv", "sig"); }
+    for (const nom of await req(st("photos").getAllKeys())) URLS[nom] = URL.createObjectURL(await lire("photos", nom));
+  })();
+
+  const vraiFetch = window.fetch.bind(window);
+  window.fetch = async (entreeReq, init = {}) => {
+    const url = new URL(typeof entreeReq === "string" ? entreeReq : entreeReq.url, location.href);
+    if (!url.pathname.startsWith("/api/")) return vraiFetch(entreeReq, init);
+    const methode = (init.method || "GET").toUpperCase();
+    const reponse = (code, corps) => new Response(JSON.stringify(corps), { status: code, headers: { "Content-Type": "application/json" } });
+    try {
+      await pret;
+      for (const [mth, re, f] of ROUTES) {
+        const m = url.pathname.match(re); if (!m || mth !== methode) continue;
+        const corps = init.body ? entree(JSON.parse(init.body)) : null;
+        const res = await f(m, corps, url.searchParams);
+        if (res && res._sauver) { delete res._sauver; await sauver(); }
+        return reponse(200, sortie(res));
+      }
+      return reponse(404, { detail: "introuvable" });
+    } catch (x) { return reponse(x.status || 500, { detail: x.message || "erreur" }); }
+  };
+
+  // ---------- hors ligne : on garde l'appli en cache ----------
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();

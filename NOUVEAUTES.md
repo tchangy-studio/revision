@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.4.0 — 10/11/2026
+- Version tablette (autonome) : les mêmes jeux sans serveur, données gardées dans l'appareil, installable et hors ligne. À essayer sur /tablette.
+- Espace parents de la version tablette : onglet Sauvegarde (télécharger / restaurer) et alerte si les données ont été modifiées hors de l'appli.
+
 ## 0.3.2 — 10/11/2026
 - Bandeau « nouvelle version disponible » dans l'espace parents, avec les nouveautés et la commande de mise à jour.
 

@@ -556,6 +556,9 @@ def page_parents():
     return FileResponse(os.path.join(os.path.dirname(__file__), "static", "parents.html"))
 
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
+# version tablette (autonome/), assemblée au build Docker : à essayer sur /tablette, ou à installer sur une tablette
+TABLETTE = os.path.join(_RACINE, "tablette")
+if os.path.isdir(TABLETTE): app.mount("/tablette", StaticFiles(directory=TABLETTE, html=True), name="tablette")
 
 @app.get("/")
 def index():

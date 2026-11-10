@@ -7,3 +7,7 @@ revisions.conf
 *.bak-*
 *.avant-*
 __pycache__/
+# version tablette assemblée (refaite à chaque build)
+autonome/www/
+node_modules/
+package*.json
