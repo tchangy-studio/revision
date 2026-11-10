@@ -163,9 +163,12 @@ function haGenerer(url, notif) {
   const paquet = `# Révisions ${$("#version").textContent.replace("Révisions ", "").split(" ")[0]} — paquet Home Assistant pour : ${kids.map(k => k.nom).join(", ")}
 # Généré par l'espace parents (onglet Home Assistant). À refaire si tu ajoutes un joueur ou un comportement.
 # À enregistrer dans config/packages/revisions.yaml, puis redémarrer Home Assistant.
+# Le jeton se met dans config/secrets.yaml :  revisions_jeton: "Bearer <le jeton de l'onglet Home Assistant>"
 rest:
   - resource: ${q(url + "/api/ha")}
     scan_interval: 60
+    headers:
+      Authorization: !secret revisions_jeton
     sensor:
 ${kids.map(k => `      - name: ${q(`Révisions ${k.nom} pièces`)}
         unique_id: ${q(`revisions_${k.id}_pieces`)}
@@ -185,11 +188,15 @@ rest_command:
   revisions_comportement:
     url: ${q(url + "/api/comportement")}
     method: POST
+    headers:
+      Authorization: !secret revisions_jeton
     content_type: "application/json"
     payload: '{"enfant": "{{ enfant }}", "code": "{{ code }}"}'
   revisions_achat_fait:
     url: ${q(url + "/api/achat/{{ id }}/statut")}
     method: POST
+    headers:
+      Authorization: !secret revisions_jeton
     content_type: "application/json"
     payload: '{"statut": "fait"}'
 
@@ -334,13 +341,29 @@ ${l.map(c => { const act = `
 function ha() {
   let pref = {}; try { pref = JSON.parse(localStorage.getItem("ha_pref") || "{}"); } catch (e) {}
   const urlDefaut = location.port ? location.origin : `http://${location.hostname}:8010`;
-  m.innerHTML = `<div class="carte"><h2>Home Assistant</h2>
+  m.innerHTML = `<div class="carte"><h2>Home Assistant : l'intégration Révisions (conseillé)</h2>
+    <p class="doux">Tirelire, révisions du jour, récré et niveau de chaque enfant, un bouton par bonus / malus, les lots à préparer. Les nouveaux joueurs et comportements arrivent tout seuls, et les mises à jour se font depuis Home Assistant.</p>
+    <ol class="doux"><li>Dans Home Assistant : <b>Paramètres → Marketplace</b> (ou HACS) → ⋮ → <b>Dépôts personnalisés</b> → <code>tchangy-studio/revisions-ha</code>, catégorie <b>Intégration</b> → installer, puis redémarrer.</li>
+    <li><b>Paramètres → Appareils et services → Ajouter une intégration → Révisions</b> : l'adresse directe de Révisions (par ex. <code>${esc(urlDefaut)}</code>) et le jeton ci-dessous.</li></ol>
+    <p><b>Jeton Home Assistant</b> <button class="b" id="ha-jeton-voir">👁️ Afficher</button> <button class="b" id="ha-jeton-copier">📋 Copier</button> <button class="b" id="ha-jeton-nouveau">🔄 Nouveau jeton</button></p>
+    <pre id="ha-jeton" style="background:var(--fond);padding:10px;border-radius:8px;font-size:.85rem;overflow:auto">••••••••••••••••••••</pre>
+    <p class="doux" id="ha-jeton-info">Home Assistant doit avoir le bon jeton <b>et</b> une adresse IP autorisée (<code>HA_IPS</code> de revisions.conf) : un appareil de la maison ne peut ni lire ni modifier les points. Garde le jeton pour toi ; si tu penses qu'il a fuité, crée-en un nouveau (Home Assistant te le redemandera).</p></div>
+    <details class="carte"><summary><b>Sans l'intégration : configuration YAML</b> (pour les habitués)</summary>
     <p class="doux">Prépare la configuration de Home Assistant pour ta famille : la tirelire, les révisions du jour et la récré de chaque enfant, des boutons de bonus / malus, les lots à préparer (avec une notification quand un enfant achète) et un tableau de bord prêt à coller.
     À refaire si tu ajoutes un joueur ou un comportement.</p>
     <p><label>Adresse de Révisions vue par Home Assistant<br><input id="ha-url" style="width:min(420px,100%)" value="${esc(pref.url || urlDefaut)}"></label><br>
-    <small class="doux">L'adresse directe du serveur (IP et port, par ex. http://192.168.1.20:8010), pas une adresse qui passe par un proxy. L'IP de Home Assistant doit être dans <code>HA_IPS</code> de revisions.conf, sinon les bonus / malus sont refusés.</small></p>
+    <small class="doux">L'adresse directe du serveur (IP et port, par ex. http://192.168.1.20:8010), pas une adresse qui passe par un proxy. L'IP de Home Assistant doit être dans <code>HA_IPS</code> de revisions.conf, et le jeton dans <code>secrets.yaml</code> (voir le haut du paquet), sinon tout est refusé.</small></p>
     <p><label>Notification quand un enfant achète (facultatif)<br><input id="ha-notif" style="width:min(420px,100%)" placeholder="notify.mobile_app_mon_telephone" value="${esc(pref.notif || "")}"></label></p>
-    <p><button class="b p" id="ha-gen">⚙️ Générer</button></p><div id="ha-sortie"></div></div>`;
+    <p><button class="b p" id="ha-gen">⚙️ Générer</button></p><div id="ha-sortie"></div></details>`;
+  let jeton = null;
+  const lireJeton = async () => jeton || (jeton = (await api("/api/parent/jeton_ha")));
+  $("#ha-jeton-voir").onclick = async () => { const j = await lireJeton(); $("#ha-jeton").textContent = j.jeton;
+    $("#ha-jeton-info").innerHTML += j.ips.length ? "" : ` <b style="color:#c9443a">Attention : HA_IPS est vide dans revisions.conf, Home Assistant sera refusé.</b>`; };
+  $("#ha-jeton-copier").onclick = async () => { const j = await lireJeton(); try { await navigator.clipboard.writeText(j.jeton); toast("Jeton copié ✅"); } catch (e) { $("#ha-jeton").textContent = j.jeton; toast("Sélectionne le jeton pour le copier"); } };
+  $("#ha-jeton-nouveau").onclick = async () => {
+    if (!confirm("Créer un nouveau jeton ? L'ancien ne marchera plus : Home Assistant te demandera le nouveau.")) return;
+    try { jeton = await api("/api/parent/jeton_ha/nouveau", {}); $("#ha-jeton").textContent = jeton.jeton; toast("Nouveau jeton créé"); } catch (e) { toast(String(e.message || e)); }
+  };
   $("#ha-gen").onclick = () => {
     const url = $("#ha-url").value.trim().replace(/\/+$/, ""), notif = $("#ha-notif").value.trim();
     if (!/^https?:\/\/[^\s]+$/.test(url)) return toast("Adresse invalide (commence par http://)");

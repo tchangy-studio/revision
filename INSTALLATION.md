@@ -1,7 +1,7 @@
 # Révisions — installation
 
-Appli web familiale de révisions (grande section → CE1 pour l'instant) : jeux à la voix, XP, pièces,
-boutique de récompenses, récré avec mini-jeux, espace parents protégé par un code PIN.
+Appli web familiale de révisions (petite section → CM2) : jeux à la voix, XP, pièces, boutique de récompenses,
+récré avec mini-jeux, espace parents protégé par un code PIN.
 Tout tourne à la maison : pas de compte, pas d'abonnement, pas d'Internet nécessaire.
 
 ## Il faut
@@ -10,8 +10,10 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas d'Internet néce
 - Sur les tablettes/téléphones des enfants : un navigateur récent (Chrome, Safari, Edge, Samsung Internet)
   avec une **voix française** installée (c'est la synthèse vocale de l'appareil qui parle) et le son activé.
 
+Pas de serveur ? La **version tablette** (plus bas) fait tourner les mêmes jeux directement dans l'appareil.
+
 ## Installer
-1. Copier le dossier `revisions` sur la machine.
+1. Récupérer le dossier `revisions` sur la machine (`git clone …` ou copie).
 2. Copier `revisions.conf.exemple` en `revisions.conf` et l'adapter (port, prénoms, Home Assistant…).
 3. Créer le lien qui permet à Docker de lire le port : `ln -s revisions.conf .env`
 4. Lancer : `docker compose up -d --build`
@@ -21,21 +23,50 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas d'Internet néce
 
 ## Régler
 - `revisions.conf` : ce qui est propre à la maison (port, fuseau, Home Assistant, reverse proxy, prénoms
-  du premier lancement, nom de l'écran). Après modification : `docker compose up -d`.
-- Espace parents : joueurs (ajout, niveau, compte de test), boutique (prix, photos), fonds d'écran perso,
-  barème (pièces, XP max par jour, objectif qui ouvre la récré, durée de récré, chrono), comportement.
-- Données : tout est dans `data/` (base SQLite + réglages + photos). **Sauvegarder ce dossier.**
+  du premier lancement, nom de l'écran, mises à jour). Après modification : `docker compose up -d`.
+- Espace parents : joueurs (ajout, classe, compte de test, suppression), boutique (prix, photos, tirage au sort),
+  fonds d'écran perso, barème (pièces, XP max par jour, objectif qui ouvre la récré, durée de récré et de récré bonus,
+  parties qui rapportent par jeu, chrono), comportements (bonus / malus), rentrée scolaire.
+- Données : tout est dans `data/` (base SQLite, réglages, photos, jeton Home Assistant). **Sauvegarder ce dossier.**
 
 ## Sécurité
 - À garder **sur le réseau de la maison** : ne pas l'exposer sur Internet (le côté enfants n'a pas de mot de passe).
+- Espace parents : code PIN, redemandé dès qu'on quitte la page, après 1 min dans une autre appli ou après 10 min
+  sans rien faire ; blocage temporaire après plusieurs codes faux.
+- Home Assistant : son adresse IP **et** un jeton (voir plus bas). Un appareil de la maison ne peut ni lire ni
+  modifier les points des enfants à sa place.
+- Derrière un reverse proxy (Caddy, Nginx…), mettre son IP dans `PROXY_IPS` : l'appli ne croit l'adresse transmise
+  par un proxy (`X-Forwarded-For`) que si elle vient de lui.
 - Les modèles 3D et photos de la boutique ne sont pas fournis : chacun met ses propres lots
   (attention aux licences des fichiers téléchargés).
 
 ## Home Assistant (facultatif)
-- Mettre l'IP de Home Assistant dans `HA_IPS` : HA peut alors ajouter/retirer des points de comportement
-  (`POST /api/comportement {"enfant": "...", "code": "met_table"}`) et marquer un achat comme fait
-  (`POST /api/achat/<id>/statut {"statut": "fait"}`) sans code PIN.
-- Capteurs : `GET /api/ha` (pièces, XP, niveau, achats en attente, classement) → capteur REST toutes les 60 s.
+
+1. Dans `revisions.conf`, mettre l'adresse IP de Home Assistant dans `HA_IPS`, puis `docker compose up -d`.
+2. Dans Home Assistant, installer l'intégration **Révisions** : Paramètres → Marketplace (ou HACS) → ⋮ →
+   Dépôts personnalisés → `tchangy-studio/revisions-ha`, catégorie **Intégration** → installer, puis redémarrer.
+3. Paramètres → Appareils et services → Ajouter une intégration → **Révisions** :
+   - l'adresse **directe** de Révisions (IP et port, par ex. `http://192.168.1.20:8010`), pas une adresse qui passe par un proxy ;
+   - le **jeton** : espace parents → onglet 🏠 Home Assistant → Afficher / Copier.
+
+Home Assistant reçoit la tirelire, les révisions du jour, la récré et le niveau de chaque enfant, un bouton par
+comportement et les lots à préparer. Un joueur ou un comportement ajouté apparaît tout seul.
+Le détail des entités est dans le dépôt [revisions-ha](https://github.com/tchangy-studio/revisions-ha).
+
+Le jeton est créé au premier démarrage (`data/jeton_ha.json`). Si tu penses qu'il a fuité, crée-en un nouveau dans
+l'onglet Home Assistant : Home Assistant le redemandera. Pour le fixer toi-même : `HA_JETON=` dans `revisions.conf`.
+
+Sans l'intégration, l'onglet Home Assistant génère aussi une configuration YAML (capteurs REST, commandes, tableau de bord) ;
+le jeton se met alors dans `secrets.yaml` (`revisions_jeton: "Bearer <jeton>"`).
+
+Ce que Home Assistant utilise :
+
+| Adresse | Rôle | Accès |
+|---|---|---|
+| `GET /api/ha` | tirelires, XP, niveaux, récré, achats en attente, classement | Home Assistant (IP + jeton) ou parents |
+| `GET /api/comportements` | liste des bonus / malus | libre (rien de personnel) |
+| `POST /api/comportement` | donner un bonus / malus | Home Assistant (IP + jeton) ou parents |
+| `POST /api/achat/<id>/statut` | marquer un lot comme donné | Home Assistant (IP + jeton) ou parents |
 
 ## Mises à jour
 
@@ -53,3 +84,4 @@ Les mêmes jeux, mais tout tourne et tout est stocké dans la tablette : pour un
 Elle est assemblée automatiquement au build Docker et servie sur `/tablette` pour l'essayer.
 Pour l'assembler à la main : `cd autonome && npm install terser@5.36.0 && node construire.mjs` (résultat dans `autonome/www`).
 L'espace parents a un onglet 💾 Sauvegarde : à utiliser régulièrement, car les données ne sont que dans l'appareil.
+La version tablette n'a pas de lien avec Home Assistant.

@@ -19,7 +19,7 @@ VERSION = _fichier("VERSION", "0.0.0")
 MAJ_DEPOT = os.environ.get("MAJ_DEPOT", "").strip().strip("/")          # ex. compte/revisions
 MAJ_JETON = os.environ.get("MAJ_JETON", "").strip()                     # jeton GitHub en lecture seule (dépôt privé)
 MAJ_BRANCHE = os.environ.get("MAJ_BRANCHE", "").strip() or "main"
-import json, hashlib, secrets, time
+import json, hashlib, hmac, secrets, time
 DATA = os.path.dirname(DB)
 REGLAGES_DEFAUT = {
     "xp_bonne": 2, "xp_parfait": 5,
@@ -271,8 +271,9 @@ def liste_comportements():
     return R()["comportements"]
 
 @app.get("/api/ha")
-def ha():
-    """Résumé compact pour les capteurs REST de Home Assistant."""
+def ha(request: Request):
+    """Résumé compact pour Home Assistant (intégration Révisions) : réservé à Home Assistant (IP + jeton) et aux parents."""
+    exiger_parent(request)
     with db() as c:
         out = {}
         for e in joueurs():
@@ -341,15 +342,38 @@ ESSAIS = {"n": 0, "bloque_jusqu": 0}
 def _hash(pin, sel): return hashlib.sha256((sel + pin).encode()).hexdigest()
 def _parent(): return _lire("parent.json", {})
 SESSION_PARENT = 10 * 60   # secondes sans rien faire avant de redemander le code (et redemandé dès qu'on quitte l'espace parents)
+# ---------------- Home Assistant : adresse IP (HA_IPS) ET jeton ----------------
+# Le jeton est créé au premier démarrage (data/jeton_ha.json) et se lit dans l'espace parents (onglet Home Assistant).
+# HA_JETON dans revisions.conf le remplace si on préfère le fixer soi-même.
+def jeton_ha():
+    fixe = os.environ.get("HA_JETON", "").strip()
+    if fixe: return fixe
+    d = _lire("jeton_ha.json", {})
+    if not d.get("jeton"):
+        d = {"jeton": secrets.token_urlsafe(30), "cree": dt.datetime.now().isoformat(timespec="seconds")}
+        _ecrire("jeton_ha.json", d)
+    return d["jeton"]
+def ha_ok(request: Request):
+    if request.client.host not in HA_IPS: return False
+    fourni = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    return bool(fourni) and hmac.compare_digest(fourni.encode(), jeton_ha().encode())
+
 def parent_ok(request: Request):
-    if request.client.host in HA_IPS: return True
+    if ha_ok(request): return True
     tok = request.cookies.get("parent", "")
     if not tok: return False
     h = hashlib.sha256(tok.encode()).hexdigest()
     with db() as c:   # chaque action prolonge la session
         return c.execute("UPDATE session_parent SET expire=? WHERE h=? AND expire > ?", (time.time() + SESSION_PARENT, h, time.time())).rowcount > 0
 def exiger_parent(request: Request):
-    if not parent_ok(request): raise HTTPException(403, "réservé aux parents")
+    """Parents (session ouverte avec le code) ou Home Assistant (IP de HA_IPS + jeton) ; des messages distincts pour aider au réglage."""
+    if parent_ok(request): return
+    ip_ha = request.client.host in HA_IPS
+    if request.headers.get("authorization") and not ip_ha:
+        raise HTTPException(403, f"adresse IP {request.client.host} absente de HA_IPS (revisions.conf)")
+    if ip_ha:
+        raise HTTPException(401, "jeton Home Assistant absent ou incorrect")
+    raise HTTPException(403, "réservé aux parents")
 
 with db() as _c:
     _c.execute("CREATE TABLE IF NOT EXISTS session_parent (h TEXT PRIMARY KEY, expire REAL)")
@@ -432,6 +456,17 @@ def parent_tout(request: Request):
             "joueurs": joueurs(tous=True), "niveaux": NIVEAUX, "fonds_perso": fonds_perso(), "ha_signature": _lire("ha.json", {}).get("signature")}
 
 # empreinte des joueurs et comportements au moment où la config Home Assistant a été générée (sert au rappel « à mettre à jour »)
+@app.get("/api/parent/jeton_ha")
+def parent_jeton_ha(request: Request):
+    exiger_parent(request); return {"jeton": jeton_ha(), "fixe": bool(os.environ.get("HA_JETON", "").strip()), "ips": sorted(i for i in HA_IPS if i != "127.0.0.1")}
+
+@app.post("/api/parent/jeton_ha/nouveau")
+def parent_jeton_ha_nouveau(request: Request):
+    """Nouveau jeton (si l'ancien a pu fuiter) : Home Assistant le redemandera."""
+    exiger_parent(request)
+    if os.environ.get("HA_JETON", "").strip(): raise HTTPException(409, "le jeton est fixé dans revisions.conf (HA_JETON)")
+    _ecrire("jeton_ha.json", {"jeton": secrets.token_urlsafe(30), "cree": dt.datetime.now().isoformat(timespec="seconds")}); return {"jeton": jeton_ha()}
+
 @app.post("/api/parent/ha_signature")
 def parent_ha_signature(s: dict, request: Request):
     exiger_parent(request); _ecrire("ha.json", {"signature": str(s.get("signature", ""))[:20000]}); return {"ok": True}

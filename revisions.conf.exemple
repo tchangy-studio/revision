@@ -12,16 +12,19 @@ PORT=8010
 # France : CET-1CEST,M3.5.0,M10.5.0/3
 TZ=CET-1CEST,M3.5.0,M10.5.0/3
 
-# Home Assistant : adresse(s) IP autorisée(s) à donner des points et valider
-# les achats sans code PIN (séparées par des virgules). Vide = pas de Home Assistant.
+# Home Assistant : adresse(s) IP autorisée(s), séparées par des virgules. Vide = pas de Home Assistant.
+# Home Assistant doit AUSSI donner le jeton affiché dans l'espace parents (onglet Home Assistant).
 HA_IPS=
+# Jeton de Home Assistant : laisser vide, il est créé tout seul (data/jeton_ha.json) et se lit dans l'espace parents.
+# Le remplir seulement pour le fixer soi-même.
+HA_JETON=
 
 # Reverse proxy (Caddy, Nginx…) placé devant l'appli : son adresse IP.
 # Sans reverse proxy : 127.0.0.1
 PROXY_IPS=127.0.0.1
 
 # Joueurs créés au TOUT PREMIER lancement seulement (ensuite : espace parents → Joueurs)
-# Format : Prénom:NIVEAU[:switch] séparés par des virgules — niveaux : GS, CE1, TOUS
+# Format : Prénom:CLASSE[:switch] séparés par des virgules — classes : PS, MS, GS, CP, CE1, CE2, CM1, CM2, TOUS
 # « switch » = le joueur peut acheter du temps d'écran
 JOUEURS=Léo:CE1:switch,Lina:GS
 
@@ -29,7 +32,7 @@ JOUEURS=Léo:CE1:switch,Lina:GS
 ECRAN_NOM=tablette
 
 # Mises à jour : dépôt GitHub à surveiller, sous la forme compte/revisions (vide = pas de vérification).
-# L espace parents affiche alors un bandeau quand une nouvelle version est publiée.
+# L'espace parents affiche alors un bandeau quand une nouvelle version est publiée.
 MAJ_DEPOT=
 # Jeton GitHub en lecture seule, seulement si le dépôt est privé (droits : Contents en lecture).
 MAJ_JETON=

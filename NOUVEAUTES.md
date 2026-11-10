@@ -2,6 +2,12 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.6.0 — 10/11/2026
+- Sécurité Home Assistant : en plus de son adresse IP (HA_IPS), Home Assistant doit donner un jeton. Il est créé tout seul et se lit dans l'espace parents (onglet 🏠 Home Assistant), où l'on peut aussi en créer un nouveau.
+- Les données des enfants (/api/ha) ne sont plus lisibles par n'importe quel appareil de la maison : seulement Home Assistant et les parents.
+- Onglet Home Assistant : l'intégration Révisions (HACS / Marketplace) est la façon conseillée ; la configuration YAML reste disponible.
+- README et guide d'installation à jour (de la petite section au CM2, version tablette, Home Assistant).
+
 ## 0.5.4 — 10/11/2026
 - Nouvelle icône (Tchangy Studio) pour l'appli, l'espace parents et l'écran d'accueil de la tablette.
 
