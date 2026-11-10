@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.5.0 — 10/11/2026
+- Récré bonus : quand les révisions du jour sont finies (200 XP), 15 minutes de récré en plus (réglable, 0 = pas de bonus).
+- Rentrée : à partir du 1er septembre, l'espace parents propose de passer chaque enfant dans la classe au-dessus (à valider, décocher en cas de redoublement).
+- Espace parents plus sûr : le code est redemandé dès qu'on quitte la page, après 1 min dans une autre appli, ou après 10 min sans rien faire.
+
 ## 0.4.0 — 10/11/2026
 - Version tablette (autonome) : les mêmes jeux sans serveur, données gardées dans l'appareil, installable et hors ligne. À essayer sur /tablette.
 - Espace parents de la version tablette : onglet Sauvegarde (télécharger / restaurer) et alerte si les données ont été modifiées hors de l'appli.

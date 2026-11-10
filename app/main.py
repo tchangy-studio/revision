@@ -24,6 +24,7 @@ DATA = os.path.dirname(DB)
 REGLAGES_DEFAUT = {
     "xp_bonne": 2, "xp_parfait": 5,
     "pieces_bonne": 1, "pieces_parfait": 2, "pieces_max_jour": 50, "xp_max_jour": 200, "xp_objectif_jour": 100, "recre_minutes": 10, "fonds_animes": 1,
+    "recre_bonus_minutes": 15,            # récré en plus quand les révisions du jour sont finies (0 = pas de bonus)
     "parties_max_jeu": 3,                 # parties qui rapportent par jeu et par jour (0 = sans limite) ; jamais deux fois de suite le même jeu
     "ratio_comportement": 0.5,            # pièces = XP × ratio pour les bonus/malus
     "switch_prix": 50, "switch_minutes": 30,
@@ -69,6 +70,8 @@ def _joueurs_conf():
 JOUEURS_DEFAUT = _joueurs_conf()
 def joueurs(tous=False):
     j = _lire("joueurs.json", JOUEURS_DEFAUT)
+    if any(not x.get("classe_depuis") for x in j):   # installations d'avant 0.5 : la classe actuelle compte comme choisie aujourd'hui
+        j = [{**x, "classe_depuis": x.get("classe_depuis") or dt.date.today().isoformat()} for x in j]; _ecrire("joueurs.json", j)
     return j if tous else [x for x in j if x.get("actif", True)]
 CATALOGUE_DEFAUT = [   # boutique de départ d'une nouvelle installation (à remplacer dans l'espace parents)
     {"id": "petit_jouet", "nom": "Petit jouet", "ico": "🧸", "prix": 60, "grammes": 15},
@@ -130,7 +133,7 @@ def resume(c, e):
     gains = q("SELECT SUM(cents) FROM xp WHERE enfant=?")
     depenses = q("SELECT SUM(prix) FROM achat WHERE enfant=?")
     cts_jour = q("SELECT SUM(cents) FROM xp WHERE enfant=? AND cents>0 AND date(ts)=date('now','localtime')")
-    return {**e, "tirelire": gains - depenses, "gagne_jour": cts_jour, "max_jour": R()["pieces_max_jour"], "xp_max_jour": R()["xp_max_jour"], "xp_objectif_jour": R()["xp_objectif_jour"], "recre_minutes": R()["recre_minutes"], "fonds_animes": R()["fonds_animes"], "switch": bool(e.get("switch")),
+    return {**e, "tirelire": gains - depenses, "gagne_jour": cts_jour, "max_jour": R()["pieces_max_jour"], "xp_max_jour": R()["xp_max_jour"], "xp_objectif_jour": R()["xp_objectif_jour"], "recre_minutes": R()["recre_minutes"], "recre_bonus_minutes": R()["recre_bonus_minutes"], "fonds_animes": R()["fonds_animes"], "switch": bool(e.get("switch")),
             "xp_total": total, "xp_jour": jour, "xp_semaine": semaine, "xp_quiz_jour": quiz_jour,
             "niveau": niveau, "xp_niveau_suivant": niveau * 100 - max(0, gagne),
             "avatar": avatar, "avatars_debloques": debloques, "fond": fond_choisi, "fonds_debloques": fonds_ok,
@@ -189,8 +192,11 @@ def _recre(c, e):
     g = R(); r = resume(c, e)
     row = c.execute("SELECT secondes FROM recre WHERE enfant=? AND jour=date('now','localtime')", (e["id"],)).fetchone()
     utilise = row[0] if row else 0
+    # 2e palier : révisions du jour finies → récré bonus
+    objectif_bonus = min(XP_QUIZ_MAX_JOUR, g["xp_max_jour"]); bonus = g["recre_bonus_minutes"] > 0 and r["xp_quiz_jour"] >= objectif_bonus
+    total = int(g["recre_minutes"] * 60) + (int(g["recre_bonus_minutes"] * 60) if bonus else 0)
     return {"debloquee": r["xp_quiz_jour"] >= g["xp_objectif_jour"], "objectif": g["xp_objectif_jour"], "xp_quiz_jour": r["xp_quiz_jour"],
-            "secondes_restantes": max(0, int(g["recre_minutes"] * 60) - utilise)}
+            "secondes_restantes": max(0, total - utilise), "bonus_debloque": bonus, "bonus_minutes": g["recre_bonus_minutes"], "objectif_bonus": objectif_bonus}
 
 @app.get("/api/recre/{eid}")
 def recre(eid: str):
@@ -331,13 +337,14 @@ def statut_achat(aid: int, s: Statut, request: Request):
 ESSAIS = {"n": 0, "bloque_jusqu": 0}
 def _hash(pin, sel): return hashlib.sha256((sel + pin).encode()).hexdigest()
 def _parent(): return _lire("parent.json", {})
+SESSION_PARENT = 10 * 60   # secondes sans rien faire avant de redemander le code (et redemandé dès qu'on quitte l'espace parents)
 def parent_ok(request: Request):
     if request.client.host in HA_IPS: return True
     tok = request.cookies.get("parent", "")
     if not tok: return False
     h = hashlib.sha256(tok.encode()).hexdigest()
-    with db() as c:
-        return c.execute("SELECT 1 FROM session_parent WHERE h=? AND expire > ?", (h, time.time())).fetchone() is not None
+    with db() as c:   # chaque action prolonge la session
+        return c.execute("UPDATE session_parent SET expire=? WHERE h=? AND expire > ?", (time.time() + SESSION_PARENT, h, time.time())).rowcount > 0
 def exiger_parent(request: Request):
     if not parent_ok(request): raise HTTPException(403, "réservé aux parents")
 
@@ -354,8 +361,9 @@ class Pin(BaseModel):
 def _ouvrir_session(response):
     tok = secrets.token_urlsafe(32)
     with db() as c:
-        c.execute("INSERT INTO session_parent VALUES(?,?)", (hashlib.sha256(tok.encode()).hexdigest(), time.time() + 90 * 86400))
-    response.set_cookie("parent", tok, max_age=90 * 86400, httponly=True, samesite="strict")
+        c.execute("DELETE FROM session_parent WHERE expire < ?", (time.time(),))
+        c.execute("INSERT INTO session_parent VALUES(?,?)", (hashlib.sha256(tok.encode()).hexdigest(), time.time() + SESSION_PARENT))
+    response.set_cookie("parent", tok, httponly=True, samesite="strict")   # pas de durée : oublié à la fermeture du navigateur
 
 from fastapi import Response
 @app.post("/api/parent/pin")
@@ -378,8 +386,37 @@ def parent_login(p: Pin, response: Response):
     ESSAIS["n"] = 0; _ouvrir_session(response); return {"ok": True}
 
 @app.post("/api/parent/logout")
-def parent_logout(response: Response):
+def parent_logout(request: Request, response: Response):
+    tok = request.cookies.get("parent", "")
+    if tok:
+        with db() as c: c.execute("DELETE FROM session_parent WHERE h=?", (hashlib.sha256(tok.encode()).hexdigest(),))
     response.delete_cookie("parent"); return {"ok": True}
+
+# ---------------- rentrée : proposer de passer chaque enfant dans la classe au-dessus ----------------
+CLASSE_SUIVANTE = dict(zip(NIVEAUX[:7], NIVEAUX[1:8]))   # PS → MS … CM1 → CM2
+def _rentree():
+    auj = dt.date.today(); an = auj.year if auj.month >= 9 else auj.year - 1
+    if _lire("rentree.json", {}).get("traitee") == an: return {"annee": an, "passages": [], "restent": []}
+    anciens = [j for j in joueurs() if not j.get("test") and j.get("niveau_scolaire") in NIVEAUX[:8] and j.get("classe_depuis", "") < f"{an}-09-01"]
+    return {"annee": an, "passages": [{"id": j["id"], "nom": j["nom"], "de": j["niveau_scolaire"], "vers": CLASSE_SUIVANTE[j["niveau_scolaire"]]} for j in anciens if j["niveau_scolaire"] in CLASSE_SUIVANTE],
+            "restent": [j["nom"] for j in anciens if j["niveau_scolaire"] == "CM2"]}
+
+@app.get("/api/parent/rentree")
+def parent_rentree(request: Request):
+    exiger_parent(request); return _rentree()
+
+class Rentree(BaseModel):
+    action: str; ids: list[str] = []
+
+@app.post("/api/parent/rentree")
+def parent_rentree_choix(r: Rentree, request: Request):
+    exiger_parent(request)
+    if r.action not in ("valider", "ignorer"): raise HTTPException(400, "action inconnue")
+    etat = _rentree(); passer = {p["id"]: p["vers"] for p in etat["passages"] if p["id"] in r.ids} if r.action == "valider" else {}
+    if passer:
+        auj = dt.date.today().isoformat()
+        _ecrire("joueurs.json", [{**j, "niveau_scolaire": passer[j["id"]], "classe_depuis": auj} if j["id"] in passer else j for j in joueurs(tous=True)])
+    _ecrire("rentree.json", {"traitee": etat["annee"]}); return {"ok": True, "passes": len(passer)}
 
 @app.get("/api/parent/tout")
 def parent_tout(request: Request):
@@ -407,7 +444,7 @@ def parent_fonds(liste: list[dict], request: Request):
 def parent_joueurs(liste: list[dict], request: Request):
     import unicodedata, re
     exiger_parent(request)
-    anciens = {j["id"] for j in joueurs(tous=True)}; ok = []; vus = set()
+    avant = {j["id"]: j for j in joueurs(tous=True)}; anciens = set(avant); ok = []; vus = set(); auj = dt.date.today().isoformat()
     for x in liste:
         nom = str(x.get("nom", "")).strip()[:20]
         if not nom: continue
@@ -418,8 +455,10 @@ def parent_joueurs(liste: list[dict], request: Request):
             while jid in anciens or jid in vus: jid = f"{base}{k}"; k += 1
         vus.add(jid)
         niv = x.get("niveau_scolaire") if x.get("niveau_scolaire") in NIVEAUX else "GS"
+        a = avant.get(jid, {})   # classe_depuis : date du dernier changement de classe (sert au passage de la rentrée)
         ok.append({"id": jid, "nom": nom, "niveau_scolaire": niv, "switch": bool(x.get("switch")),
-                   "actif": bool(x.get("actif", True)), "test": bool(x.get("test"))})
+                   "actif": bool(x.get("actif", True)), "test": bool(x.get("test")),
+                   "classe_depuis": a.get("classe_depuis") if a.get("niveau_scolaire") == niv and a.get("classe_depuis") else auj})
     # un joueur supprimé de la liste n'est jamais effacé : il est seulement désactivé
     for j in joueurs(tous=True):
         if j["id"] not in vus: ok.append({**j, "actif": False})

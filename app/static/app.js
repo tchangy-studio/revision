@@ -77,9 +77,11 @@ function pageEnfant() {
       <div class="info" style="margin-top:8px">Révisions du jour : ${Math.min(enfant.xp_quiz_jour, enfant.xp_max_jour)} / ${enfant.xp_max_jour} XP · 🎮 récré à ${enfant.xp_objectif_jour} XP</div>
       <div class="barre repere" style="--obj:${100 * enfant.xp_objectif_jour / enfant.xp_max_jour}%"><div style="width:${Math.min(100, 100 * enfant.xp_quiz_jour / enfant.xp_max_jour)}%;background:linear-gradient(90deg,var(--bleu),var(--vert))"></div></div></div></div>
     <button class="carte recre ${enfant.xp_quiz_jour >= enfant.xp_objectif_jour ? "ouverte" : ""}" id="b-recre">${enfant.xp_quiz_jour >= enfant.xp_objectif_jour
-      ? `🎮 <b>La récré est ouverte !</b> Mini-jeux pendant ${enfant.recre_minutes || 10} minutes`
+      ? (enfant.recre_bonus_minutes && enfant.xp_quiz_jour >= enfant.xp_max_jour
+        ? `🎮 <b>Super récré !</b> Tu as gagné ${enfant.recre_bonus_minutes} minutes de mini-jeux en plus`
+        : `🎮 <b>La récré est ouverte !</b> Mini-jeux pendant ${enfant.recre_minutes || 10} minutes${enfant.recre_bonus_minutes ? ` <small>· +${enfant.recre_bonus_minutes} min si tu vas jusqu'à ${enfant.xp_max_jour} XP</small>` : ""}`)
       : `🔒 <b>Récré</b> : encore ${enfant.xp_objectif_jour - enfant.xp_quiz_jour} XP pour débloquer les mini-jeux`}</button>
-    ${enfant.xp_quiz_jour >= enfant.xp_max_jour ? `<div class="carte fini-jour">🎉 <b>Bravo, tes révisions du jour sont finies !</b><br>Tu peux encore t'entraîner, mais sans gagner de points ni de pièces. Le mieux maintenant : va jouer, lire ou dessiner, et reviens demain !</div>` : ""}
+    ${enfant.xp_quiz_jour >= enfant.xp_max_jour ? `<div class="carte fini-jour">🎉 <b>Bravo, tes révisions du jour sont finies !</b><br>${enfant.recre_bonus_minutes ? `Tu as gagné <b>${enfant.recre_bonus_minutes} minutes de récré</b> en plus ! ` : ""}Tu peux encore t'entraîner, mais sans gagner de points ni de pièces. Le mieux maintenant : va jouer, lire ou dessiner, et reviens demain !</div>` : ""}
     ${jeux.length ? "" : `<div class="carte fini-jour">🚧 <b>Les jeux de ta classe arrivent bientôt !</b><br>En attendant, demande à papa ou maman de choisir une autre classe dans l'espace parents.</div>`}
     ${CATS.map(([c, t]) => [t, jeux.filter(([, j]) => (j.cat || "nombres") === c)]).filter(([, l]) => l.length).map(([t, l]) => `<p class="section">${t}</p>
     <div class="grille jeux">${l.map(([k, j]) => { const b = bloque(j); return `<button class="carte jeu ${b ? "bloque" : ""}" data-k="${k}"><span class="ico">${b ? "🔁" : j.ico}</span>${j.nom}${b ? `<small>${b === "meme" ? "fais un autre jeu" : "fini pour aujourd'hui"}</small>` : ""}</button>`; }).join("")}</div>`).join("")}

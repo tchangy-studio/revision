@@ -52,7 +52,7 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
   <button data-t="achats" class="on">🛍️ Achats</button><button data-t="comport">⚖️ Comportement</button>
   <button data-t="boutique">🏷️ Boutique</button><button data-t="joueurs">👧 Joueurs</button><button data-t="fonds">🖼️ Fonds</button><button data-t="reglages">⚙️ Réglages</button><button data-t="sauvegarde" id="nav-sauv" hidden>💾 Sauvegarde</button>
 </nav>
-<div id="maj"></div>
+<div id="maj"></div><div id="rentree"></div>
 <main id="m"></main>
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
@@ -65,8 +65,23 @@ function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("v
 async function api(u, body) {
   const r = await fetch(u, body !== undefined ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   const j = await r.json().catch(() => ({}));
+  if (r.status === 403 && !/\/api\/parent\/(login|pin)$/.test(u)) { demarrer(); }   // session finie : on redemande le code
   if (!r.ok) throw new Error(j.detail || r.statusText); return j;
 }
+
+// ---------- le code est redemandé dès qu'on quitte l'espace parents (ou après 1 min dans une autre appli) ----------
+function oublierSession() {   // en quittant la page : rien d'asynchrone possible, d'où sendBeacon
+  if (window.AUTONOME) { try { sessionStorage.removeItem("parent_jusqu"); } catch (e) {} }
+  else navigator.sendBeacon("/api/parent/logout");
+}
+async function verrouiller() { m.innerHTML = ""; $("#rentree").innerHTML = ""; try { await api("/api/parent/logout", {}); } catch (e) {} D = null; charger.v = 0; demarrer(); }
+let cacheDepuis = 0;
+addEventListener("pagehide", oublierSession);
+addEventListener("pageshow", e => { if (e.persisted) verrouiller(); });   // retour arrière : la page revient du cache, on revérifie
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) cacheDepuis = Date.now();
+  else if (cacheDepuis && Date.now() - cacheDepuis > 60000) { cacheDepuis = 0; verrouiller(); }
+});
 
 async function demarrer() {
   const e = await api("/api/parent/etat");
@@ -105,7 +120,24 @@ async function versionAppli() {
     $("#copier-maj").onclick = async () => { try { await navigator.clipboard.writeText($("#cmd-maj").textContent); toast("Commande copiée"); } catch (e) { toast("Sélectionne la commande pour la copier"); } };
   } catch (e) {}
 }
-async function charger() { D = await api("/api/parent/tout"); if (!charger.v) { charger.v = 1; versionAppli(); } NOMS = Object.fromEntries(D.joueurs.map(j => [j.id, j.nom])); rendre(); }
+// rentrée : bandeau pour passer les enfants dans la classe au-dessus (une fois par année scolaire, à partir du 1er septembre)
+async function rentree() {
+  try {
+    const r = await api("/api/parent/rentree"), N = { PS: "petite section", MS: "moyenne section", GS: "grande section" }, nv = c => N[c] || c;
+    if (!r.passages.length) return;
+    $("#rentree").innerHTML = `<div class="carte bandeau-maj" style="background:#eef4ff;border-color:#5b8def"><b>🎒 C'est la rentrée ${r.annee} ! On passe les enfants dans la classe au-dessus ?</b>
+      ${r.passages.map(p => `<p><label><input type="checkbox" data-id="${esc(p.id)}" checked> ${esc(p.nom)} : ${esc(nv(p.de))} → <b>${esc(nv(p.vers))}</b></label></p>`).join("")}
+      ${r.restent.length ? `<p class="doux">${r.restent.map(esc).join(", ")} : pas encore de jeux de 6e, reste${r.restent.length > 1 ? "nt" : ""} en CM2.</p>` : ""}
+      <p class="doux">Décoche un enfant qui redouble ; un saut de classe se règle à la main dans l'onglet 👧 Joueurs.</p>
+      <p><button class="b p" id="rentree-ok">✅ Valider</button> <button class="b" id="rentree-non">Pas cette année</button></p></div>`;
+    $("#rentree-ok").onclick = async () => {
+      const ids = [...document.querySelectorAll("#rentree input:checked")].map(i => i.dataset.id), x = await api("/api/parent/rentree", { action: "valider", ids });
+      $("#rentree").innerHTML = ""; toast(`${x.passes} enfant${x.passes > 1 ? "s" : ""} passé${x.passes > 1 ? "s" : ""} dans la classe au-dessus ✅`); charger();
+    };
+    $("#rentree-non").onclick = async () => { await api("/api/parent/rentree", { action: "ignorer" }); $("#rentree").innerHTML = ""; };
+  } catch (e) {}
+}
+async function charger() { D = await api("/api/parent/tout"); if (!charger.v) { charger.v = 1; versionAppli(); rentree(); } NOMS = Object.fromEntries(D.joueurs.map(j => [j.id, j.nom])); rendre(); }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
   onglet = b.dataset.t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); rendre();
 });
@@ -299,7 +331,7 @@ function reglages() {
   const champ = (k, t, aide) => `<label>${t}<div class="doux">${aide || ""}</div></label><input type="number" step="${k === "ratio_comportement" ? "0.1" : "1"}" min="0" id="r_${k}" value="${r[k]}">`;
   m.innerHTML = `<div class="carte"><h2>Gains</h2><div class="grille2">
       ${champ("pieces_bonne", "Pièces par bonne réponse")}${champ("pieces_parfait", "Bonus pièces si sans faute", "partie d'au moins 5 questions")}
-      ${champ("pieces_max_jour", "Maximum de pièces gagnées par jour")}${champ("xp_max_jour", "Maximum d'XP de révisions par jour", "au-delà : entraînement sans points")}${champ("xp_objectif_jour", "Objectif d'XP pour ouvrir la récré", "mini-jeux")}${champ("recre_minutes", "Durée de la récré (minutes par jour)")}${champ("fonds_animes", "Fonds animés", "1 = oui, 0 = non (économise la batterie)")}${champ("parties_max_jeu", "Parties qui rapportent par jeu et par jour", "0 = sans limite ; jamais deux fois de suite le même jeu")}${champ("xp_bonne", "XP par bonne réponse")}${champ("xp_parfait", "Bonus XP si sans faute")}
+      ${champ("pieces_max_jour", "Maximum de pièces gagnées par jour")}${champ("xp_max_jour", "Maximum d'XP de révisions par jour", "au-delà : entraînement sans points")}${champ("xp_objectif_jour", "Objectif d'XP pour ouvrir la récré", "mini-jeux")}${champ("recre_minutes", "Durée de la récré (minutes par jour)")}${champ("recre_bonus_minutes", "Récré bonus quand les révisions du jour sont finies (minutes)", "0 = pas de bonus")}${champ("fonds_animes", "Fonds animés", "1 = oui, 0 = non (économise la batterie)")}${champ("parties_max_jeu", "Parties qui rapportent par jeu et par jour", "0 = sans limite ; jamais deux fois de suite le même jeu")}${champ("xp_bonne", "XP par bonne réponse")}${champ("xp_parfait", "Bonus XP si sans faute")}
       ${champ("ratio_comportement", "Pièces par XP de comportement", "0,5 → −10 XP = −5 pièces")}</div></div>
     <div class="carte"><h2>Boutique</h2><div class="grille2">
       ${champ("switch_prix", "Prix du temps de Switch", "0 = pas en vente")}${champ("switch_minutes", "Minutes de Switch achetées")}
@@ -323,7 +355,7 @@ function reglages() {
   $("#addc").onclick = () => { C.push({ nom: "", xp: 5 }); dc(); };
   $("#saver").onclick = async () => {
     const v = { comportements: C };
-    ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "fonds_animes", "parties_max_jeu", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"].forEach(k => v[k] = +$("#r_" + k).value);
+    ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "recre_bonus_minutes", "fonds_animes", "parties_max_jeu", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"].forEach(k => v[k] = +$("#r_" + k).value);
     D.reglages = await api("/api/parent/reglages", v); toast("Réglages enregistrés ✅"); reglages();
   };
   $("#cpin").onclick = async () => { try { await api("/api/parent/pin", { pin: $("#npin").value }); toast("Code changé ✅"); } catch (x) { toast(x.message); } };

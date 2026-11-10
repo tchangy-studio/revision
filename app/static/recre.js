@@ -1,4 +1,4 @@
-// Révisions — la récré : mini-jeux débloqués quand l'objectif d'XP du jour est atteint, 10 min par jour.
+// Révisions — la récré : mini-jeux débloqués quand l'objectif d'XP du jour est atteint (10 min), plus un bonus (15 min) quand les révisions du jour sont finies.
 // Le temps est compté côté serveur (/api/recre/<enfant>/tic) pour que ça marche d'un appareil à l'autre.
 const MINIS = {
   memory: { nom: "Memory", ico: "🃏", jeu: miniMemory },
@@ -43,6 +43,11 @@ function lancerMini(k) {
 }
 
 function recreFinie() {
+  if (RECRE && !RECRE.bonus_debloque && RECRE.bonus_minutes > 0) {   // il reste le bonus à gagner
+    ecran.innerHTML = `<div class="fin carte"><div class="gros">⏳</div><h2>La récré est finie… pour l'instant !</h2>
+      <p>Continue tes révisions jusqu'à <b>${RECRE.objectif_bonus} XP</b> (encore ${Math.max(0, RECRE.objectif_bonus - RECRE.xp_quiz_jour)} XP) et tu gagnes <b>${RECRE.bonus_minutes} minutes</b> de récré en plus !</p></div>`;
+    return dire(`La récré est finie pour l'instant ! Continue tes révisions et tu gagnes ${RECRE.bonus_minutes} minutes de récré en plus !`);
+  }
   ecran.innerHTML = `<div class="fin carte"><div class="gros">🛝</div><h2>La récré est finie pour aujourd'hui !</h2>
     <p>Tu as bien travaillé et bien joué. Maintenant, va jouer pour de vrai, et reviens demain !</p></div>`;
   dire("La récré est finie pour aujourd'hui ! Reviens demain !");

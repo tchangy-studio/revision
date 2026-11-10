@@ -45,7 +45,7 @@
   const lire = (nom, k) => req(st(nom).get(k)), ecrire = (nom, k, v) => req(st(nom, "readwrite").put(v, k));
 
   // ---------- règles (mêmes valeurs que main.py) ----------
-  const REGLAGES_DEFAUT = { xp_bonne: 2, xp_parfait: 5, pieces_bonne: 1, pieces_parfait: 2, pieces_max_jour: 50, xp_max_jour: 200, xp_objectif_jour: 100, recre_minutes: 10, fonds_animes: 1,
+  const REGLAGES_DEFAUT = { xp_bonne: 2, xp_parfait: 5, pieces_bonne: 1, pieces_parfait: 2, pieces_max_jour: 50, xp_max_jour: 200, xp_objectif_jour: 100, recre_minutes: 10, fonds_animes: 1, recre_bonus_minutes: 15,
     parties_max_jeu: 3, ratio_comportement: 0.5, switch_prix: 50, switch_minutes: 30, tirage_prix: 30, tirage_max_prix: 50, chrono_eclair: 6, chrono_rapide: 12, chrono_lent: 25,
     comportements: [{ code: "ecoute_pas", nom: "N'écoute pas", xp: -10 }, { code: "violence", nom: "Violence", xp: -10 }, { code: "hurle", nom: "Hurle", xp: -5 }, { code: "range_pas", nom: "Ne range pas", xp: -10 }, { code: "met_table", nom: "Met la table", xp: 5 }] };
   const CHRONO_XP = [4, 3, 2, 1], CHRONO_PIECES = [2, 1, 1, 0], XP_QUIZ_MAX_JOUR = 300, ECRAN_NOM = "écran";
@@ -79,7 +79,7 @@
     const jeuxJour = quiz.map(x => x.raison), partiesJeu = {}; jeuxJour.forEach(k => partiesJeu[k] = (partiesJeu[k] || 0) + 1);
     const gains = s(mes, x => x.cents), depenses = s(E.achat.filter(a => a.enfant === e.id), a => a.prix), ctsJour = s(mes.filter(x => x.cents > 0 && x.ts.slice(0, 10) === j), x => x.cents);
     const g = R();
-    return { ...e, tirelire: gains - depenses, gagne_jour: ctsJour, max_jour: g.pieces_max_jour, xp_max_jour: g.xp_max_jour, xp_objectif_jour: g.xp_objectif_jour, recre_minutes: g.recre_minutes,
+    return { ...e, tirelire: gains - depenses, gagne_jour: ctsJour, max_jour: g.pieces_max_jour, xp_max_jour: g.xp_max_jour, xp_objectif_jour: g.xp_objectif_jour, recre_minutes: g.recre_minutes, recre_bonus_minutes: g.recre_bonus_minutes,
       fonds_animes: g.fonds_animes, switch: !!e.switch, xp_total: total, xp_jour: jour, xp_semaine: semaine, xp_quiz_jour: quizJour, niveau, xp_niveau_suivant: niveau * 100 - Math.max(0, gagne),
       avatar, avatars_debloques: debloques, fond: fondsOk.includes(E.fond[e.id]) ? E.fond[e.id] : "nuit", fonds_debloques: fondsOk, fonds_niveaux: Object.fromEntries(FONDS), fonds_perso: perso,
       dernier_jeu: jeuxJour.length ? jeuxJour[jeuxJour.length - 1] : null, parties_jeu: partiesJeu, parties_max_jeu: g.parties_max_jeu };
@@ -95,7 +95,7 @@
   const idDe = nom => (nom.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "")) || "joueur";
 
   // ---------- session parent : courte, car la tablette est partagée avec les enfants ----------
-  const SESSION_MIN = 15, ESSAIS = { n: 0, bloque: 0 };
+  const SESSION_MIN = 10, ESSAIS = { n: 0, bloque: 0 };
   const parentOk = () => { const t = +(sessionStorage.getItem("parent_jusqu") || 0); if (t > Date.now()) { sessionStorage.setItem("parent_jusqu", Date.now() + SESSION_MIN * 60000); return true; } return false; };
   const exigerParent = () => { if (!parentOk()) throw new Err(403, "réservé aux parents"); };
   const ouvrirSession = () => sessionStorage.setItem("parent_jusqu", Date.now() + SESSION_MIN * 60000);
@@ -108,9 +108,20 @@
     const mes = E.achat.filter(a => a.enfant === e.id).slice(-30).reverse().map(({ id, nom, ico, prix, type, statut, ts }) => ({ id, nom, ico, prix, type, statut, ts }));
     return { tirelire: resume(e).tirelire, articles: items, achats: mes };
   }
+  // rentrée : proposer de passer chaque enfant dans la classe au-dessus (une fois par année scolaire)
+  function rentree() {
+    const d = new Date(), an = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
+    if (E.rentree === an) return { annee: an, passages: [], restent: [] };
+    const anciens = E.joueurs.filter(j => j.actif !== false && !j.test && NIVEAUX.indexOf(j.niveau_scolaire) < 8 && (j.classe_depuis || "") < `${an}-09-01`);
+    return { annee: an, passages: anciens.filter(j => NIVEAUX.indexOf(j.niveau_scolaire) < 7).map(j => ({ id: j.id, nom: j.nom, de: j.niveau_scolaire, vers: NIVEAUX[NIVEAUX.indexOf(j.niveau_scolaire) + 1] })),
+      restent: anciens.filter(j => j.niveau_scolaire === "CM2").map(j => j.nom) };
+  }
   function recreEtat(e) {
     const g = R(), r = resume(e), utilise = E.recre[`${e.id}|${ajd()}`] || 0;
-    return { debloquee: r.xp_quiz_jour >= g.xp_objectif_jour, objectif: g.xp_objectif_jour, xp_quiz_jour: r.xp_quiz_jour, secondes_restantes: Math.max(0, Math.floor(g.recre_minutes * 60) - utilise) };
+    const objectifBonus = Math.min(XP_QUIZ_MAX_JOUR, g.xp_max_jour), bonus = g.recre_bonus_minutes > 0 && r.xp_quiz_jour >= objectifBonus;
+    const total = Math.floor(g.recre_minutes * 60) + (bonus ? Math.floor(g.recre_bonus_minutes * 60) : 0);
+    return { debloquee: r.xp_quiz_jour >= g.xp_objectif_jour, objectif: g.xp_objectif_jour, xp_quiz_jour: r.xp_quiz_jour, secondes_restantes: Math.max(0, total - utilise),
+      bonus_debloque: bonus, bonus_minutes: g.recre_bonus_minutes, objectif_bonus: objectifBonus };
   }
 
   // ---------- photos : stockées dans l'appareil, montrées via des adresses blob: (avec #nom pour garder l'extension) ----------
@@ -189,14 +200,22 @@
       return Object.assign(E.fonds_perso.slice(), { _sauver: true });
     }],
     ["POST", /^\/api\/parent\/joueurs$/, (m, liste) => {
-      exigerParent(); const anciens = new Set(E.joueurs.map(j => j.id)), vus = new Set(), ok = [];
+      exigerParent(); const avant = Object.fromEntries(E.joueurs.map(j => [j.id, j])), anciens = new Set(Object.keys(avant)), vus = new Set(), ok = [];
       for (const x of liste) {
         const nom = String(x.nom || "").trim().slice(0, 20); if (!nom) continue;
         let id = x.id; if (!id) { const base = idDe(nom); id = base; for (let k = 2; anciens.has(id) || vus.has(id); k++) id = base + k; }
-        vus.add(id); ok.push({ id, nom, niveau_scolaire: NIVEAUX.includes(x.niveau_scolaire) ? x.niveau_scolaire : "GS", switch: !!x.switch, actif: x.actif !== false, test: !!x.test });
+        const niv = NIVEAUX.includes(x.niveau_scolaire) ? x.niveau_scolaire : "GS", a = avant[id] || {};
+        vus.add(id); ok.push({ id, nom, niveau_scolaire: niv, switch: !!x.switch, actif: x.actif !== false, test: !!x.test, classe_depuis: a.niveau_scolaire === niv && a.classe_depuis ? a.classe_depuis : ajd() });
       }
       for (const j of E.joueurs) if (!vus.has(j.id)) ok.push({ ...j, actif: false });   // jamais effacé ici : seulement désactivé
       E.joueurs = ok; return Object.assign(ok.slice(), { _sauver: true });
+    }],
+    ["GET", /^\/api\/parent\/rentree$/, () => { exigerParent(); return rentree(); }],
+    ["POST", /^\/api\/parent\/rentree$/, (m, r) => {
+      exigerParent(); if (!["valider", "ignorer"].includes(r.action)) throw new Err(400, "action inconnue");
+      const etat = rentree(), passer = r.action === "valider" ? Object.fromEntries(etat.passages.filter(p => (r.ids || []).includes(p.id)).map(p => [p.id, p.vers])) : {};
+      E.joueurs = E.joueurs.map(j => passer[j.id] ? { ...j, niveau_scolaire: passer[j.id], classe_depuis: ajd() } : j);
+      E.rentree = etat.annee; return { ok: true, passes: Object.keys(passer).length, _sauver: true };
     }],
     ["POST", /^\/api\/parent\/joueur\/([^/]+)\/raz$/, m => {
       exigerParent(); const j = E.joueurs.find(x => x.id === m[1]); if (!j || !j.test) throw new Err(400, "remise à zéro possible seulement pour un compte de test");
@@ -251,6 +270,7 @@
     CLE = await lire("kv", "cle"); if (!CLE) { CLE = aleatoire(32); await ecrire("kv", "cle", CLE); }
     const t = await lire("kv", "etat");
     if (t) { E = { ...VIDE(), ...JSON.parse(t) }; ALTEREE = hmac(CLE, t) !== await lire("kv", "sig"); }
+    if (E.joueurs.some(j => !j.classe_depuis)) { E.joueurs = E.joueurs.map(j => ({ ...j, classe_depuis: j.classe_depuis || ajd() })); if (!ALTEREE) await sauver(); }
     for (const nom of await req(st("photos").getAllKeys())) URLS[nom] = URL.createObjectURL(await lire("photos", nom));
   })();
 
