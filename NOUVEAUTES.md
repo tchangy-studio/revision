@@ -1,0 +1,20 @@
+# Révisions — nouveautés
+
+Versions 0.x : en construction, tout peut encore bouger.
+
+## 0.3.2 — 10/11/2026
+- Bandeau « nouvelle version disponible » dans l'espace parents, avec les nouveautés et la commande de mise à jour.
+
+## 0.3.1 — 10/11/2026
+- Espace parents : supprimer un joueur (bouton 🗑️, une copie de ses données est gardée dans data/archives).
+- Un jeu ne rapporte plus de points s'il est refait juste après lui-même, ni au-delà de 3 parties par jour (réglable).
+
+## 0.3.0 — 10/11/2026
+- Petite et moyenne section : combien, le plus, grand ou petit, suites, ma lettre, le rang, en tout.
+- CM1 et CM2 : calcul, opérations posées, décimaux, fractions, grands nombres, multiples, proportionnalité, problèmes, mesures, conjugaison, fonctions, homophones, participe passé.
+
+## 0.2.0 — 10/11/2026
+- CP et CE2 (28 jeux), pavé numérique à partir du CE2, toutes les classes sélectionnables.
+
+## 0.1.0 — 10/11/2026
+- Grande section et CE1, explications après chaque erreur, anglais, boutique, récré, espace parents.

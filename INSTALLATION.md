@@ -36,3 +36,13 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas d'Internet néce
   (`POST /api/comportement {"enfant": "...", "code": "met_table"}`) et marquer un achat comme fait
   (`POST /api/achat/<id>/statut {"statut": "fait"}`) sans code PIN.
 - Capteurs : `GET /api/ha` (pièces, XP, niveau, achats en attente, classement) → capteur REST toutes les 60 s.
+
+## Mises à jour
+
+Dans le dossier de l'appli : `git pull && docker compose up -d --build`. Les données (`data/`) et `revisions.conf` ne sont pas touchés.
+
+Pour être prévenu dans l'espace parents, renseigne dans `revisions.conf` :
+- `MAJ_DEPOT=compte/revisions` (le dépôt GitHub) ;
+- `MAJ_JETON=…` si le dépôt est privé : un jeton GitHub « fine-grained » limité à ce dépôt, droit *Contents* en lecture seule.
+
+Puis `docker compose up -d`. Le serveur vérifie au plus toutes les 6 heures ; la liste des nouveautés vient de `NOUVEAUTES.md`.

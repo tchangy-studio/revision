@@ -10,6 +10,15 @@ DB = os.environ.get("REVISIONS_DB", "/data/revisions.db")
 # tout ce qui est propre à une maison vient de revisions.conf (passé en variables d'environnement par docker compose)
 HA_IPS = set(filter(None, (os.environ.get("HA_IPS", "") + ",127.0.0.1").replace(" ", "").split(",")))
 ECRAN_NOM = os.environ.get("ECRAN_NOM", "").strip() or "écran"
+# mises à jour : version installée (fichier VERSION) et dépôt GitHub à surveiller (revisions.conf : MAJ_DEPOT, MAJ_JETON)
+_RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _fichier(nom, defaut=""):
+    try: return open(os.path.join(_RACINE, nom), encoding="utf-8").read().strip()
+    except OSError: return defaut
+VERSION = _fichier("VERSION", "0.0.0")
+MAJ_DEPOT = os.environ.get("MAJ_DEPOT", "").strip().strip("/")          # ex. compte/revisions
+MAJ_JETON = os.environ.get("MAJ_JETON", "").strip()                     # jeton GitHub en lecture seule (dépôt privé)
+MAJ_BRANCHE = os.environ.get("MAJ_BRANCHE", "").strip() or "main"
 import json, hashlib, secrets, time
 DATA = os.path.dirname(DB)
 REGLAGES_DEFAUT = {
@@ -444,6 +453,34 @@ def parent_supprimer(jid: str, request: Request):
     _ecrire("joueurs.json", [x for x in tous if x["id"] != jid])
     _ecrire("fonds_perso.json", [{**f, "enfant": None} if f.get("enfant") == jid else f for f in fonds_perso()])
     return {"ok": True}
+
+_maj = {"t": 0.0, "res": None}
+def _num(v):
+    try: return tuple(int(x) for x in v.split("."))
+    except ValueError: return (0,)
+def _github(chemin):
+    import urllib.request
+    h = {"User-Agent": "revisions", **({"Authorization": f"token {MAJ_JETON}"} if MAJ_JETON else {})}
+    req = urllib.request.Request(f"https://raw.githubusercontent.com/{MAJ_DEPOT}/{MAJ_BRANCHE}/{chemin}", headers=h)
+    with urllib.request.urlopen(req, timeout=6) as r: return r.read().decode("utf-8")
+
+@app.get("/api/parent/version")
+def parent_version(request: Request):
+    """version installée, et dernière version publiée sur le dépôt (vérifiée au plus toutes les 6 h)"""
+    exiger_parent(request)
+    res = {"actuelle": VERSION, "configure": bool(MAJ_DEPOT), "derniere": None, "maj": False, "nouveautes": [], "erreur": None}
+    if not MAJ_DEPOT: return res
+    if _maj["res"] and time.time() - _maj["t"] < 6 * 3600: return {**_maj["res"], "actuelle": VERSION}
+    try:
+        derniere = _github("VERSION").strip()
+        res.update(derniere=derniere, maj=_num(derniere) > _num(VERSION))
+        if res["maj"]:   # sections de NOUVEAUTES.md plus récentes que la version installée
+            import re
+            for titre, corps in re.findall(r"^## (\S+)[^\n]*\n(.*?)(?=^## |^# |\Z)", _github("NOUVEAUTES.md"), re.M | re.S):
+                if _num(titre) > _num(VERSION): res["nouveautes"].append({"version": titre, "texte": corps.strip()})
+    except Exception as x:
+        res["erreur"] = "dépôt injoignable" if "404" not in str(x) else "dépôt ou fichier introuvable (MAJ_DEPOT, MAJ_JETON ?)"
+    _maj.update(t=time.time(), res=res); return res
 
 @app.post("/api/parent/reglages")
 def parent_reglages(val: dict, request: Request):

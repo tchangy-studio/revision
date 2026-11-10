@@ -27,3 +27,9 @@ JOUEURS=Léo:CE1:switch,Lina:GS
 
 # Nom de l'écran dans la boutique : « 30 min de … » (Switch, tablette, console…)
 ECRAN_NOM=tablette
+
+# Mises à jour : dépôt GitHub à surveiller, sous la forme compte/revisions (vide = pas de vérification).
+# L espace parents affiche alors un bandeau quand une nouvelle version est publiée.
+MAJ_DEPOT=
+# Jeton GitHub en lecture seule, seulement si le dépôt est privé (droits : Contents en lecture).
+MAJ_JETON=

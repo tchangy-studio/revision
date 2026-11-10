@@ -43,6 +43,7 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 .vignette.grande{width:96px;height:64px}.vignette video{width:100%;height:100%;object-fit:cover}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--txt);color:var(--fond);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;z-index:20}
 .toast.v{opacity:1}
+.bandeau-maj{margin:12px auto;max-width:900px;background:#e8f7ee;border:2px solid #2fc76a}.bandeau-maj pre{white-space:pre-wrap;font-family:inherit;margin:4px 0}.bandeau-maj code{background:#fff;padding:4px 8px;border-radius:6px}
 </style>
 </head>
 <body>
@@ -51,7 +52,9 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
   <button data-t="achats" class="on">🛍️ Achats</button><button data-t="comport">⚖️ Comportement</button>
   <button data-t="boutique">🏷️ Boutique</button><button data-t="joueurs">👧 Joueurs</button><button data-t="fonds">🖼️ Fonds</button><button data-t="reglages">⚙️ Réglages</button>
 </nav>
+<div id="maj"></div>
 <main id="m"></main>
+<p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
@@ -86,7 +89,21 @@ async function demarrer() {
   maj();
 }
 
-async function charger() { D = await api("/api/parent/tout"); NOMS = Object.fromEntries(D.joueurs.map(j => [j.id, j.nom])); rendre(); }
+// bandeau « nouvelle version » (le serveur interroge le dépôt au plus toutes les 6 h)
+async function versionAppli() {
+  try {
+    const v = await api("/api/parent/version");
+    $("#version").textContent = `Révisions ${v.actuelle}${v.configure ? (v.maj ? "" : v.erreur ? ` · vérification des mises à jour : ${v.erreur}` : " · à jour ✅") : ""}`;
+    if (!v.maj) return;
+    $("#maj").innerHTML = `<div class="carte bandeau-maj"><b>🆕 Nouvelle version ${esc(v.derniere)} disponible</b> (installée : ${esc(v.actuelle)})
+      ${v.nouveautes.length ? `<details><summary>Nouveautés</summary>${v.nouveautes.map(n => `<p><b>${esc(n.version)}</b></p><pre>${esc(n.texte)}</pre>`).join("")}</details>` : ""}
+      <p>Pour mettre à jour, sur le serveur, dans le dossier de l'appli :</p>
+      <p><code id="cmd-maj">git pull && docker compose up -d --build</code> <button class="b" id="copier-maj">📋 Copier</button></p>
+      <p class="doux">Tes joueurs, points, boutique et réglages ne sont pas touchés.</p></div>`;
+    $("#copier-maj").onclick = async () => { try { await navigator.clipboard.writeText($("#cmd-maj").textContent); toast("Commande copiée"); } catch (e) { toast("Sélectionne la commande pour la copier"); } };
+  } catch (e) {}
+}
+async function charger() { D = await api("/api/parent/tout"); if (!charger.v) { charger.v = 1; versionAppli(); } NOMS = Object.fromEntries(D.joueurs.map(j => [j.id, j.nom])); rendre(); }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
   onglet = b.dataset.t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); rendre();
 });
