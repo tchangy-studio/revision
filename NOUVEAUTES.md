@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.5.2 — 10/11/2026
+- Tableau de bord Home Assistant : bonus en vert et malus en rouge, en petites tuiles séparées.
+
 ## 0.5.1 — 10/11/2026
 - Espace parents, onglet 🏠 Home Assistant : génère pour ta famille le paquet Home Assistant (capteurs, bonus / malus, lots à préparer, notification d'achat) et un tableau de bord prêt à coller.
 - Home Assistant reçoit aussi les révisions du jour, l'état de la récré, la classe et le classement de la semaine.

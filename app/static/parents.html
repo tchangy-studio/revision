@@ -272,18 +272,24 @@ ${kids.map(k => `      - type: grid
           - type: markdown
             content: |
 ${bloc(fiche(k), 14)}
-${comps.map(c => `          - type: button
-            name: ${q(c.nom)}
-            icon: ${c.xp > 0 ? "mdi:thumb-up-outline" : "mdi:thumb-down-outline"}
-            show_state: false
-            tap_action:
+${[["👍 Bonus", c => c.xp > 0], ["👎 Malus", c => c.xp <= 0]].map(([titre, garde]) => comps.filter(garde)).map((l, i) => l.length ? `          - type: heading
+            heading: ${q(i ? "👎 Malus" : "👍 Bonus")}
+            heading_style: subtitle
+${l.map(c => { const act = `
               action: perform-action
               perform_action: script.revisions_comportement
               data:
                 enfant: ${q(k.id)}
                 code: ${q(c.code)}
               confirmation:
-                text: ${q(`${k.nom} : ${c.nom} (${xp(c)}) ?`)}`).join("\n")}`).join("\n")}
+                text: ${q(`${k.nom} : ${c.nom} (${xp(c)}) ?`)}`; return `          - type: tile
+            entity: ${capteur(k)}
+            name: ${q(`${c.nom} (${xp(c)})`)}
+            icon: ${c.xp > 0 ? "mdi:thumb-up" : "mdi:thumb-down"}
+            color: ${c.xp > 0 ? "green" : "red"}
+            hide_state: true
+            tap_action:${act}
+            icon_tap_action:${act}`; }).join("\n")}` : "").filter(Boolean).join("\n")}`).join("\n")}
       - type: grid
         cards:
           - type: heading
