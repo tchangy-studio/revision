@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.5.4 — 10/11/2026
+- Nouvelle icône (Tchangy Studio) pour l'appli, l'espace parents et l'écran d'accueil de la tablette.
+
 ## 0.5.3 — 10/11/2026
 - Espace parents : un bandeau rappelle de mettre à jour Home Assistant quand les joueurs ou les comportements ont changé depuis la dernière génération.
 

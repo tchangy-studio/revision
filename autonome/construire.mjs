@@ -25,6 +25,7 @@ for (const f of readdirSync(SRC).filter(f => f.endsWith(".js"))) {
 }
 sortir("local.js", await mini(remplace(readFileSync(join(ICI, "local.js"), "utf8"), "__VERSION__", VERSION)));
 copyFileSync(join(SRC, "style.css"), join(OUT, "style.css")); fichiers.push("style.css");
+for (const f of readdirSync(SRC).filter(f => /^icone.*\.(svg|png)$/.test(f))) { copyFileSync(join(SRC, f), join(OUT, f)); fichiers.push(f); }   // icône Tchangy Studio
 
 // pages : chemins relatifs, local.js chargé avant tout le reste
 let index = lire("index.html");
@@ -35,13 +36,14 @@ sortir("index.html", `<!-- Révisions ${VERSION} — usage privé -->\n` + index
 
 let parents = lire("parents.html");
 parents = remplace(parents, 'href="/"', 'href="index.html"');
+parents = remplace(parents, "/static/", "");
 const debut = parents.indexOf("<script>"), fin = parents.indexOf("</script>", debut);
 const interne = await mini(parents.slice(debut + 8, fin));
 parents = parents.slice(0, debut) + `<script src="local.js"></script>\n<script>${interne}</script>` + parents.slice(fin + 9);
 sortir("parents.html", `<!-- Révisions ${VERSION} — usage privé -->\n` + parents);
 
 const manifest = JSON.parse(lire("manifest.webmanifest"));
-sortir("manifest.webmanifest", JSON.stringify({ ...manifest, start_url: "./index.html", scope: "./" }));
+sortir("manifest.webmanifest", JSON.stringify({ ...manifest, start_url: "./index.html", scope: "./", icons: manifest.icons.map(i => ({ ...i, src: i.src.replace("/static/", "") })) }));
 
 // cache hors ligne : toute l'appli est gardée sur l'appareil, mise à jour à chaque nouvelle version
 sortir("sw.js", BANNIERE + `const C = "revisions-${VERSION}", F = ${JSON.stringify(["./", ...fichiers])};
