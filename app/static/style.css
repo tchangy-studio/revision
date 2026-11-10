@@ -105,3 +105,4 @@ td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 .pose{display:inline-grid;font-family:ui-monospace,Menlo,Consolas,monospace;text-align:right;line-height:1.15;white-space:pre}.pose .trait{border-top:4px solid currentColor;margin-top:4px}
 .son-mot b{color:var(--jaune)}.explication .son-mot b{color:#7209b7}
 .points{letter-spacing:4px;font-size:clamp(1.4rem,6vw,2.2rem);color:var(--jaune)}.petit-groupe{font-size:clamp(1.6rem,7vw,2.6rem);line-height:1.3;word-break:break-all}
+.jeu.bloque{opacity:.45;filter:grayscale(.7)}.jeu.bloque small{display:block;font-size:.8rem;font-weight:600;margin-top:4px}

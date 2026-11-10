@@ -201,7 +201,8 @@ function joueurs() {
   const dessin = () => {
     m.innerHTML = `<div class="carte"><h2>Joueurs</h2>
       <p class="doux">Décoché « actif » = le joueur disparaît de l'appli (ses points sont gardés, rien n'est effacé).
-      « Test » = n'apparaît pas dans le classement et peut être remis à zéro. « Switch » = peut acheter du temps de Switch.</p>
+      « Test » = n'apparaît pas dans le classement et peut être remis à zéro. « Switch » = peut acheter du temps de Switch.
+      🗑️ = supprimer le joueur et tous ses points (une copie est gardée dans data/archives sur le serveur).</p>
       ${J.map((j, i) => `<div class="ligne">
         <input class="nom" data-i="${i}" data-k="nom" value="${esc(j.nom)}" placeholder="prénom" maxlength="20">
         <select data-i="${i}" data-k="niveau_scolaire">${D.niveaux.map(n => `<option value="${n}" ${j.niveau_scolaire === n ? "selected" : ""}>${NIV[n] || n}</option>`).join("")}</select>
@@ -209,6 +210,7 @@ function joueurs() {
         <label class="doux"><input type="checkbox" data-i="${i}" data-k="actif" ${j.actif !== false ? "checked" : ""}> actif</label>
         <label class="doux"><input type="checkbox" data-i="${i}" data-k="test" ${j.test ? "checked" : ""}> 🧪 test</label>
         ${j.test && j.id ? `<button class="b moins" data-raz="${j.id}">Remettre à zéro</button>` : ""}
+        ${j.id ? `<button class="b moins" data-supprimer="${j.id}" title="Supprimer ce joueur">🗑️</button>` : `<button class="b moins" data-retirer="${i}" title="Retirer">✖</button>`}
       </div>`).join("")}
       <p><button class="b" id="ajout">➕ Ajouter un joueur</button> <button class="b" id="ajtest">🧪 Compte de test</button> <button class="b p" id="save">💾 Enregistrer</button></p></div>`;
     m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => {
@@ -220,6 +222,12 @@ function joueurs() {
       if (J.some(j => !j.nom.trim())) return toast("Il manque un prénom");
       await api("/api/parent/joueurs", J); toast("Joueurs enregistrés ✅"); charger();
     };
+    m.querySelectorAll("[data-retirer]").forEach(b => b.onclick = () => { J.splice(+b.dataset.retirer, 1); dessin(); });
+    m.querySelectorAll("[data-supprimer]").forEach(b => b.onclick = async () => {
+      const j = J.find(x => x.id === b.dataset.supprimer);
+      if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = `Supprimer ${j.nom} et tous ses points ? (re-cliquer)`; return; }
+      try { await api(`/api/parent/joueur/${j.id}/supprimer`, {}); toast(`${j.nom} supprimé`); charger(); } catch (x) { toast("Erreur : " + x.message); }
+    });
     m.querySelectorAll("[data-raz]").forEach(b => b.onclick = async () => {
       if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Sûr ? (re-cliquer)"; return; }
       await api(`/api/parent/joueur/${b.dataset.raz}/raz`, {}); toast("Compte de test remis à zéro"); charger();
@@ -247,7 +255,7 @@ function reglages() {
   const champ = (k, t, aide) => `<label>${t}<div class="doux">${aide || ""}</div></label><input type="number" step="${k === "ratio_comportement" ? "0.1" : "1"}" min="0" id="r_${k}" value="${r[k]}">`;
   m.innerHTML = `<div class="carte"><h2>Gains</h2><div class="grille2">
       ${champ("pieces_bonne", "Pièces par bonne réponse")}${champ("pieces_parfait", "Bonus pièces si sans faute", "partie d'au moins 5 questions")}
-      ${champ("pieces_max_jour", "Maximum de pièces gagnées par jour")}${champ("xp_max_jour", "Maximum d'XP de révisions par jour", "au-delà : entraînement sans points")}${champ("xp_objectif_jour", "Objectif d'XP pour ouvrir la récré", "mini-jeux")}${champ("recre_minutes", "Durée de la récré (minutes par jour)")}${champ("fonds_animes", "Fonds animés", "1 = oui, 0 = non (économise la batterie)")}${champ("xp_bonne", "XP par bonne réponse")}${champ("xp_parfait", "Bonus XP si sans faute")}
+      ${champ("pieces_max_jour", "Maximum de pièces gagnées par jour")}${champ("xp_max_jour", "Maximum d'XP de révisions par jour", "au-delà : entraînement sans points")}${champ("xp_objectif_jour", "Objectif d'XP pour ouvrir la récré", "mini-jeux")}${champ("recre_minutes", "Durée de la récré (minutes par jour)")}${champ("fonds_animes", "Fonds animés", "1 = oui, 0 = non (économise la batterie)")}${champ("parties_max_jeu", "Parties qui rapportent par jeu et par jour", "0 = sans limite ; jamais deux fois de suite le même jeu")}${champ("xp_bonne", "XP par bonne réponse")}${champ("xp_parfait", "Bonus XP si sans faute")}
       ${champ("ratio_comportement", "Pièces par XP de comportement", "0,5 → −10 XP = −5 pièces")}</div></div>
     <div class="carte"><h2>Boutique</h2><div class="grille2">
       ${champ("switch_prix", "Prix du temps de Switch", "0 = pas en vente")}${champ("switch_minutes", "Minutes de Switch achetées")}
@@ -271,7 +279,7 @@ function reglages() {
   $("#addc").onclick = () => { C.push({ nom: "", xp: 5 }); dc(); };
   $("#saver").onclick = async () => {
     const v = { comportements: C };
-    ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "fonds_animes", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"].forEach(k => v[k] = +$("#r_" + k).value);
+    ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "fonds_animes", "parties_max_jeu", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"].forEach(k => v[k] = +$("#r_" + k).value);
     D.reglages = await api("/api/parent/reglages", v); toast("Réglages enregistrés ✅"); reglages();
   };
   $("#cpin").onclick = async () => { try { await api("/api/parent/pin", { pin: $("#npin").value }); toast("Code changé ✅"); } catch (x) { toast(x.message); } };

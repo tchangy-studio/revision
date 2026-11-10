@@ -15,6 +15,7 @@ DATA = os.path.dirname(DB)
 REGLAGES_DEFAUT = {
     "xp_bonne": 2, "xp_parfait": 5,
     "pieces_bonne": 1, "pieces_parfait": 2, "pieces_max_jour": 50, "xp_max_jour": 200, "xp_objectif_jour": 100, "recre_minutes": 10, "fonds_animes": 1,
+    "parties_max_jeu": 3,                 # parties qui rapportent par jeu et par jour (0 = sans limite) ; jamais deux fois de suite le même jeu
     "ratio_comportement": 0.5,            # pièces = XP × ratio pour les bonus/malus
     "switch_prix": 50, "switch_minutes": 30,
     "tirage_prix": 30, "tirage_max_prix": 50,
@@ -115,6 +116,8 @@ def resume(c, e):
     fonds_ok = [f for f, n in FONDS if niveau >= n] + [f["id"] for f in perso if niveau >= int(f.get("niveau", 1))]
     rf = c.execute("SELECT fond FROM fond WHERE enfant=?", (e["id"],)).fetchone()
     fond_choisi = rf[0] if rf and rf[0] in fonds_ok else "nuit"
+    jeux_jour = [r[0] for r in c.execute("SELECT raison FROM xp WHERE enfant=? AND type='quiz' AND date(ts)=date('now','localtime') ORDER BY id", (e["id"],))]
+    parties_jeu = {j: jeux_jour.count(j) for j in set(jeux_jour)}
     gains = q("SELECT SUM(cents) FROM xp WHERE enfant=?")
     depenses = q("SELECT SUM(prix) FROM achat WHERE enfant=?")
     cts_jour = q("SELECT SUM(cents) FROM xp WHERE enfant=? AND cents>0 AND date(ts)=date('now','localtime')")
@@ -122,7 +125,8 @@ def resume(c, e):
             "xp_total": total, "xp_jour": jour, "xp_semaine": semaine, "xp_quiz_jour": quiz_jour,
             "niveau": niveau, "xp_niveau_suivant": niveau * 100 - max(0, gagne),
             "avatar": avatar, "avatars_debloques": debloques, "fond": fond_choisi, "fonds_debloques": fonds_ok,
-            "fonds_niveaux": dict(FONDS), "fonds_perso": perso}
+            "fonds_niveaux": dict(FONDS), "fonds_perso": perso,
+            "dernier_jeu": jeux_jour[-1] if jeux_jour else None, "parties_jeu": parties_jeu, "parties_max_jeu": R()["parties_max_jeu"]}
 
 def get_enfant(eid):
     for e in joueurs():
@@ -161,12 +165,14 @@ def resultat(r: Resultat):
         avant = resume(c, e)
         plafond_xp = min(XP_QUIZ_MAX_JOUR, g["xp_max_jour"])
         entrainement = avant["xp_quiz_jour"] >= plafond_xp      # révisions du jour finies : on joue sans points
+        repetition = "meme" if avant["dernier_jeu"] == r.jeu else "max" if g["parties_max_jeu"] and avant["parties_jeu"].get(r.jeu, 0) >= g["parties_max_jeu"] else None
+        if repetition and not entrainement: xp = cts = 0
         xp_ok = max(0, min(xp, plafond_xp - avant["xp_quiz_jour"]))
         cts_ok = 0 if entrainement else max(0, min(cts, g["pieces_max_jour"] - avant["gagne_jour"]))
         if xp_ok or cts_ok:
             c.execute("INSERT INTO xp(enfant,delta,cents,type,raison,detail) VALUES(?,?,?,?,?,?)",
                       (e["id"], xp_ok, cts_ok, "quiz", r.jeu, f"{r.bonnes}/{r.total}"))
-        return {"xp": xp_ok, "cents": cts_ok, "plafond_atteint": cts_ok < cts and not entrainement, "entrainement": entrainement,
+        return {"xp": xp_ok, "cents": cts_ok, "plafond_atteint": cts_ok < cts and not entrainement, "entrainement": entrainement, "repetition": repetition,
                 "xp_fini": not entrainement and xp_ok < xp, "enfant": resume(c, e)}
 
 def _recre(c, e):
@@ -418,6 +424,25 @@ def parent_raz(jid: str, request: Request):
     with db() as c:
         c.execute("DELETE FROM xp WHERE enfant=?", (jid,)); c.execute("DELETE FROM achat WHERE enfant=?", (jid,))
         c.execute("DELETE FROM profil WHERE enfant=?", (jid,))
+    return {"ok": True}
+
+@app.post("/api/parent/joueur/{jid}/supprimer")
+def parent_supprimer(jid: str, request: Request):
+    exiger_parent(request)
+    tous = joueurs(tous=True); j = next((x for x in tous if x["id"] == jid), None)
+    if not j: raise HTTPException(404, "joueur inconnu")
+    tables = ["xp", "achat", "profil", "fond", "recre"]
+    with db() as c:
+        existe = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        archive = {"joueur": j, "supprime_le": dt.datetime.now().isoformat(timespec="seconds"),
+                   **{t: [dict(r) for r in c.execute(f"SELECT * FROM {t} WHERE enfant=?", (jid,))] for t in tables if t in existe}}
+        dossier = os.path.join(os.path.dirname(DB), "archives"); os.makedirs(dossier, exist_ok=True)
+        with open(os.path.join(dossier, f"joueur-{jid}-{dt.datetime.now():%Y%m%d-%H%M%S}.json"), "w", encoding="utf-8") as f:
+            json.dump(archive, f, ensure_ascii=False, indent=1)
+        for t in tables:
+            if t in existe: c.execute(f"DELETE FROM {t} WHERE enfant=?", (jid,))
+    _ecrire("joueurs.json", [x for x in tous if x["id"] != jid])
+    _ecrire("fonds_perso.json", [{**f, "enfant": None} if f.get("enfant") == jid else f for f in fonds_perso()])
     return {"ok": True}
 
 @app.post("/api/parent/reglages")
