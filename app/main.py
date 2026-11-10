@@ -278,14 +278,17 @@ def ha():
         for e in joueurs():
             r = resume(c, e)
             dernier = c.execute("SELECT raison,delta,ts FROM xp WHERE enfant=? ORDER BY id DESC LIMIT 1", (e["id"],)).fetchone()
-            out[e["id"]] = {k: r[k] for k in ("nom", "xp_total", "xp_jour", "xp_semaine", "niveau", "avatar", "tirelire", "gagne_jour")}
-            out[e["id"]]["pieces"] = r["tirelire"]
-            out[e["id"]]["dernier"] = dict(dernier) if dernier else None
+            rc = _recre(c, e)
+            out[e["id"]] = {k: r[k] for k in ("nom", "xp_total", "xp_jour", "xp_semaine", "niveau", "avatar", "tirelire", "gagne_jour", "xp_max_jour")}
+            out[e["id"]].update(pieces=r["tirelire"], dernier=dict(dernier) if dernier else None, classe=e.get("niveau_scolaire"), test=bool(e.get("test")),
+                                xp_revisions_jour=r["xp_quiz_jour"], objectif_recre=r["xp_objectif_jour"], recre_restante_min=rc["secondes_restantes"] // 60,
+                                recre="bonus" if rc["bonus_debloque"] else "ouverte" if rc["debloquee"] else "fermee")
         vrais = [e["id"] for e in joueurs() if not e.get("test")]
         classement = sorted(vrais, key=lambda k: -out[k]["xp_semaine"])
-        attente = [dict(a) for a in c.execute("SELECT id,enfant,nom,type,ts FROM achat WHERE statut='en_attente' ORDER BY id")]
-        return {"enfants": out, "classement": [out[k]["nom"] for k in classement], "achats_en_attente": attente,
-                "nb_achats_en_attente": len(attente)}
+        noms = {e["id"]: e["nom"] for e in joueurs(tous=True)}
+        attente = [{**dict(a), "enfant_nom": noms.get(a["enfant"], a["enfant"])} for a in c.execute("SELECT id,enfant,nom,ico,prix,type,ts FROM achat WHERE statut='en_attente' ORDER BY id")]
+        return {"enfants": out, "classement": [out[k]["nom"] for k in classement], "podium": [{k: out[j][k] for k in ("nom", "avatar", "xp_semaine")} for j in classement],
+                "achats_en_attente": attente, "nb_achats_en_attente": len(attente)}
 
 # ---------------- boutique ----------------
 @app.get("/api/boutique")

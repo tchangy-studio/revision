@@ -50,7 +50,7 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 <header><h1>👪 Révisions · Espace parents</h1><a class="doux" href="/">← appli enfants</a></header>
 <nav id="nav" hidden>
   <button data-t="achats" class="on">🛍️ Achats</button><button data-t="comport">⚖️ Comportement</button>
-  <button data-t="boutique">🏷️ Boutique</button><button data-t="joueurs">👧 Joueurs</button><button data-t="fonds">🖼️ Fonds</button><button data-t="reglages">⚙️ Réglages</button><button data-t="sauvegarde" id="nav-sauv" hidden>💾 Sauvegarde</button>
+  <button data-t="boutique">🏷️ Boutique</button><button data-t="joueurs">👧 Joueurs</button><button data-t="fonds">🖼️ Fonds</button><button data-t="reglages">⚙️ Réglages</button><button data-t="sauvegarde" id="nav-sauv" hidden>💾 Sauvegarde</button><button data-t="ha" id="nav-ha">🏠 Home Assistant</button>
 </nav>
 <div id="maj"></div><div id="rentree"></div>
 <main id="m"></main>
@@ -141,8 +141,210 @@ async function charger() { D = await api("/api/parent/tout"); if (!charger.v) { 
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
   onglet = b.dataset.t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); rendre();
 });
-function rendre() { ({ achats, comport, boutique, joueurs, fonds, reglages, sauvegarde })[onglet](); }
-if (window.AUTONOME) $("#nav-sauv").hidden = false;
+function rendre() { ({ achats, comport, boutique, joueurs, fonds, reglages, sauvegarde, ha })[onglet](); }
+if (window.AUTONOME) { $("#nav-sauv").hidden = false; $("#nav-ha").hidden = true; }
+
+// ---------- Home Assistant : paquet (capteurs, commandes, scripts) et tableau de bord générés pour cette famille ----------
+const slugHA = s => String(s).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+function haGenerer(url, notif) {
+  const q = JSON.stringify, kids = D.joueurs.filter(j => j.actif !== false && !j.test), comps = D.reglages.comportements || [];
+  const capteur = k => `sensor.${slugHA(`Révisions ${k.nom} pièces`)}`, achats = "sensor.revisions_achats_en_attente";
+  const opts = l => l.map(([label, value]) => `\n              - label: ${q(label)}\n                value: ${q(value)}`).join("");
+  const xp = c => `${c.xp > 0 ? "+" : ""}${c.xp} XP`;
+  const paquet = `# Révisions ${$("#version").textContent.replace("Révisions ", "").split(" ")[0]} — paquet Home Assistant pour : ${kids.map(k => k.nom).join(", ")}
+# Généré par l'espace parents (onglet Home Assistant). À refaire si tu ajoutes un joueur ou un comportement.
+# À enregistrer dans config/packages/revisions.yaml, puis redémarrer Home Assistant.
+rest:
+  - resource: ${q(url + "/api/ha")}
+    scan_interval: 60
+    sensor:
+${kids.map(k => `      - name: ${q(`Révisions ${k.nom} pièces`)}
+        unique_id: ${q(`revisions_${k.id}_pieces`)}
+        value_template: ${q(`{{ value_json.enfants.${k.id}.pieces }}`)}
+        unit_of_measurement: "pièces"
+        state_class: measurement
+        icon: mdi:hand-coin
+        json_attributes_path: ${q(`$.enfants.${k.id}`)}
+        json_attributes: [nom, classe, avatar, niveau, xp_total, xp_semaine, xp_revisions_jour, xp_max_jour, objectif_recre, recre, recre_restante_min, gagne_jour, dernier]`).join("\n")}
+      - name: "Révisions achats en attente"
+        unique_id: revisions_achats_en_attente
+        value_template: "{{ value_json.nb_achats_en_attente }}"
+        icon: mdi:gift
+        json_attributes: [achats_en_attente, classement, podium]
+
+rest_command:
+  revisions_comportement:
+    url: ${q(url + "/api/comportement")}
+    method: POST
+    content_type: "application/json"
+    payload: '{"enfant": "{{ enfant }}", "code": "{{ code }}"}'
+  revisions_achat_fait:
+    url: ${q(url + "/api/achat/{{ id }}/statut")}
+    method: POST
+    content_type: "application/json"
+    payload: '{"statut": "fait"}'
+
+script:
+  revisions_comportement:
+    alias: "Révisions : bonus / malus de comportement"
+    icon: mdi:scale-balance
+    mode: queued
+    fields:
+      enfant:
+        name: Enfant
+        required: true
+        selector:
+          select:
+            options:${opts(kids.map(k => [k.nom, k.id]))}
+      code:
+        name: Comportement
+        required: true
+        selector:
+          select:
+            options:${opts(comps.map(c => [`${c.nom} (${xp(c)})`, c.code]))}
+    sequence:
+      - action: rest_command.revisions_comportement
+        data:
+          enfant: "{{ enfant }}"
+          code: "{{ code }}"
+      - action: homeassistant.update_entity
+        target:
+          entity_id: [${kids.map(capteur).join(", ")}]
+  revisions_achat_donne:
+    alias: "Révisions : lot donné"
+    description: "Marque un achat comme donné (le plus ancien si aucun numéro n'est donné)."
+    icon: mdi:gift-open
+    mode: queued
+    fields:
+      id:
+        name: Numéro de l'achat (facultatif)
+        selector:
+          number:
+            min: 0
+            max: 100000
+            mode: box
+    sequence:
+      - variables:
+          cible: "{{ id if id is defined and id else ((state_attr('${achats}', 'achats_en_attente') or [{'id': 0}]) | first).id }}"
+      - condition: "{{ cible | int(0) > 0 }}"
+      - action: rest_command.revisions_achat_fait
+        data:
+          id: "{{ cible | int }}"
+      - action: homeassistant.update_entity
+        target:
+          entity_id: ${achats}
+${notif ? `
+automation:
+  - id: revisions_nouvel_achat
+    alias: "Révisions : nouvel achat dans la boutique"
+    triggers:
+      - trigger: state
+        entity_id: ${achats}
+    conditions:
+      - "{{ trigger.to_state.state | int(0) > trigger.from_state.state | int(0) }}"
+    actions:
+      - action: ${notif}
+        data:
+          title: "🛍️ Révisions"
+          message: >-
+            {% set a = (state_attr('${achats}', 'achats_en_attente') or [{}]) | last %}{{ a.enfant_nom }} a acheté {{ a.ico }} {{ a.nom }} ({{ a.prix }} pièces) : à préparer !
+` : ""}`;
+  const fiche = k => { const s = capteur(k); return `{% set s = '${s}' %}{% if has_value(s) %}{% set x = state_attr(s, 'xp_revisions_jour') | int(0) %}{% set mx = state_attr(s, 'xp_max_jour') | int(200) %}{% set n = [10, (10 * x / mx) | int] | min if mx else 0 %}{% set r = state_attr(s, 'recre') %}{% set d = state_attr(s, 'dernier') %}
+## {{ state_attr(s, 'avatar') }} {{ state_attr(s, 'nom') }} · niveau {{ state_attr(s, 'niveau') }}
+**Révisions du jour** : {{ x }} / {{ mx }} XP
+{{ '🟩' * n }}{{ '⬜' * (10 - n) }}
+
+🎮 **Récré** : {% if r == 'fermee' %}encore {{ state_attr(s, 'objectif_recre') | int(0) - x }} XP{% else %}{{ 'ouverte + bonus 🎉' if r == 'bonus' else 'ouverte' }} · {{ state_attr(s, 'recre_restante_min') }} min restantes{% endif %}
+🐷 **Tirelire** : {{ states(s) }} pièces (+{{ state_attr(s, 'gagne_jour') }} aujourd'hui)
+{% if d %}🕑 {{ d.raison }} ({{ '+' if d.delta > 0 else '' }}{{ d.delta }} XP){% endif %}
+{% else %}Révisions est injoignable.{% endif %}`; };
+  const bloc = (t, n) => t.split("\n").map(l => " ".repeat(n) + l).join("\n");
+  const dash = `title: Révisions
+views:
+  - title: Révisions
+    path: revisions
+    icon: mdi:school
+    type: sections
+    max_columns: 4
+    sections:
+${kids.map(k => `      - type: grid
+        cards:
+          - type: markdown
+            content: |
+${bloc(fiche(k), 14)}
+${comps.map(c => `          - type: button
+            name: ${q(c.nom)}
+            icon: ${c.xp > 0 ? "mdi:thumb-up-outline" : "mdi:thumb-down-outline"}
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.revisions_comportement
+              data:
+                enfant: ${q(k.id)}
+                code: ${q(c.code)}
+              confirmation:
+                text: ${q(`${k.nom} : ${c.nom} (${xp(c)}) ?`)}`).join("\n")}`).join("\n")}
+      - type: grid
+        cards:
+          - type: heading
+            heading: Lots à préparer
+            icon: mdi:gift
+          - type: markdown
+            content: |
+              {% set l = state_attr('${achats}', 'achats_en_attente') or [] %}{% for a in l %}- {{ a.ico }} **{{ a.nom }}** pour {{ a.enfant_nom }} · {{ a.prix }} pièces · {{ a.ts[8:10] }}/{{ a.ts[5:7] }}
+              {% else %}Rien à préparer 🎉{% endfor %}
+          - type: button
+            name: Le plus ancien est donné
+            icon: mdi:gift-open
+            show_state: false
+            visibility:
+              - condition: numeric_state
+                entity: ${achats}
+                above: 0
+            tap_action:
+              action: perform-action
+              perform_action: script.revisions_achat_donne
+              confirmation:
+                text: "Marquer le plus ancien lot comme donné ?"
+          - type: heading
+            heading: Classement de la semaine
+            icon: mdi:podium
+          - type: markdown
+            content: |
+              {% for p in state_attr('${achats}', 'podium') or [] %}{{ ['🥇', '🥈', '🥉'][loop.index0] if loop.index0 < 3 else '▫️' }} {{ p.avatar }} {{ p.nom }} : {{ p.xp_semaine }} XP
+              {% endfor %}
+`;
+  return { paquet, dash };
+}
+function ha() {
+  let pref = {}; try { pref = JSON.parse(localStorage.getItem("ha_pref") || "{}"); } catch (e) {}
+  const urlDefaut = location.port ? location.origin : `http://${location.hostname}:8010`;
+  m.innerHTML = `<div class="carte"><h2>Home Assistant</h2>
+    <p class="doux">Prépare la configuration de Home Assistant pour ta famille : la tirelire, les révisions du jour et la récré de chaque enfant, des boutons de bonus / malus, les lots à préparer (avec une notification quand un enfant achète) et un tableau de bord prêt à coller.
+    À refaire si tu ajoutes un joueur ou un comportement.</p>
+    <p><label>Adresse de Révisions vue par Home Assistant<br><input id="ha-url" style="width:min(420px,100%)" value="${esc(pref.url || urlDefaut)}"></label><br>
+    <small class="doux">L'adresse directe du serveur (IP et port, par ex. http://192.168.1.20:8010), pas une adresse qui passe par un proxy. L'IP de Home Assistant doit être dans <code>HA_IPS</code> de revisions.conf, sinon les bonus / malus sont refusés.</small></p>
+    <p><label>Notification quand un enfant achète (facultatif)<br><input id="ha-notif" style="width:min(420px,100%)" placeholder="notify.mobile_app_mon_telephone" value="${esc(pref.notif || "")}"></label></p>
+    <p><button class="b p" id="ha-gen">⚙️ Générer</button></p><div id="ha-sortie"></div></div>`;
+  $("#ha-gen").onclick = () => {
+    const url = $("#ha-url").value.trim().replace(/\/+$/, ""), notif = $("#ha-notif").value.trim();
+    if (!/^https?:\/\/[^\s]+$/.test(url)) return toast("Adresse invalide (commence par http://)");
+    if (notif && !/^notify\.[a-z0-9_]+$/.test(notif)) return toast("Notification : de la forme notify.mobile_app_…");
+    try { localStorage.setItem("ha_pref", JSON.stringify({ url, notif })); } catch (e) {}
+    const { paquet, dash } = haGenerer(url, notif);
+    const boite = (id, titre, nom, texte, aide) => `<h2>${titre}</h2><p class="doux">${aide}</p>
+      <p><button class="b" data-copier="${id}">📋 Copier</button> <button class="b" data-telecharger="${id}" data-nom="${nom}">⬇️ ${nom}</button></p>
+      <pre id="${id}" style="max-height:260px;overflow:auto;background:var(--fond);padding:10px;border-radius:8px;font-size:.8rem">${esc(texte)}</pre>`;
+    $("#ha-sortie").innerHTML = boite("ha-paquet", "1. Le paquet", "revisions.yaml", paquet,
+      `Enregistre-le dans <code>config/packages/revisions.yaml</code> (avec l'extension File editor ou Studio Code Server). Si ce n'est pas déjà fait, ajoute dans <code>configuration.yaml</code> :<br><code>homeassistant:</code><br><code>&nbsp;&nbsp;packages: !include_dir_named packages</code><br>puis redémarre Home Assistant (Paramètres → Système → Redémarrer).`)
+      + boite("ha-dash", "2. Le tableau de bord", "tableau-de-bord.yaml", dash,
+      `Paramètres → Tableaux de bord → Ajouter un tableau de bord → « Nouveau tableau de bord à partir de zéro ». Ouvre-le, ✏️ Modifier → ⋮ → Éditeur de configuration brute, remplace tout par ce texte et enregistre.`);
+    $("#ha-sortie").querySelectorAll("[data-copier]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText($("#" + b.dataset.copier).textContent); toast("Copié ✅"); } catch (e) { toast("Sélectionne le texte pour le copier"); } });
+    $("#ha-sortie").querySelectorAll("[data-telecharger]").forEach(b => b.onclick = () => {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([$("#" + b.dataset.telecharger).textContent], { type: "text/yaml" })); a.download = b.dataset.nom; document.body.appendChild(a); a.click(); a.remove();
+    });
+  };
+}
 
 // ---------- version tablette : tout est dans l'appareil, la sauvegarde est un fichier ----------
 function sauvegarde() {

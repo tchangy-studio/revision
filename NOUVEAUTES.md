@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.5.1 — 10/11/2026
+- Espace parents, onglet 🏠 Home Assistant : génère pour ta famille le paquet Home Assistant (capteurs, bonus / malus, lots à préparer, notification d'achat) et un tableau de bord prêt à coller.
+- Home Assistant reçoit aussi les révisions du jour, l'état de la récré, la classe et le classement de la semaine.
+
 ## 0.5.0 — 10/11/2026
 - Récré bonus : quand les révisions du jour sont finies (200 XP), 15 minutes de récré en plus (réglable, 0 = pas de bonus).
 - Rentrée : à partir du 1er septembre, l'espace parents propose de passer chaque enfant dans la classe au-dessus (à valider, décocher en cas de redoublement).
