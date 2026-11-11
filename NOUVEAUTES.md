@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.6.2 — 11/11/2026
+- Nouvelle icône pour l’appli : un chapeau de diplômé, la même que celle de l’intégration Home Assistant.
+
 ## 0.6.1 — 10/11/2026
 - Espace parents : les boutons « Copier » (jeton, configuration) marchent aussi quand l'appli est ouverte en http:// ; le jeton se sélectionne en entier d'une touche.
 

@@ -25,7 +25,7 @@ for (const f of readdirSync(SRC).filter(f => f.endsWith(".js"))) {
 }
 sortir("local.js", await mini(remplace(readFileSync(join(ICI, "local.js"), "utf8"), "__VERSION__", VERSION)));
 copyFileSync(join(SRC, "style.css"), join(OUT, "style.css")); fichiers.push("style.css");
-for (const f of readdirSync(SRC).filter(f => /^icone.*\.(svg|png)$/.test(f))) { copyFileSync(join(SRC, f), join(OUT, f)); fichiers.push(f); }   // icône Tchangy Studio
+for (const f of readdirSync(SRC).filter(f => /^icone.*\.(svg|png)$/.test(f))) { copyFileSync(join(SRC, f), join(OUT, f)); fichiers.push(f); }   // icône de l’appli
 
 // pages : chemins relatifs, local.js chargé avant tout le reste
 let index = lire("index.html");

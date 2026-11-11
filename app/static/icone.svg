@@ -1,35 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-<title>Tchangy Studio</title>
+<title>Révisions</title>
 <rect width="256" height="256" rx="56" fill="#0B1730"/>
-<g transform="translate(128,128) scale(1.0) translate(-147,-129.4)">
-  <!-- fil (circuit) qui sort de la boîte -->
-  <path d="M120 138 V66" stroke="#FF8A00" stroke-width="9" stroke-linecap="round" fill="none"/>
-  <circle cx="120" cy="58" r="10" fill="none" stroke="#FF8A00" stroke-width="8"/>
-  <path d="M100 132 L88 112 V92" stroke="#F2644E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <circle cx="88" cy="84" r="8.5" fill="none" stroke="#F2644E" stroke-width="7"/>
-  <!-- rabats ouverts -->
-  <polygon points="52,94 118,119 124,141 58,116" fill="#1E88F5"/>
-  <polygon points="136,141 142,119 208,94 202,116" fill="#FF8A00"/>
-  <!-- face gauche : la maison (porte) -->
-  <g transform="matrix(64,24,0,76,64,124)">
-    <polygon points="0,0 1,0 1,1 0,1" fill="#1E88F5"/>
-    <polygon points="0.30,0.50 0.62,0.50 0.62,1.01 0.30,1.01" fill="#0B1730"/>
-  </g>
-  <!-- face droite : la serrure -->
-  <g transform="matrix(64,-24,0,76,130,148)">
-    <polygon points="0,0 1,0 1,1 0,1" fill="#F2644E"/>
-    <ellipse cx="0.47" cy="0.44" rx="0.13" ry="0.105" fill="#0B1730"/>
-    <ellipse cx="0.47" cy="0.44" rx="0.055" ry="0.045" fill="#F2644E"/>
-    <polygon points="0.44,0.53 0.50,0.53 0.50,1.01 0.44,1.01" fill="#0B1730"/>
-  </g>
-  <!-- manette -->
-  <g transform="translate(150,30) rotate(14)">
-    <path d="M16 6 H72 C82 6 88 12 90 20 L96 46 C99 58 86 66 78 57 L70 46 H18 L10 57 C2 66 -11 58 -8 46 L-2 20 C0 12 6 6 16 6 Z" fill="#1E88F5"/>
-    <rect x="17" y="21" width="16" height="5.5" rx="1.5" fill="#0B1730"/>
-    <rect x="22.2" y="15.8" width="5.5" height="16" rx="1.5" fill="#0B1730"/>
-    <circle cx="66" cy="18" r="4" fill="#FF8A00"/>
-    <circle cx="75" cy="25" r="4" fill="#F2644E"/>
-    <circle cx="66" cy="31" r="4" fill="#0B1730"/>
-  </g>
+<g transform="translate(0,6)">
+<!-- calotte -->
+<path d="M72 120 V164 C72 186 184 186 184 164 V120 Z" fill="#1E88F5"/>
+<path d="M72 150 C72 172 184 172 184 150" stroke="#0B1730" stroke-width="5" fill="none" opacity=".35"/>
+<!-- plateau -->
+<polygon points="128,62 226,108 128,154 30,108" fill="#4FA6FF"/>
+<polygon points="128,154 226,108 226,114 128,160 30,114 30,108" fill="#1565C0"/>
+<!-- bouton + gland -->
+<circle cx="128" cy="108" r="8" fill="#FF8A00"/>
+<path d="M128 108 L200 128 V168" stroke="#FF8A00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M192 166 h16 l4 26 h-24 z" fill="#FF8A00"/>
 </g>
 </svg>
