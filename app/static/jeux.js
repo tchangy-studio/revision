@@ -223,14 +223,16 @@ const DIALOGUES_EN = [
   ["Goodbye!", "Bye-bye!", ["Hello!", "I'm fine.", "It's black."], "Au revoir ! On répond aussi au revoir."],
 ];
 const hexCouleur = fr => COULEURS.find(c => c[0] === fr)[1];
-function ecouteAnglais(themes, nbMax) {   // on entend un mot anglais, on touche l'image
+// le mot anglais écrit en grand : on l'entend ET on le lit (gloves / clothes se confondent à l'oreille)
+const motEn = m => `<span class="mot-en">${m}</span>`;
+function ecouteAnglais(themes, nbMax) {   // on entend et on lit un mot anglais, on touche l'image
   const th = pick(themes);
   if (th === "couleurs") { const c = melange(EN.couleurs).slice(0, 4), b = c[0];
-    return { gros: "🔊", consigne: "Écoute et touche la bonne couleur", dire: `Touche : [[${b[0]}]]`, parle: v => `le ${v}`, choix: melange(c).map(x => ({ label: "", valeur: x[1], couleur: hexCouleur(x[1]) })), bonne: b[1], explique: `[[${b[0]}]], en anglais, ça veut dire ${b[1]}.` }; }
+    return { gros: motEn(b[0]), petit: true, consigne: "Retrouve la couleur qui va avec ce mot anglais", dire: `Retrouve la couleur qui va avec ce mot anglais : [[${b[0]}]]`, reecoute: `[[${b[0]}]]`, parle: v => `le ${v}`, choix: melange(c).map(x => ({ label: "", valeur: x[1], couleur: hexCouleur(x[1]) })), bonne: b[1], explique: `[[${b[0]}]], en anglais, ça veut dire ${b[1]}.` }; }
   if (th === "nombres") { const n = rnd(1, nbMax);
-    return { gros: "🔊", consigne: "Écoute et touche le bon nombre", dire: `Touche le nombre : [[${NOMBRES_EN[n]}]]`, choix: choixNombres(n, [-2, -1, 1, 2, 10, -10], 1, nbMax), bonne: n, explique: `[[${NOMBRES_EN[n]}]], en anglais, c'est ${n}. On compte : [[${NOMBRES_EN.slice(1, n + 1).join(", ")}]].` }; }
+    return { gros: motEn(NOMBRES_EN[n]), petit: true, consigne: "Retrouve le nombre qui va avec ce mot anglais", dire: `Retrouve le nombre qui va avec ce mot anglais : [[${NOMBRES_EN[n]}]]`, reecoute: `[[${NOMBRES_EN[n]}]]`, choix: choixNombres(n, [-2, -1, 1, 2, 10, -10], 1, nbMax), bonne: n, explique: `[[${NOMBRES_EN[n]}]], en anglais, c'est ${n}. On compte : [[${NOMBRES_EN.slice(1, n + 1).join(", ")}]].` }; }
   const l = EN[th], [b, ...aut] = melange(l).slice(0, 4);
-  return { gros: "🔊", consigne: "Écoute et touche la bonne image", dire: `Touche : [[${b[1]}]]`, parle: v => l.find(x => x[1] === v)[2], choix: melange([b, ...aut]).map(x => ({ label: mot([x[0]]), valeur: x[1], img: true })), bonne: b[1], explique: `[[${b[1]}]], en anglais, ça veut dire ${b[2]}.` };
+  return { gros: motEn(b[1]), petit: true, consigne: "Retrouve l'image qui va avec ce mot anglais", dire: `Retrouve l'image qui va avec ce mot anglais : [[${b[1]}]]`, reecoute: `[[${b[1]}]]`, parle: v => l.find(x => x[1] === v)[2], choix: melange([b, ...aut]).map(x => ({ label: mot([x[0]]), valeur: x[1], img: true })), bonne: b[1], explique: `[[${b[1]}]], en anglais, ça veut dire ${b[2]}.` };
 }
 function commentDit() {                   // on voit le mot en français, on choisit le mot anglais (chaque bouton se fait écouter)
   if (Math.random() < 0.3) { const [fr, b] = pick(FORMULES_EN), aut = melange(FORMULES_EN.filter(x => x[1] !== b)).slice(0, 3).map(x => x[1]);
@@ -240,12 +242,12 @@ function commentDit() {                   // on voit le mot en français, on cho
 }
 function dialogueAnglais() {              // on entend une question, on choisit la bonne réponse
   const [q, b, aut, sens] = pick(DIALOGUES_EN);
-  return { gros: "🗣️", consigne: "Écoute la question et choisis la bonne réponse", dire: `Écoute : [[${q}]]. Quelle est la bonne réponse ? Touche une réponse pour l'écouter, puis valide.`, lireChoix: true, parle: v => `[[${v}]]`,
+  return { gros: "🗣️", consigne: "Écoute la question et choisis la bonne réponse", dire: `Écoute : [[${q}]]. Quelle est la bonne réponse ? Touche une réponse pour l'écouter, puis valide.`, reecoute: `[[${q}]]`, lireChoix: true, parle: v => `[[${v}]]`,
     choix: melange([b, ...aut]).map(x => ({ label: x, valeur: x, mot: true, dit: `[[${x}]]` })), bonne: b, explique: { ecrit: `« ${q} » veut dire : ${sens} La bonne réponse : « ${b.replace(/[.]$/, "")} ».`, dit: `[[${q}]] veut dire : ${sens} La bonne réponse : [[${b}]].` } };
 }
 function jourAnglais() {
   const i = rnd(0, 6), aut = melange(JOURS.filter((_, k) => k !== i)).slice(0, 3);
-  return { gros: "📅", consigne: "Écoute : quel jour est-ce ?", dire: `Écoute : [[${JOURS_EN[i]}]]. Quel jour est-ce ?`, choix: melange([JOURS[i], ...aut]).map(j => ({ label: j, valeur: j, mot: true })), bonne: JOURS[i],
+  return { gros: motEn(JOURS_EN[i]), petit: true, consigne: "Quel jour est-ce ?", dire: `Écoute : [[${JOURS_EN[i]}]]. Quel jour est-ce ?`, reecoute: `[[${JOURS_EN[i]}]]`, choix: melange([JOURS[i], ...aut]).map(j => ({ label: j, valeur: j, mot: true })), bonne: JOURS[i],
     explique: `[[${JOURS_EN[i]}]], c'est ${JOURS[i]}. La semaine en anglais : [[${JOURS_EN.join(", ")}]].` };
 }
 

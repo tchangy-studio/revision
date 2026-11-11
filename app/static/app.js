@@ -1,7 +1,7 @@
 // Révisions — jeux, XP, avatars. Aucune dépendance.
 const $ = (s, el = document) => el.querySelector(s);
 const ecran = $("#ecran"), titre = $("#titre"), retour = $("#retour"), badge = $("#badge-xp");
-let enfants = [], enfant = null, pile = [];
+let enfants = [], enfant = null, pile = [], direBonjour = false;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const melange = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -26,7 +26,7 @@ function dire(t) {
   return new Promise(r => {
     if (!morceaux.length) return r();
     morceaux.forEach(([en, x], k) => {
-      const u = new SpeechSynthesisUtterance(x); u.lang = en ? "en-GB" : "fr-FR"; const vx = en ? voixEn : voix; if (vx) u.voice = vx; u.rate = en ? 0.85 : 0.9;
+      const u = new SpeechSynthesisUtterance(x); u.lang = en ? "en-GB" : "fr-FR"; const vx = en ? voixEn : voix; if (vx) u.voice = vx; u.rate = en ? 0.7 : 0.9;
       if (k === morceaux.length - 1) u.onend = u.onerror = r;
       speechSynthesis.speak(u);
     });
@@ -43,6 +43,30 @@ function boiteExplication(ecrit, dit, parole, ensuite) {
   b.onclick = () => { b.disabled = true; speechSynthesis.cancel(); ensuite(); };
 }
 
+// ---------- tablette : écran toujours allumé et plein écran pendant qu'un enfant joue ----------
+const DOSSIER_STATIC = document.currentScript ? new URL(".", document.currentScript.src).href : "/static/";
+let verrouEcran = null, videoEveil = null;
+async function garderAllume() {
+  try {   // API officielle (adresse en https, ou Chrome réglé pour faire confiance à l'adresse de la maison)
+    if ("wakeLock" in navigator) { if (!verrouEcran) { verrouEcran = await navigator.wakeLock.request("screen"); verrouEcran.addEventListener("release", () => { verrouEcran = null; }); } return; }
+  } catch (e) {}
+  if (!videoEveil) {   // sinon : une toute petite vidéo muette qui tourne en boucle empêche la mise en veille
+    videoEveil = document.createElement("video");
+    videoEveil.src = DOSSIER_STATIC + "eveil.webm"; videoEveil.muted = true; videoEveil.loop = true; videoEveil.playsInline = true;
+    videoEveil.setAttribute("muted", ""); videoEveil.setAttribute("playsinline", ""); videoEveil.className = "eveil"; document.body.appendChild(videoEveil);
+  }
+  videoEveil.play().catch(() => {});
+}
+function laisserEteindre() { if (verrouEcran) verrouEcran.release().catch(() => {}); verrouEcran = null; if (videoEveil) videoEveil.pause(); }
+function pleinEcran() {
+  const d = document.documentElement;
+  if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+}
+const enfantSurTablette = () => enfant && enfant.niveau_scolaire !== "TOUS";
+// chaque toucher remet le plein écran et l'écran allumé (le navigateur les retire quand l'appli passe en arrière-plan)
+document.addEventListener("pointerup", () => { if (enfantSurTablette()) { pleinEcran(); garderAllume(); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && enfantSurTablette()) garderAllume(); });
+
 // ---------- les jeux sont dans jeux.js ----------
 
 // ---------- écrans ----------
@@ -54,6 +78,7 @@ const eurDit = c => `${c} pièce${Math.abs(c) > 1 ? "s" : ""} de platine`;
 function majBadge() { if (!enfant) { badge.hidden = true; return; } badge.hidden = false; badge.textContent = `⭐ ${enfant.xp_semaine} XP · ${eur(enfant.tirelire)}`; }
 
 async function accueil() {
+  laisserEteindre();
   enfant = null; badge.hidden = true; titre.textContent = "Qui joue ?"; appliquerFond(null);
   enfants = await api("/api/enfants");
   if (!enfants.length) { ecran.innerHTML = `<div class="fin carte"><div class="gros">👋</div><h2>Bienvenue !</h2><p>Aucun joueur pour l'instant.</p><a class="primaire" href="/parents">Espace parents → Joueurs</a></div>`; return; }
@@ -64,7 +89,7 @@ async function accueil() {
       <div class="barre"><div style="width:${100 - Math.min(100, e.xp_niveau_suivant)}%"></div></div>
     </button>`).join("")}</div>
     <p class="section" style="text-align:center"><button class="haut-parleur" id="vclass">🏆 Classement de la semaine</button></p>`;
-  ecran.querySelectorAll(".enfant").forEach(b => b.onclick = () => { enfant = enfants.find(e => e.id === b.dataset.id); nav(pageEnfant, enfant.nom); });
+  ecran.querySelectorAll(".enfant").forEach(b => b.onclick = () => { enfant = enfants.find(e => e.id === b.dataset.id); direBonjour = true; if (enfantSurTablette()) { pleinEcran(); garderAllume(); } nav(pageEnfant, enfant.nom); });
   $("#vclass").onclick = () => nav(classement, "Classement");
 }
 
@@ -98,9 +123,27 @@ function pageEnfant() {
   });
   $("#b-av").onclick = () => nav(avatars, "Avatars et fonds");
   $("#b-recre").onclick = () => nav(pageRecre, "🎮 La récré");
+  majCarteRecre();
   $("#b-bo").onclick = () => nav(boutique, "La boutique");
   $("#b-hi").onclick = () => nav(historique, "Mes points");
-  if (["PS", "MS", "GS", "CP"].includes(enfant.niveau_scolaire)) dire(`Bonjour ${enfant.nom} ! Choisis ton jeu.`);
+  if (["PS", "MS", "GS", "CP"].includes(enfant.niveau_scolaire)) dire(direBonjour ? `Bonjour ${enfant.nom} ! Choisis ton jeu.` : "Choisis ton activité.");
+  direBonjour = false;
+}
+
+// la carte de la récré dit combien de temps il reste (ou que c'est fini pour aujourd'hui)
+async function majCarteRecre() {
+  if (!enfant || enfant.xp_quiz_jour < enfant.xp_objectif_jour) return;
+  const id = enfant.id; let r; try { r = await api(`/api/recre/${id}`); } catch (e) { return; }
+  const b = $("#b-recre"); if (!b || !enfant || enfant.id !== id || !r.debloquee) return;
+  if (r.secondes_restantes <= 0) {
+    b.classList.remove("ouverte");
+    b.innerHTML = !r.bonus_debloque && r.bonus_minutes > 0
+      ? `🛝 <b>Récré finie… pour l'instant !</b> <small>· +${r.bonus_minutes} min si tu vas jusqu'à ${r.objectif_bonus} XP</small>`
+      : "🛝 <b>Récré finie pour aujourd'hui</b> · reviens demain !";
+  } else {
+    const min = Math.ceil(r.secondes_restantes / 60);
+    b.innerHTML = `🎮 <b>La récré est ouverte !</b> Il te reste ${min} minute${min > 1 ? "s" : ""} de mini-jeux`;
+  }
 }
 
 // même jeu deux fois de suite, ou trop de parties dans la journée : bloqué (sauf en entraînement, quand les révisions du jour sont finies)
@@ -110,6 +153,10 @@ function bloque(j) {
   if (enfant.parties_max_jeu && (enfant.parties_jeu || {})[j.nom] >= enfant.parties_max_jeu) return "max";
   return null;
 }
+// félicitations : on pioche sans redire la même tant qu'il en reste d'autres
+const FELICITATIONS = ["Bravo !", "Bien joué !", "Bonne réponse !", "Félicitations !", "Super !", "Génial !", "Tu as trouvé !", "Excellent !", "Champion !", "C'est ça !", "Parfait !", "Trop fort !", "Oui, bravo !", "Magnifique !", "Tu es un as !"];
+let felicitationsDispo = [];
+const felicitation = () => { if (!felicitationsDispo.length) felicitationsDispo = melange(FELICITATIONS); return felicitationsDispo.pop(); };
 const VITESSES = [{ ico: "⚡", nom: "Éclair", dit: "Éclair !" }, { ico: "🚀", nom: "Rapide", dit: "Rapide !" }, { ico: "🐢", nom: "Bien", dit: "Bravo !" }, { ico: "⏳", nom: "Un peu lent", dit: "C'est juste, mais un peu lent !" }];
 let CONFIG = { chrono: [6, 12, 25], chrono_xp: [4, 3, 2, 1], chrono_pieces: [2, 1, 1, 0] };
 fetch("/api/config").then(r => r.json()).then(c => CONFIG = c).catch(() => {});
@@ -119,14 +166,17 @@ function jauge() {
   const zones = [[0, e, "var(--vert)"], [e, r, "var(--jaune)"], [r, l, "#ff9f43"], [l, max, "var(--rouge)"]];
   return `<div class="chrono"><div class="jauge">${zones.map(([a, b, c], n) => `<div class="zone" style="left:${w(a)};width:${w(b - a)};background:${c}">${VITESSES[n].ico}</div>`).join("")}<div id="curseur"></div></div><span id="chs">⏱️</span></div>`;
 }
-async function jouer(k) {
+async function jouer(k, sansRegle) {
   try { CONFIG = await api("/api/config"); } catch (e) {}
-  const jeu = JEUX[k], N = jeu.n, res = [], vit = [], bonus = { defis: 0, defis_rates: 0, ops: 0 };
+  const jeu = JEUX[k], N = jeu.n, res = [], vit = [], bonus = { defis: 0, defis_rates: 0, ops: 0 }, recentes = [];
   const entrainement = enfant.xp_quiz_jour >= enfant.xp_max_jour;
   let i = 0, verrou = false, sel = null, t0 = null, anim = null;
   const etape = () => {
     const estDefi = !!jeu.defi && i > 0 && Math.random() < 0.2;   // ~1 question sur 5 : notion simple de la classe au-dessus
-    const q = estDefi ? jeu.defi() : jeu.gen(); sel = null; verrou = false; t0 = null; cancelAnimationFrame(anim);
+    let q;   // pas la même réponse que lors des deux questions d'avant (même couleur, même nombre…)
+    for (let essai = 0; essai < 20; essai++) { q = estDefi ? jeu.defi() : jeu.gen(); if (!recentes.includes(String(q.bonne))) break; }
+    recentes.push(String(q.bonne)); if (recentes.length > 2) recentes.shift();
+    sel = null; verrou = false; t0 = null; cancelAnimationFrame(anim);
     const dit = (estDefi ? "Question défi ! " : "") + q.dire;
     const prog = `<div class="progression">${Array.from({ length: N }, (_, j) => `<span class="${j < i ? (res[j] ? "ok" : "ko") : j === i ? "cur" : ""}"></span>`).join("")}</div>${entrainement ? `<div class="entr">🏋️ Entraînement : sans points</div>` : ""}${estDefi ? `<div class="defi">⭐ Question défi !</div>` : ""}`;
     const haut = (consigne, chrono) => `<div class="question">${q.gros ? `<div class="gros ${q.petit ? "moyen" : ""}">${q.gros}</div>` : ""}<div class="consigne">${consigne}</div>
@@ -165,7 +215,7 @@ async function jouer(k) {
       ecran.innerHTML = prog + haut(apresOp ? `${q.consigne}<br><b>Quel est le résultat ?</b>` : q.consigne, jeu.chrono) + (q.saisie ? pave : "") + `
         <div class="reponses" ${q.saisie ? "hidden" : ""}>${q.choix.map((c, j) => `<button class="rep ${c.mot ? "mot" : ""} ${c.img ? "img" : ""} ${c.couleur ? "couleur" : ""}" data-j="${j}" style="${c.couleur ? `background:${c.couleur}` : ""}">${c.label}</button>`).join("")}</div>
         ${q.lireChoix ? `<p style="text-align:center"><button class="primaire" id="valider" disabled>✔ Valider</button></p>` : ""}`;
-      $("#reec").onclick = () => dire(apresOp ? "Quel est le résultat ?" : dit);
+      $("#reec").onclick = () => dire(apresOp ? "Quel est le résultat ?" : q.reecoute || dit);
       setTimeout(() => { const p = dire(apresOp ? "Quel est le résultat ?" : dit); if (jeu.chrono) Promise.race([Promise.resolve(p), new Promise(r => setTimeout(r, 6000))]).then(() => { if (!verrou) { t0 = performance.now(); tic(); } }); }, 250);
       const boutons = [...ecran.querySelectorAll(".rep")];
       const repondre = (j, tape) => {
@@ -183,7 +233,7 @@ async function jouer(k) {
         else { boutons[j].classList.add(ok ? "bon" : "faux");
         if (!ok) { boutons[j].classList.add("secoue"); boutons[q.choix.findIndex(x => x.valeur === q.bonne)].classList.add("bon"); } }
         const parle = q.parle || (v => { const x = q.choix.find(y => y.valeur === v); return String((x && x.label) || v); });
-        const bravo = estDefi ? "Défi réussi, bravo !" : niv !== null ? VITESSES[niv].dit : pick(["Bravo !", "Super !", "Génial !", "Oui, c'est ça !"]);
+        const bravo = estDefi ? "Défi réussi, bravo !" : niv === 0 || niv === 1 ? `${VITESSES[niv].dit} ${felicitation()}` : niv === 3 ? VITESSES[3].dit : felicitation();
         const ex = q.explique, exE = ex && (typeof ex === "object" ? ex.ecrit : ex), exD = ex && (typeof ex === "object" ? ex.dit : ex);
         const parole = dire(ok ? bravo : `Tu t'es trompé ! Tu as choisi ${parle(c.valeur)} ; il fallait choisir ${parle(q.bonne)} ! ${exD || ""}`);
         if (ok) pluie(estDefi ? ["⭐", "🏅", "✨"] : niv === 0 ? ["⚡", "⭐", "✨"] : ["⭐", "✨"], estDefi || niv === 0 ? 12 : 6);
@@ -209,6 +259,16 @@ async function jouer(k) {
       }
     }
   };
+  // avant la première question : la règle du jeu, affichée et lue (de la petite section au CP)
+  if (!sansRegle && ["PS", "MS", "GS", "CP"].includes(enfant.niveau_scolaire) && typeof regleDe === "function") {
+    const regle = regleDe(k, jeu), dit = `${jeu.nom}. ${regle}`;
+    ecran.innerHTML = `<div class="carte regle"><div class="gros">${jeu.ico}</div><h2>${jeu.nom}</h2><p>${regle}</p>
+      <p><button class="haut-parleur" id="rregle">🔊 Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
+    dire(dit);
+    $("#rregle").onclick = () => dire(dit);
+    $("#go").onclick = () => { speechSynthesis.cancel(); etape(); };
+    return;
+  }
   etape();
 }
 
@@ -235,7 +295,7 @@ async function fin(k, res, vit, bonus = {}) {
     </div>`;
   pluie(bonnes === total ? ["⭐", "🎉", "✨", "🏆"] : ["⭐"], bonnes === total ? 30 : 8);
   dire(`${bonnes} sur ${total} ! Tu gagnes ${r.xp} points` + (r.cents ? ` et ${eurDit(r.cents)}.` : ".") + (monte ? ` Niveau ${enfant.niveau} !` : ""));
-  if ($("#rejouer")) $("#rejouer").onclick = () => jouer(k);
+  if ($("#rejouer")) $("#rejouer").onclick = () => jouer(k, true);
   $("#menu").onclick = () => { pile.pop(); pageEnfant(); };
 }
 

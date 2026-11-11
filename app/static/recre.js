@@ -1,5 +1,6 @@
 // Révisions — la récré : mini-jeux débloqués quand l'objectif d'XP du jour est atteint (10 min), plus un bonus (15 min) quand les révisions du jour sont finies.
-// Le temps est compté côté serveur (/api/recre/<enfant>/tic) pour que ça marche d'un appareil à l'autre.
+// Le temps est compté côté serveur (/api/recre/<enfant>/tic) pour que ça marche d'un appareil à l'autre ;
+// il ne s'écoule que pendant un mini-jeu, écran allumé (pas dans le menu de la récré ni ailleurs dans l'appli).
 const MINIS = {
   memory: { nom: "Memory", ico: "🃏", jeu: miniMemory },
   simon: { nom: "Simon", ico: "🎹", jeu: miniSimon },
@@ -31,6 +32,7 @@ function lancerMini(k) {
   let accu = 0;
   recreTimer = setInterval(async () => {
     if (!document.getElementById("recre-zone")) { clearInterval(recreTimer); if (accu) api(`/api/recre/${enfant.id}/tic`, { secondes: accu }).catch(() => {}); return; }
+    if (document.hidden) return;   // écran éteint ou appli en arrière-plan : le temps de récré ne s'écoule pas
     RECRE.secondes_restantes--; accu++;
     const r = $("#recre-reste"); if (r) r.textContent = mmss(RECRE.secondes_restantes);
     if (accu >= 15 || RECRE.secondes_restantes <= 0) {

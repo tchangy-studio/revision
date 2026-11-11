@@ -2,6 +2,16 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.6.3 — 11/11/2026
+- Tablette : quand un enfant joue, l'appli passe en plein écran et l'écran ne se met plus en veille (il a le temps de réfléchir).
+- Le bouton « ⬅ Retour » est plus gros, en jaune, avec son nom : on le trouve pour changer de jeu.
+- De la petite section au CP, chaque jeu commence par sa règle, affichée et lue à voix haute, avec « C'est parti ».
+- Plus la même réponse deux fois de suite (même couleur, même nombre…).
+- Récré : la carte de l'accueil dit combien de minutes il reste, ou que la récré est finie ; le temps ne s'écoule que pendant un mini-jeu, écran allumé.
+- « Bonjour … ! » seulement quand on choisit son profil ; en revenant à la liste des jeux : « Choisis ton activité ».
+- Bonnes réponses : une quinzaine de félicitations différentes, sans répéter la même tant qu'il en reste.
+- Anglais : le mot est écrit en grand en plus d'être dit, la consigne dit ce qu'il faut faire (« Retrouve l'image qui va avec ce mot anglais »), la voix anglaise parle plus lentement et « Réécouter » ne redit que le mot.
+
 ## 0.6.2 — 11/11/2026
 - Nouvelle icône pour l’appli : un chapeau de diplômé, la même que celle de l’intégration Home Assistant.
 

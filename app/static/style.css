@@ -7,6 +7,10 @@ h1{font-size:1.5rem;margin:0;flex:1}
 #badge-xp{background:var(--jaune);color:#2b1b00;font-weight:700;border-radius:999px;padding:6px 14px;box-shadow:var(--ombre)}
 main{max-width:900px;margin:0 auto;padding:16px}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
+#retour{height:52px;padding:0 20px;border-radius:999px;background:var(--jaune);color:#2b1b00;font-size:1.25rem;font-weight:800;box-shadow:var(--ombre);white-space:nowrap}
+.mot-en{display:inline-block;font-size:clamp(2.2rem,8vw,3.6rem);font-weight:800;letter-spacing:1px;background:rgba(255,255,255,.12);border-radius:16px;padding:6px 22px}
+.regle{text-align:center;max-width:640px;margin:0 auto}.regle .gros{font-size:4.5rem}.regle p{font-size:1.35rem;line-height:1.5}
+.eveil{position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:0}
 .rond{width:48px;height:48px;border-radius:50%;background:var(--carte2);font-size:1.4rem;box-shadow:var(--ombre)}
 .grille{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .carte{background:var(--carte);border-radius:24px;padding:20px;box-shadow:var(--ombre);text-align:center;transition:transform .1s}
