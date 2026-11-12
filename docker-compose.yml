@@ -9,6 +9,8 @@ services:
     env_file: revisions.conf
     ports:
       - "${PORT:-8010}:8010"
+      # HTTPS maison (0.8) : actif une fois l'adresse choisie dans l'espace parents
+      - "${HTTPS_PORT:-8443}:8443"
     volumes:
       - ./data:/data
 
@@ -24,6 +26,8 @@ services:
     working_dir: ${PWD}
     environment:
       DEPOT: ${PWD}
+      # même fuseau que l'appli (revisions.conf : TZ) ; Paris par défaut
+      TZ: ${TZ:-CET-1CEST,M3.5.0,M10.5.0/3}
     volumes:
       - .:${PWD}
       - /var/run/docker.sock:/var/run/docker.sock

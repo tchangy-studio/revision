@@ -783,6 +783,52 @@ def photo(nom: str):
     if not os.path.isfile(f): raise HTTPException(404)
     return FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
+# ---------------- HTTPS maison (0.8) : autorité limitée aux adresses choisies, page d'installation ----------------
+from app import https as HTTPS
+import threading
+
+@app.get("/api/https")
+def https_etat():
+    return HTTPS.infos()
+
+class ReglageHttps(BaseModel):
+    adresses: list[str] | str; port: int = 8443
+
+@app.post("/api/parent/https")
+def https_regler(r: ReglageHttps, request: Request):
+    exiger_parent(request)
+    maison = R().get("nom_maison") or "la maison"
+    try:
+        res = HTTPS.configurer(r.adresses, r.port, maison)
+    except ValueError as x:
+        raise HTTPException(400, str(x))
+    # le serveur HTTPS ne relit pas son certificat à chaud : on redémarre (Docker relance le conteneur)
+    threading.Timer(2.0, lambda: os._exit(0)).start()
+    return {**res, "redemarrage": True}
+
+@app.get("/autorite.crt")
+def autorite_crt():
+    if not HTTPS.actif(): raise HTTPException(404, "HTTPS pas encore réglé")
+    return Response(HTTPS.autorite_der(), media_type="application/x-x509-ca-cert",
+                    headers={"Content-Disposition": 'attachment; filename="revisions-autorite.crt"'})
+
+@app.get("/autorite.mobileconfig")
+def autorite_ios():
+    if not HTTPS.actif(): raise HTTPException(404, "HTTPS pas encore réglé")
+    return Response(HTTPS.mobileconfig(), media_type="application/x-apple-aspen-config",
+                    headers={"Content-Disposition": 'attachment; filename="revisions.mobileconfig"'})
+
+@app.get("/qr.svg")
+def qr_svg(texte: str):
+    import segno, io
+    if len(texte) > 300: raise HTTPException(400, "trop long")
+    buf = io.BytesIO(); segno.make(texte, error="m").save(buf, kind="svg", scale=6, border=2, dark="#000", light="#fff")
+    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "max-age=3600"})
+
+@app.get("/installer")
+def page_installer():
+    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "installer.html"))
+
 @app.get("/parents")
 def page_parents():
     return FileResponse(os.path.join(os.path.dirname(__file__), "static", "parents.html"))

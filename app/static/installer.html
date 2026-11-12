@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Révisions — installer la version hors ligne</title>
+<style>
+:root{--fond:#f4f2ee;--carte:#fff;--texte:#1d1c1a;--doux:#6d6a64;--trait:#e2ded6;--accent:#6d28d9;--accent2:#f1ebff;--ok:#2f855a}
+@media (prefers-color-scheme:dark){:root{--fond:#141318;--carte:#1e1c24;--texte:#ece9f2;--doux:#a19cab;--trait:#34303c;--accent:#a78bfa;--accent2:#2a2338}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0 0 8px}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:16px;margin:14px 0}
+.doux{color:var(--doux)}
+.bouton{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;border-radius:12px;padding:10px 16px;text-decoration:none;font-weight:600;margin:4px 6px 4px 0}
+.bouton.second{background:var(--carte);color:var(--texte);border:1px solid var(--trait);font-weight:500}
+ol{padding-left:22px}li{margin:6px 0}
+code,.emp{font-family:ui-monospace,Menlo,monospace;font-size:.92rem;overflow-wrap:anywhere}
+.emp{background:var(--accent2);padding:8px 10px;border-radius:10px;display:block;margin-top:6px}
+.qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.qr img{width:170px;height:170px;background:#fff;border-radius:12px;padding:8px}
+.onglets{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.onglets button{font:inherit;border:1px solid var(--trait);background:var(--carte);color:var(--texte);border-radius:10px;padding:6px 12px;cursor:pointer}
+.onglets button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ok{color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>📲 Révisions hors ligne</h1>
+<p class="doux">Pour que Révisions marche aussi sans réseau (en voiture, chez les grands-parents…), il s'ouvre en <b>HTTPS</b>.
+Une seule fois par appareil, on installe <b>l'autorité de la maison</b> : elle ne sert qu'à Révisions et ne peut rien certifier d'autre.</p>
+<div id="contenu"><p class="doux">Chargement…</p></div>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const ua = navigator.userAgent;
+const SYS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Android/i.test(ua) ? "android" : /Mac/.test(ua) ? "mac" : "pc";
+const ETAPES = {
+  android: e => `<ol>
+    <li><a class="bouton" href="/autorite.crt" download="revisions-autorite.crt">⬇ Télécharger l'autorité</a></li>
+    <li>Ouvre <b>Paramètres</b> et tape <b>« certificat »</b> dans la recherche, puis <b>Installer un certificat</b> → <b>Certificat CA</b>
+      (Samsung : Sécurité et confidentialité → Autres paramètres de sécurité → Installer depuis le stockage).</li>
+    <li>Android affiche un avertissement : c'est normal, touche <b>Installer quand même</b> et choisis <b>revisions-autorite.crt</b> dans Téléchargements.</li>
+    <li>Ouvre <a href="${esc(e.url)}">${esc(e.url)}</a> dans <b>Chrome</b>, puis menu ⋮ → <b>Ajouter à l'écran d'accueil</b> (ou « Installer l'application »).</li></ol>`,
+  ios: e => `<ol>
+    <li><a class="bouton" href="/autorite.mobileconfig">⬇ Télécharger le profil</a> (dans <b>Safari</b>) → <b>Autoriser</b>.</li>
+    <li><b>Réglages</b> → <b>Profil téléchargé</b> (en haut) → <b>Installer</b>, puis ton code.</li>
+    <li><b>Réglages</b> → <b>Général</b> → <b>Informations</b> → tout en bas <b>Réglages des certificats</b> → active <b>Autorité Révisions</b>.
+      Sans cette étape, Safari refuse l'adresse.</li>
+    <li>Ouvre <a href="${esc(e.url)}">${esc(e.url)}</a> dans <b>Safari</b> → <b>Partager</b> → <b>Sur l'écran d'accueil</b>.</li></ol>`,
+  pc: e => `<ol>
+    <li><a class="bouton" href="/autorite.crt" download="revisions-autorite.crt">⬇ Télécharger l'autorité</a></li>
+    <li>Windows : double-clique le fichier → <b>Installer le certificat</b> → Utilisateur actuel → <b>Placer tous les certificats dans le magasin suivant</b>
+      → <b>Autorités de certification racines de confiance</b> → Terminer. Redémarre le navigateur.</li>
+    <li>Firefox garde ses propres autorités : Paramètres → Vie privée et sécurité → Certificats → Afficher → Autorités → Importer.</li>
+    <li>Ouvre <a href="${esc(e.url)}">${esc(e.url)}</a>.</li></ol>`,
+  mac: e => `<ol>
+    <li><a class="bouton" href="/autorite.crt" download="revisions-autorite.crt">⬇ Télécharger l'autorité</a></li>
+    <li>Double-clique le fichier : il s'ouvre dans <b>Trousseaux d'accès</b> (trousseau « Session »).</li>
+    <li>Double-clique <b>Révisions — …</b> → <b>Se fier</b> → « Lors de l'utilisation de ce certificat » : <b>Toujours approuver</b>.</li>
+    <li>Ouvre <a href="${esc(e.url)}">${esc(e.url)}</a>.</li></ol>`,
+};
+const NOMS = {android: "Android", ios: "iPhone / iPad", pc: "Windows", mac: "Mac"};
+async function demarrer() {
+  let e;
+  try { e = await (await fetch("/api/https")).json(); } catch { e = {actif: false}; }
+  if (!e.actif) {
+    $("#contenu").innerHTML = `<div class="carte"><h2>Pas encore réglé</h2><p>Un parent doit d'abord choisir l'adresse de Révisions :
+      <b>espace parents → Réglages → 🔒 HTTPS et hors ligne</b>.</p></div>`;
+    return;
+  }
+  const deja = location.protocol === "https:";
+  const ici = location.href.split("#")[0];
+  $("#contenu").innerHTML = `
+    ${deja ? `<div class="carte"><p class="ok">✅ Cet appareil ouvre déjà Révisions en HTTPS : l'autorité est installée.</p>
+      <p><a class="bouton" href="/">Ouvrir Révisions</a></p></div>` : ""}
+    <div class="carte"><h2>Sur un autre appareil ?</h2><div class="qr"><img src="/qr.svg?texte=${encodeURIComponent(ici)}" alt="QR code de cette page">
+      <p class="doux">Scanne ce code avec le téléphone à installer : il ouvre cette page.<br><code>${esc(ici)}</code></p></div></div>
+    <div class="carte"><h2>Installer sur cet appareil</h2>
+      <div class="onglets">${Object.keys(ETAPES).map(k => `<button data-s="${k}" class="${k === SYS ? "on" : ""}">${NOMS[k]}</button>`).join("")}</div>
+      <div id="etapes">${ETAPES[SYS](e)}</div></div>
+    <div class="carte"><h2>Vérifier</h2>
+      <p class="doux">L'autorité affichée par l'appareil doit avoir cette empreinte (SHA-256, début) :</p><span class="emp">${esc(e.empreinte)}</span>
+      <p class="doux">Elle n'est valable que pour : <b>${e.adresses.map(esc).join(", ")}</b> (et leurs sous-adresses). Rien d'autre.</p></div>`;
+  document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x === b));
+    $("#etapes").innerHTML = ETAPES[b.dataset.s](e);
+  });
+}
+demarrer();
+</script>
+</body>
+</html>

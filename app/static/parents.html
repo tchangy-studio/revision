@@ -170,14 +170,14 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 // Réglages : un menu, chaque entrée ouvre sa page (avec « ‹ Réglages » pour revenir)
 const SOUS = [["temps", "⏱️ Temps d'écran et horaires", "limite par jour, heures d'ouverture"], ["gains", "🪙 Gains, récré et boutique", "pièces, XP, récré, chrono, prix"],
   ["comport", "⚖️ Bonus et malus", "la liste des comportements"], ["fonds", "🖼️ Fonds d'écran", "tes images et vidéos"],
-  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["maj", "⬆️ Mise à jour", "nouvelle version en un clic"], ["sauvegarde", "💾 Sauvegarde", "fichier à garder"], ["voix", "🔊 Voix", "choisir et tester la voix de cet appareil"],
+  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["maj", "⬆️ Mise à jour", "nouvelle version en un clic"], ["sauvegarde", "💾 Sauvegarde", "fichier à garder"], ["voix", "🔊 Voix", "choisir et tester la voix de cet appareil"], ["https", "🔒 HTTPS et hors ligne", "adresse, installer sur les téléphones"],
   ["code", "🔑 Code parent", "changer le code, se déconnecter"]];
-const sousVisible = ([k]) => k === "ha" || k === "maj" ? !window.AUTONOME : k === "sauvegarde" ? !!window.AUTONOME : true;
+const sousVisible = ([k]) => k === "ha" || k === "maj" || k === "https" ? !window.AUTONOME : k === "sauvegarde" ? !!window.AUTONOME : true;
 function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
 $("#sous-retour").onclick = () => { sous = null; rendre(); };
 function rendre() {
   $("#sous-barre").hidden = !(onglet === "reglages" && sous);
-  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix })[sous](); }
+  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix, https: rHttps })[sous](); }
   ({ aujourdhui, joueurs, boutique, reglages })[onglet]();
 }
 
@@ -729,6 +729,32 @@ async function rMaj(forcer) {
 function suivreMaj() { clearTimeout(suiviMaj); suiviMaj = setTimeout(() => { if (onglet === "reglages" && sous === "maj") rMaj(); }, 3000); }
 
 // ---------- la voix : c'est la synthèse vocale de l'appareil qui parle ; le choix est gardé sur cet appareil ----------
+async function rHttps() {
+  const e = await api("/api/https");
+  const suggestion = e.actif ? e.adresses.join(", ") : location.hostname;
+  m.innerHTML = `<div class="carte"><h2>🔒 HTTPS et hors ligne</h2>
+    <p class="doux">En HTTPS, Révisions s'installe sur les téléphones et marche <b>sans réseau</b>. Pas de nom de domaine à acheter :
+    Révisions crée <b>l'autorité de la maison</b>, valable seulement pour l'adresse choisie ici. On l'installe une fois par appareil
+    (page d'installation avec QR code). L'adresse en HTTP continue de marcher comme avant.</p>
+    ${e.actif ? `<p>✅ Actif : <a href="${esc(e.url)}">${esc(e.url)}</a><br><span class="doux">Certificat renouvelé tout seul (expire le ${esc(e.certificat_expire)}) ·
+      empreinte de l'autorité <code>${esc(e.empreinte)}</code></span></p>
+      <p><a class="b p" href="/installer" target="_blank">📲 Page d'installation (QR code)</a></p>` : ""}
+    <div class="ligne"><label style="flex:2">Adresse(s) pour ouvrir Révisions <input id="h-adr" value="${esc(suggestion)}" placeholder="revisions.home, 192.168.1.20"></label>
+      <label style="flex:1">Port HTTPS <input id="h-port" type="number" value="${esc(e.port || 8443)}"></label></div>
+    <p class="doux">Le nom ou l'IP que vous tapez pour ouvrir Révisions (plusieurs possibles, séparés par des virgules). Port : 8443
+      si Révisions est ouvert directement, 443 s'il passe par un proxy (Caddy, nginx…) qui utilise son certificat.</p>
+    ${e.actif ? `<p class="doux">⚠️ Changer les adresses crée une <b>nouvelle autorité</b> : il faudra la réinstaller sur chaque téléphone.</p>` : ""}
+    <p><button class="b p" id="h-ok">${e.actif ? "Mettre à jour" : "Activer le HTTPS"}</button></p><div id="h-retour"></div></div>`;
+  $("#h-ok").onclick = async () => {
+    $("#h-ok").disabled = true;
+    try {
+      const r = await api("/api/parent/https", { adresses: $("#h-adr").value, port: +$("#h-port").value || 8443 });
+      $("#h-retour").innerHTML = `<p class="doux">${r.nouvelle_autorite ? "🔑 Autorité créée." : "Certificat renouvelé."} Révisions redémarre (quelques secondes)…</p>`;
+      setTimeout(rHttps, 8000);
+    } catch (x) { toast(x.message); $("#h-ok").disabled = false; }
+  };
+}
+
 function rVoix() {
   const lire = () => { try { return localStorage.getItem("revisions_voix"); } catch (x) { return null; } };
   const ecrire = v => { try { v ? localStorage.setItem("revisions_voix", v) : localStorage.removeItem("revisions_voix"); } catch (x) { /* navigation privée */ } };
