@@ -293,6 +293,10 @@ def _essais(eid):
     if s["jour"] != dt.date.today().isoformat(): s.update(jour=dt.date.today().isoformat(), blocages=0)
     return s
 
+def _bloque_s(eid):
+    reste = _essais(eid)["bloque"] - time.time()
+    return int(reste) + 1 if reste > 0 else 0
+
 class CodeProfil(BaseModel):
     enfant: str; code: list[str] = []
 
@@ -551,7 +555,7 @@ def parent_tout(request: Request):
     exiger_parent(request)
     with db() as c:
         achats = [dict(a) for a in c.execute("SELECT id,enfant,nom,ico,prix,type,statut,ts FROM achat ORDER BY statut='fait', id DESC LIMIT 60")]
-        enf = [resume(c, e) for e in joueurs()]
+        enf = [{**resume(c, e), "profil_bloque_s": _bloque_s(e["id"])} for e in joueurs()]
         hist = [dict(a) for a in c.execute("SELECT enfant,delta,cents,type,raison,ts FROM xp WHERE type!='quiz' ORDER BY id DESC LIMIT 30")]
     return {"reglages": R(), "catalogue": catalogue(tous=True), "achats": achats, "enfants": enf, "historique": hist,
             "joueurs": joueurs(tous=True), "niveaux": NIVEAUX, "fonds_perso": fonds_perso(), "ha_signature": _lire("ha.json", {}).get("signature")}

@@ -160,6 +160,7 @@
       if (++s.n >= CODE_ESSAIS) { s.n = 0; s.bloque = Date.now() + CODE_BLOCAGE * 1000; return { ok: false, bloque_s: CODE_BLOCAGE }; }
       return { ok: false, essais_restants: CODE_ESSAIS - s.n };
     }],
+    ["POST", /^\/api\/parent\/profil\/([^/]+)\/debloquer$/, (m) => { exigerParent(); const e = getEnfant(m[1]); ESSAIS_CODE[e.id] = { n: 0, bloque: 0 }; return { ok: true }; }],
     ["GET", /^\/api\/enfants$/, () => joueurs().map(resume)],
     ["POST", /^\/api\/resultat$/, (m, r) => {
       const e = getEnfant(r.enfant), defis = r.defis || 0, rates = r.defis_rates || 0, ops = r.ops || 0;
@@ -215,7 +216,7 @@
       exigerParent();
       const achats = [...E.achat].sort((a, b) => (a.statut === "fait") - (b.statut === "fait") || b.id - a.id).slice(0, 60).map(({ id, enfant, nom, ico, prix, type, statut, ts }) => ({ id, enfant, nom, ico, prix, type, statut, ts }));
       const hist = E.xp.filter(x => x.type !== "quiz").slice(-30).reverse().map(({ enfant, delta, cents, type, raison, ts }) => ({ enfant, delta, cents, type, raison, ts }));
-      return { reglages: R(), catalogue: catalogue(true), achats, enfants: joueurs().map(resume), historique: hist, joueurs: joueurs(true), niveaux: NIVEAUX, fonds_perso: E.fonds_perso };
+      return { reglages: R(), catalogue: catalogue(true), achats, enfants: joueurs().map(e => ({ ...resume(e), profil_bloque_s: Math.max(0, Math.ceil(((ESSAIS_CODE[e.id] || {}).bloque - Date.now()) / 1000) || 0) })), historique: hist, joueurs: joueurs(true), niveaux: NIVEAUX, fonds_perso: E.fonds_perso };
     }],
     ["GET", /^\/api\/parent\/version$/, () => { exigerParent(); return { actuelle: VERSION + " (tablette)", configure: false, derniere: null, maj: false, nouveautes: [], erreur: null, alteree: ALTEREE }; }],
     ["POST", /^\/api\/parent\/fonds$/, (m, liste) => {

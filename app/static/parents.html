@@ -467,6 +467,7 @@ function aujourdhui() {
   m.innerHTML = `${att.length ? `<div class="carte"><h2>🎁 À préparer (${att.length})</h2>${att.map(ligneAchat).join("")}</div>` : ""}
     <div class="enfants">${D.enfants.map(e => `<div class="carte"><h2>${e.avatar} ${esc(e.nom)} <span class="doux">· ${e.tirelire} 🪙 · ${Math.min(e.xp_quiz_jour, e.xp_max_jour)}/${e.xp_max_jour} XP aujourd'hui</span></h2>
       ${blocTemps(e)}
+      ${e.profil_bloque_s ? `<div class="ligne"><span class="pill att">🔒 Profil bloqué (code secret raté) · encore ${Math.ceil(e.profil_bloque_s / 60)} min</span><button class="b p" data-deb="${e.id}">Débloquer</button></div>` : ""}
       <div style="margin-top:6px">${comps.map(c => `<button class="b ${c.xp >= 0 ? "plus" : "moins"}" style="margin:3px" data-e="${e.id}" data-c="${c.code}">${c.xp >= 0 ? "+" : ""}${c.xp} ${esc(c.nom)}</button>`).join("")}</div>
       <details style="margin-top:8px"><summary class="doux">Ajustement manuel</summary>
         <div class="ligne"><input type="number" id="aj_p_${e.id}" placeholder="pièces"><input type="number" id="aj_x_${e.id}" placeholder="XP">
@@ -474,6 +475,9 @@ function aujourdhui() {
     <details class="carte"><summary><b>Derniers bonus / malus</b></summary>${D.historique.map(h => `<div class="ligne"><div class="grow">${esc(NOMS[h.enfant] || h.enfant)} · ${esc(h.raison)}<div class="doux">${h.ts.slice(0, 16)}</div></div>
       <b style="color:var(--${h.delta >= 0 ? "vert" : "rouge"})">${h.delta >= 0 ? "+" : ""}${h.delta} XP ${h.cents ? `· ${h.cents > 0 ? "+" : ""}${h.cents} 🪙` : ""}</b></div>`).join("") || `<p class="doux">—</p>`}</details>`;
   brancherAchats();
+  m.querySelectorAll("[data-deb]").forEach(b => b.onclick = async () => {
+    await api(`/api/parent/profil/${b.dataset.deb}/debloquer`, {}); toast(`${NOMS[b.dataset.deb]} peut réessayer son code`); charger();
+  });
   m.querySelectorAll("[data-rab]").forEach(b => b.onclick = async () => {
     const n = +b.dataset.min; await api(`/api/parent/temps/${b.dataset.rab}/bonus`, { minutes: n });
     toast(`${NOMS[b.dataset.rab]} : ${n > 0 ? "+" : "−"}${Math.abs(n)} min aujourd'hui`); charger();

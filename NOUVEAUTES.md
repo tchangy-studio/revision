@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.7.7 — 12/11/2026
+- Code secret raté trop de fois : le profil bloqué apparaît dans l'espace parents (📅 Aujourd'hui, avec le temps restant) et un bouton « Débloquer » le rouvre tout de suite. Avant, il fallait attendre la fin des 5 minutes. Marche aussi sur la version tablette.
+- Home Assistant : avec l'intégration 0.3.2, un bouton « Débloquer le profil » par enfant.
+
 ## 0.7.6 — 12/11/2026
 - Espace parents → Réglages → 🔊 Voix : choisir la voix française de l'appareil, l'écouter, et les étapes pour en installer une plus naturelle (Android selon la marque, iPad, ordinateur). Le choix est gardé sur l'appareil.
 - Sans choix, l'appli prend la voix française par défaut du système (celle réglée dans les paramètres).
