@@ -806,6 +806,11 @@ def https_regler(r: ReglageHttps, request: Request):
     threading.Timer(2.0, lambda: os._exit(0)).start()
     return {**res, "redemarrage": True}
 
+@app.get("/api/parent/https/verifier")
+def https_verifier(request: Request):
+    exiger_parent(request)
+    return {"resultats": HTTPS.verifier()}
+
 @app.get("/autorite.crt")
 def autorite_crt():
     if not HTTPS.actif(): raise HTTPException(404, "HTTPS pas encore réglé")

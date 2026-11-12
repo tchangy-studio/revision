@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="/static/icone-180.png">
 <style>
 :root{--fond:#f4f5f8;--carte:#fff;--txt:#1f2433;--doux:#6b7186;--bord:#e2e5ee;--acc:#5b4bdb;--vert:#1f9d55;--rouge:#d64545;--jaune:#f5b700}
+a{color:var(--acc)}
 @media (prefers-color-scheme:dark){:root{--fond:#14161d;--carte:#1e2130;--txt:#eef0f6;--doux:#9aa0b4;--bord:#2e3245;--acc:#8f84ff;--vert:#3ddc84;--rouge:#ff6b6b}}
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px}
 header{position:sticky;top:0;z-index:5;background:var(--carte);border-bottom:1px solid var(--bord);padding:10px 16px;display:flex;gap:10px;align-items:center}
@@ -738,6 +739,7 @@ async function rHttps() {
     (page d'installation avec QR code). L'adresse en HTTP continue de marcher comme avant.</p>
     ${e.actif ? `<p>✅ Actif : <a href="${esc(e.url)}">${esc(e.url)}</a><br><span class="doux">Certificat renouvelé tout seul (expire le ${esc(e.certificat_expire)}) ·
       empreinte de l'autorité <code>${esc(e.empreinte)}</code></span></p>
+      <div id="h-verif" class="doux">🔎 Vérification de l'adresse…</div>
       <p><a class="b p" href="/installer" target="_blank">📲 Page d'installation (QR code)</a></p>` : ""}
     <div class="ligne"><label style="flex:2">Adresse(s) pour ouvrir Révisions <input id="h-adr" value="${esc(suggestion)}" placeholder="revisions.home, 192.168.1.20"></label>
       <label style="flex:1">Port HTTPS <input id="h-port" type="number" value="${esc(e.port || 8443)}"></label></div>
@@ -745,6 +747,11 @@ async function rHttps() {
       si Révisions est ouvert directement, 443 s'il passe par un proxy (Caddy, nginx…) qui utilise son certificat.</p>
     ${e.actif ? `<p class="doux">⚠️ Changer les adresses crée une <b>nouvelle autorité</b> : il faudra la réinstaller sur chaque téléphone.</p>` : ""}
     <p><button class="b p" id="h-ok">${e.actif ? "Mettre à jour" : "Activer le HTTPS"}</button></p><div id="h-retour"></div></div>`;
+  if (e.actif) api("/api/parent/https/verifier").then(v => {
+    const z = $("#h-verif"); if (!z) return;
+    z.innerHTML = v.resultats.map(r => `<p>${r.ok ? "✅" : "⚠️"} ${esc(r.message)}</p>`).join("");
+    z.classList.toggle("doux", v.resultats.every(r => r.ok));
+  }).catch(() => { const z = $("#h-verif"); if (z) z.textContent = ""; });
   $("#h-ok").onclick = async () => {
     $("#h-ok").disabled = true;
     try {

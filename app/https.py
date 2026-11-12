@@ -189,6 +189,55 @@ def infos() -> dict:
             "certificat_expire": cert.not_valid_after_utc.date().isoformat(), "autorite_creee": etat.get("autorite_creee")}
 
 
+def _certificat_servi(ip: str, port: int, nom: str | None) -> bytes | None:
+    """Certificat présenté à cette adresse (sans le vérifier), ou None si rien n'écoute en TLS."""
+    import socket
+    import ssl
+    ctx = ssl.create_default_context()
+    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    try:
+        with socket.create_connection((ip, port), timeout=3) as s, ctx.wrap_socket(s, server_hostname=nom) as t:
+            return t.getpeercert(binary_form=True)
+    except OSError:
+        return None
+
+
+def verifier() -> list[dict]:
+    """Pour chaque adresse : où mène-t-elle, et est-ce bien Révisions qui répond en HTTPS sur le port choisi ?
+    Cas classique : le nom mène à un proxy (Caddy, nginx…) qui n'écoute pas sur 8443, ou qui fait son propre HTTPS sur 443."""
+    import socket
+    if not actif():
+        return []
+    etat = lire_etat()
+    port = int(etat.get("port") or PORT_INTERNE)
+    a_nous = x509.load_pem_x509_certificate(open(f("serveur.crt"), "rb").read()).public_bytes(serialization.Encoding.DER)
+    res = []
+    for a in etat.get("adresses", []):
+        nom = None if _ip(a) else a
+        try:
+            ip = a if _ip(a) else socket.getaddrinfo(a, port, proto=socket.IPPROTO_TCP)[0][4][0]
+        except OSError:
+            res.append({"adresse": a, "ok": False, "ip": None,
+                        "message": f"{a} ne mène nulle part depuis Révisions (nom inconnu du DNS de la maison)."})
+            continue
+        cert = _certificat_servi(ip, port, nom)
+        if cert == a_nous:
+            res.append({"adresse": a, "ok": True, "ip": ip, "message": f"https://{a}:{port}/ répond bien avec le certificat de Révisions."})
+            continue
+        autre = _certificat_servi(ip, 443, nom) if port != 443 else None
+        if cert is None and autre is not None and autre != a_nous:
+            msg = (f"{a} mène à {ip}, un proxy (Caddy, nginx…) qui fait déjà son propre HTTPS : ouvre https://{a}/ (sans :{port}). "
+                   f"C'est alors le certificat du proxy qu'il faut installer sur les téléphones, pas celui de Révisions.")
+        elif cert is None:
+            msg = (f"{a} mène à {ip}, mais rien ne répond en HTTPS sur le port {port}. Si ce nom passe par un proxy, "
+                   f"faites-lui faire le HTTPS (port 443), ou utilisez plutôt l'adresse IP de la machine de Révisions.")
+        else:
+            msg = (f"{a} mène à {ip}:{port}, mais c'est un autre certificat qui répond (un proxy ?). "
+                   f"Port 443 : le proxy doit utiliser les fichiers serveur.crt / serveur.key de Révisions.")
+        res.append({"adresse": a, "ok": False, "ip": ip, "message": msg})
+    return res
+
+
 def mobileconfig() -> bytes:
     """Profil iPhone / iPad : installe l'autorité (à activer ensuite dans Réglages → Général → Informations → Réglages des certificats)."""
     etat = lire_etat()
