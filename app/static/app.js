@@ -92,7 +92,8 @@ async function accueil() {
       <div class="info">${e.code_actif ? "🔐 " : ""}Niveau ${e.niveau} · ${e.xp_semaine} XP cette semaine${e.temps && e.temps.bloque && e.niveau_scolaire !== "TOUS" ? (e.temps.raison === "plage" ? " · 🌙 pas maintenant" : " · ⏰ fini pour aujourd'hui") : ""}</div>
       <div class="barre"><div style="width:${100 - Math.min(100, e.xp_niveau_suivant)}%"></div></div>
     </button>`).join("")}</div>
-    <p class="section" style="text-align:center"><button class="haut-parleur" id="vclass">🏆 Classement de la semaine</button></p>`;
+    <p class="section" style="text-align:center"><button class="haut-parleur" id="vclass">🏆 Classement de la semaine</button></p>
+    <p style="text-align:center"><a class="acces-parents" href="/parents">🔒 Parents</a></p>`;
   ecran.querySelectorAll(".enfant").forEach(b => b.onclick = () => { const e = enfants.find(x => x.id === b.dataset.id); e.code_actif ? codeSecret(e) : entrer(e); });
   $("#vclass").onclick = () => nav(classement, "Classement");
 }

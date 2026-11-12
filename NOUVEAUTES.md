@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.7.3 — 12/11/2026
+- « Qui joue ? » : un bouton discret « 🔒 Parents » en bas de l'écran (le code parent est demandé).
+- Espace parents : « 👧 Retour aux enfants » bien visible en haut, pour rendre la tablette aux enfants.
+
 ## 0.7.2 — 12/11/2026
 - Version tablette en ligne : https://tchangy-studio.github.io/revisions-tablette/ — elle marche chez soi sans serveur, même sans Internet une fois ouverte.
 - Elle se met à jour toute seule : la nouvelle version se télécharge quand Internet est là et s'installe quand l'appli n'est pas à l'écran (jamais au milieu d'un jeu), puis « ✨ Nouvelle version installée ». Les données restent dans la tablette.
