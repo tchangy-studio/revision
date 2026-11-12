@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.7.4 — 12/11/2026
+- Version tablette : elle est maintenant publiée automatiquement à chaque nouvelle version de Révisions, construite exactement depuis cette version (plus de décalage possible entre les deux). Elle indique sa version dans `version.json`.
+
 ## 0.7.3 — 12/11/2026
 - « Qui joue ? » : un bouton discret « 🔒 Parents » en bas de l'écran (le code parent est demandé).
 - Espace parents : « 👧 Retour aux enfants » bien visible en haut, pour rendre la tablette aux enfants.

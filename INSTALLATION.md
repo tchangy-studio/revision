@@ -132,4 +132,6 @@ Home Assistant, et deux tablettes ne partagent rien.
 
 Pour les curieux : elle est assemblée par `autonome/construire.mjs` (aussi au build Docker, et servie sur `/tablette`
 d'un serveur pour l'essayer). `autonome/publier.sh` la publie sur le dépôt public `revisions-tablette` (GitHub Pages) :
-seul le résultat assemblé est publié, le code source reste ici.
+seul le résultat assemblé est publié, le code source reste ici. Elle est toujours construite depuis un tag `vX.Y.Z`
+déjà poussé (jamais depuis le dossier de travail), et chez l'auteur `revisions-tablette.timer` (dans `autonome/`)
+publie tout seul chaque nouveau tag, au plus une heure après.

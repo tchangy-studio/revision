@@ -1,0 +1,10 @@
+[Unit]
+Description=Révisions : publier la version tablette de la dernière release (GitHub Pages)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+WorkingDirectory=/opt/revisions
+ExecStart=/opt/revisions/autonome/publier.sh --auto

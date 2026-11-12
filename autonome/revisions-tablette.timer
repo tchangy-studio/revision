@@ -1,0 +1,11 @@
+[Unit]
+Description=Révisions : regarder toutes les heures s'il y a une release à publier pour la tablette
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
