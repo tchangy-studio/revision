@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.7.6 — 12/11/2026
+- Espace parents → Réglages → 🔊 Voix : choisir la voix française de l'appareil, l'écouter, et les étapes pour en installer une plus naturelle (Android selon la marque, iPad, ordinateur). Le choix est gardé sur l'appareil.
+- Sans choix, l'appli prend la voix française par défaut du système (celle réglée dans les paramètres).
+
 ## 0.7.5 — 12/11/2026
 - Premier lancement sur un téléphone : le bouton « Espace parents → Joueurs » était coupé en deux et souligné, illisible. C'est maintenant un vrai bouton, sur une ou deux lignes propres.
 

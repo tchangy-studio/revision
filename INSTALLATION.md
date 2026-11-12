@@ -10,6 +10,11 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas d'Internet néce
 - Sur les tablettes/téléphones des enfants : un navigateur récent (Chrome, Safari, Edge, Samsung Internet)
   avec une **voix française** installée (c'est la synthèse vocale de l'appareil qui parle) et le son activé.
 
+**La voix** : espace parents → Réglages → 🔊 Voix pour la choisir, l'écouter et voir comment en installer une plus
+naturelle. Sur Android : Paramètres → chercher « synthèse » → moteur **Services vocaux Google** → ⚙️ → Installer les
+données vocales → Français (France) ; sur iPad : Réglages → Accessibilité → Contenu énoncé → Voix → Français (version
+« améliorée »).
+
 Pas de serveur ? La **version tablette** (plus bas) fait tourner les mêmes jeux directement dans l'appareil.
 
 ## Installer

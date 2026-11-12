@@ -170,14 +170,14 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 // Réglages : un menu, chaque entrée ouvre sa page (avec « ‹ Réglages » pour revenir)
 const SOUS = [["temps", "⏱️ Temps d'écran et horaires", "limite par jour, heures d'ouverture"], ["gains", "🪙 Gains, récré et boutique", "pièces, XP, récré, chrono, prix"],
   ["comport", "⚖️ Bonus et malus", "la liste des comportements"], ["fonds", "🖼️ Fonds d'écran", "tes images et vidéos"],
-  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["maj", "⬆️ Mise à jour", "nouvelle version en un clic"], ["sauvegarde", "💾 Sauvegarde", "fichier à garder"],
+  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["maj", "⬆️ Mise à jour", "nouvelle version en un clic"], ["sauvegarde", "💾 Sauvegarde", "fichier à garder"], ["voix", "🔊 Voix", "choisir et tester la voix de cet appareil"],
   ["code", "🔑 Code parent", "changer le code, se déconnecter"]];
 const sousVisible = ([k]) => k === "ha" || k === "maj" ? !window.AUTONOME : k === "sauvegarde" ? !!window.AUTONOME : true;
 function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
 $("#sous-retour").onclick = () => { sous = null; rendre(); };
 function rendre() {
   $("#sous-barre").hidden = !(onglet === "reglages" && sous);
-  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj })[sous](); }
+  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix })[sous](); }
   ({ aujourdhui, joueurs, boutique, reglages })[onglet]();
 }
 
@@ -723,6 +723,48 @@ async function rMaj(forcer) {
   if (rMaj.lancee && r) { rMaj.lancee = false; if (r.ok) { toast("Mise à jour terminée ✅"); setTimeout(() => location.reload(), 2000); } }
 }
 function suivreMaj() { clearTimeout(suiviMaj); suiviMaj = setTimeout(() => { if (onglet === "reglages" && sous === "maj") rMaj(); }, 3000); }
+
+// ---------- la voix : c'est la synthèse vocale de l'appareil qui parle ; le choix est gardé sur cet appareil ----------
+function rVoix() {
+  const lire = () => { try { return localStorage.getItem("revisions_voix"); } catch (x) { return null; } };
+  const ecrire = v => { try { v ? localStorage.setItem("revisions_voix", v) : localStorage.removeItem("revisions_voix"); } catch (x) { /* navigation privée */ } };
+  const ua = navigator.userAgent, android = /Android/i.test(ua), ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const aide = android ? `<ol>
+      <li>Ouvre <b>Paramètres</b> et tape <b>« synthèse »</b> dans la recherche (le menu <b>Synthèse vocale</b> change de place selon la marque).</li>
+      <li><b>Moteur préféré</b> : <b>Services vocaux Google</b> (sur Samsung, le moteur Samsung est souvent choisi par défaut : sa voix est moins naturelle).</li>
+      <li>Touche la roue ⚙️ à côté du moteur → <b>Installer les données vocales</b> → <b>Français (France)</b>.</li>
+      <li>Écoute les voix proposées, choisis-en une et <b>télécharge-la</b> (elle marchera aussi sans Internet).</li>
+      <li>Reviens dans Révisions, ferme-le complètement et rouvre-le.</li></ol>
+      <p class="doux">Où trouver Synthèse vocale : Samsung → Gestion globale ; Pixel → Système → Langues ; Xiaomi → Paramètres supplémentaires → Accessibilité.</p>`
+    : ios ? `<ol>
+      <li>Ouvre <b>Réglages</b> → <b>Accessibilité</b> → <b>Contenu énoncé</b> → <b>Voix</b> → <b>Français</b>.</li>
+      <li>Écoute les voix et télécharge une version <b>« améliorée »</b> ou <b>« premium »</b> : bien plus naturelle.</li>
+      <li>Reviens ici, ferme et rouvre Révisions, puis choisis-la dans la liste ci-dessus.</li></ol>`
+    : `<p>Sur un ordinateur, les voix viennent du système : Windows → Paramètres → Heure et langue → Voix (ajouter une voix française) ; Mac → Réglages Système → Accessibilité → Contenu énoncé.</p>`;
+  const afficher = () => {
+    const fr = ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.startsWith("fr")), pref = lire();
+    m.innerHTML = `<div class="carte"><h2>🔊 La voix de cet appareil</h2>
+      <p class="doux">Révisions parle avec la synthèse vocale de l'appareil : le réglage se fait sur chaque tablette ou téléphone, et vaut pour tous les enfants qui l'utilisent.</p>
+      ${!("speechSynthesis" in window) ? `<p>⚠️ Ce navigateur ne sait pas parler. Utilise Chrome (Android) ou Safari (iPad).</p>`
+        : !fr.length ? `<p>⚠️ <b>Aucune voix française</b> sur cet appareil : installe-en une (étapes ci-dessous), puis reviens ici.</p>`
+        : `<div class="ligne"><select id="vchoix"><option value="">Voix par défaut de l'appareil</option>${fr.map(v => `<option value="${v.voiceURI.replace(/"/g, "&quot;")}"${v.voiceURI === pref ? " selected" : ""}>${v.name}${v.localService === false ? " (en ligne)" : ""}</option>`).join("")}</select>
+          <button class="b" id="vtest">▶️ Écouter</button></div>`}
+      </div>
+      <div class="carte"><h2>Changer ou améliorer la voix</h2>${aide}</div>`;
+    const s = $("#vchoix");
+    if (s) s.onchange = () => { ecrire(s.value); toast("Voix enregistrée sur cet appareil ✅"); };
+    const t = $("#vtest");
+    if (t) t.onclick = () => {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance("Bonjour ! C'est moi qui lirai les questions. Combien font trois plus quatre ?");
+      u.lang = "fr-FR"; u.rate = 0.9;
+      const v = fr.find(x => x.voiceURI === (s && s.value)); if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    };
+  };
+  afficher();
+  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { if (sous === "voix") afficher(); };
+}
 
 function rCode() {
   m.innerHTML = `<div class="carte"><h2>Code parent</h2><div class="ligne"><input id="npin" type="tel" inputmode="numeric" maxlength="8" placeholder="nouveau code" style="-webkit-text-security:disc">

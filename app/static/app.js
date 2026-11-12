@@ -11,7 +11,8 @@ const api = async (u, body) => { const r = await fetch(u, body ? { method: "POST
 let voix = null, voixEn = null;
 function choisirVoix() {
   const toutes = speechSynthesis.getVoices(), v = toutes.filter(v => v.lang && v.lang.startsWith("fr")), e = toutes.filter(v => v.lang && /^en/i.test(v.lang));
-  voix = v.find(x => /fr-FR/i.test(x.lang)) || v[0] || null;
+  let pref = null; try { pref = localStorage.getItem("revisions_voix"); } catch (x) { /* navigation privée */ }
+  voix = (pref && v.find(x => x.voiceURI === pref)) || v.find(x => x.default && /fr-FR/i.test(x.lang)) || v.find(x => /fr-FR/i.test(x.lang)) || v[0] || null;
   voixEn = e.find(x => /en-GB/i.test(x.lang)) || e.find(x => /en-US/i.test(x.lang)) || e[0] || null;   // pour les jeux d'anglais
 }
 if ("speechSynthesis" in window) { choisirVoix(); speechSynthesis.onvoiceschanged = choisirVoix; }
