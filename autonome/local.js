@@ -46,7 +46,7 @@
 
   // ---------- règles (mêmes valeurs que main.py) ----------
   const REGLAGES_DEFAUT = { xp_bonne: 2, xp_parfait: 5, pieces_bonne: 1, pieces_parfait: 2, pieces_max_jour: 50, xp_max_jour: 200, xp_objectif_jour: 100, recre_minutes: 10, fonds_animes: 1, recre_bonus_minutes: 15,
-    parties_max_jeu: 3, ratio_comportement: 0.5, switch_prix: 50, switch_minutes: 30, tirage_prix: 30, tirage_max_prix: 50, chrono_eclair: 6, chrono_rapide: 12, chrono_lent: 25,
+    parties_max_jeu: 3, temps_max_minutes: 60, plage_debut: "08:00", plage_fin: "19:30", ratio_comportement: 0.5, switch_prix: 50, switch_minutes: 30, tirage_prix: 30, tirage_max_prix: 50, chrono_eclair: 6, chrono_rapide: 12, chrono_lent: 25,
     comportements: [{ code: "ecoute_pas", nom: "N'écoute pas", xp: -10 }, { code: "violence", nom: "Violence", xp: -10 }, { code: "hurle", nom: "Hurle", xp: -5 }, { code: "range_pas", nom: "Ne range pas", xp: -10 }, { code: "met_table", nom: "Met la table", xp: 5 }] };
   const CHRONO_XP = [4, 3, 2, 1], CHRONO_PIECES = [2, 1, 1, 0], XP_QUIZ_MAX_JOUR = 300, ECRAN_NOM = "écran";
   const NIVEAUX = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "TOUS"];
@@ -55,7 +55,10 @@
   const FONDS = [["nuit", 1], ["ocean", 2], ["jungle", 3], ["bonbons", 4], ["orage", 5], ["espace", 6], ["champignons", 7], ["coucher", 8], ["cubes", 9], ["neige", 10], ["sorciers", 11], ["lave", 12],
     ["concert", 13], ["arcenciel", 14], ["tambours", 15], ["ninja", 16], ["vaisseaux", 17], ["galaxie", 18], ["royal", 20]];
   const AVATARS = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑"];
-  const VIDE = () => ({ format: 1, joueurs: [], catalogue: CATALOGUE_DEFAUT, reglages: {}, fonds_perso: [], parent: {}, xp: [], achat: [], profil: {}, fond: {}, recre: {}, seq: 0 });
+  const VIDE = () => ({ format: 1, joueurs: [], catalogue: CATALOGUE_DEFAUT, reglages: {}, fonds_perso: [], parent: {}, xp: [], achat: [], profil: {}, fond: {}, recre: {}, temps: {}, seq: 0 });
+  const IMAGES_CODE = [["chien", "🐶", "chien"], ["chat", "🐱", "chat"], ["lion", "🦁", "lion"], ["grenouille", "🐸", "grenouille"], ["fraise", "🍓", "fraise"],
+    ["banane", "🍌", "banane"], ["voiture", "🚗", "voiture"], ["fusee", "🚀", "fusée"], ["ballon", "⚽", "ballon"]], CODES_OK = new Set(IMAGES_CODE.map(x => x[0]));
+  const ESSAIS_CODE = {}, CODE_ESSAIS = 3, CODE_BLOCAGE = 300;
 
   let E = VIDE(), CLE = null, ALTEREE = false;
   const R = () => ({ ...REGLAGES_DEFAUT, ...E.reglages });
@@ -78,8 +81,8 @@
     const fondsOk = [...FONDS.filter(([, n]) => niveau >= n).map(([f]) => f), ...perso.filter(f => niveau >= (+f.niveau || 1)).map(f => f.id)];
     const jeuxJour = quiz.map(x => x.raison), partiesJeu = {}; jeuxJour.forEach(k => partiesJeu[k] = (partiesJeu[k] || 0) + 1);
     const gains = s(mes, x => x.cents), depenses = s(E.achat.filter(a => a.enfant === e.id), a => a.prix), ctsJour = s(mes.filter(x => x.cents > 0 && x.ts.slice(0, 10) === j), x => x.cents);
-    const g = R();
-    return { ...e, tirelire: gains - depenses, gagne_jour: ctsJour, max_jour: g.pieces_max_jour, xp_max_jour: g.xp_max_jour, xp_objectif_jour: g.xp_objectif_jour, recre_minutes: g.recre_minutes, recre_bonus_minutes: g.recre_bonus_minutes,
+    const g = R(), { code, ...pub } = e;
+    return { ...pub, code_actif: !!code, temps: tempsEtat(e), tirelire: gains - depenses, gagne_jour: ctsJour, max_jour: g.pieces_max_jour, xp_max_jour: g.xp_max_jour, xp_objectif_jour: g.xp_objectif_jour, recre_minutes: g.recre_minutes, recre_bonus_minutes: g.recre_bonus_minutes,
       fonds_animes: g.fonds_animes, switch: !!e.switch, xp_total: total, xp_jour: jour, xp_semaine: semaine, xp_quiz_jour: quizJour, niveau, xp_niveau_suivant: niveau * 100 - Math.max(0, gagne),
       avatar, avatars_debloques: debloques, fond: fondsOk.includes(E.fond[e.id]) ? E.fond[e.id] : "nuit", fonds_debloques: fondsOk, fonds_niveaux: Object.fromEntries(FONDS), fonds_perso: perso,
       dernier_jeu: jeuxJour.length ? jeuxJour[jeuxJour.length - 1] : null, parties_jeu: partiesJeu, parties_max_jeu: g.parties_max_jeu };
@@ -116,6 +119,17 @@
     return { annee: an, passages: anciens.filter(j => NIVEAUX.indexOf(j.niveau_scolaire) < 7).map(j => ({ id: j.id, nom: j.nom, de: j.niveau_scolaire, vers: NIVEAUX[NIVEAUX.indexOf(j.niveau_scolaire) + 1] })),
       restent: anciens.filter(j => j.niveau_scolaire === "CM2").map(j => j.nom) };
   }
+  // temps d'utilisation du jour (comptes de test et « tous les jeux » : sans limite)
+  const hm = t => { const m = /^(\d\d):(\d\d)$/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : null; };
+  function tempsEtat(e) {
+    const g = R(), k = `${e.id}|${ajd()}`, t = (E.temps || {})[k] || { s: 0, bonus: 0 }, libre = !!e.test || e.niveau_scolaire === "TOUS";
+    const tmax = e.temps_max_minutes == null ? g.temps_max_minutes : e.temps_max_minutes, limite = libre || !tmax ? null : tmax * 60 + t.bonus;
+    const d = hm(g.plage_debut), f = hm(g.plage_fin), n = new Date(), mn = n.getHours() * 60 + n.getMinutes();
+    const dansPlage = libre || d === null || f === null || d === f ? true : d < f ? d <= mn && mn < f : mn >= d || mn < f;
+    const restant = limite === null ? null : Math.max(0, limite - t.s), raison = !dansPlage ? "plage" : restant === 0 ? "temps" : null;
+    return { utilise_s: t.s, bonus_s: t.bonus, limite_s: limite, restant_s: restant, dans_plage: dansPlage, plage_debut: g.plage_debut || "", plage_fin: g.plage_fin || "", bloque: raison !== null, raison };
+  }
+  const tempsDe = id => { E.temps = E.temps || {}; const k = `${id}|${ajd()}`; return E.temps[k] = E.temps[k] || { s: 0, bonus: 0 }; };
   function recreEtat(e) {
     const g = R(), r = resume(e), utilise = E.recre[`${e.id}|${ajd()}`] || 0;
     const objectifBonus = Math.min(XP_QUIZ_MAX_JOUR, g.xp_max_jour), bonus = g.recre_bonus_minutes > 0 && r.xp_quiz_jour >= objectifBonus;
@@ -134,7 +148,18 @@
 
   // ---------- les routes (mêmes adresses que le serveur) ----------
   const ROUTES = [
-    ["GET", /^\/api\/config$/, () => { const g = R(); return { chrono: [g.chrono_eclair, g.chrono_rapide, g.chrono_lent], chrono_xp: CHRONO_XP, chrono_pieces: CHRONO_PIECES }; }],
+    ["GET", /^\/api\/config$/, () => { const g = R(); return { chrono: [g.chrono_eclair, g.chrono_rapide, g.chrono_lent], chrono_xp: CHRONO_XP, chrono_pieces: CHRONO_PIECES, images_code: IMAGES_CODE }; }],
+    ["GET", /^\/api\/temps\/([^/]+)$/, m => tempsEtat(getEnfant(m[1]))],
+    ["POST", /^\/api\/temps\/([^/]+)\/tic$/, (m, t) => { const e = getEnfant(m[1]); if (!tempsEtat(e).bloque) tempsDe(e.id).s += Math.max(0, Math.min(+t.secondes || 0, 35)); return { ...tempsEtat(e), _sauver: true }; }],
+    ["POST", /^\/api\/parent\/temps\/([^/]+)\/bonus$/, (m, b) => { exigerParent(); const e = getEnfant(m[1]), t = tempsDe(e.id); t.bonus = Math.max(0, t.bonus + Math.max(-600, Math.min(+b.minutes || 0, 180)) * 60); return { ...tempsEtat(e), _sauver: true }; }],
+    ["POST", /^\/api\/profil\/ouvrir$/, (m, p) => {
+      const e = getEnfant(p.enfant); if (!e.code) return { ok: true };
+      const s = ESSAIS_CODE[e.id] = ESSAIS_CODE[e.id] || { n: 0, bloque: 0 };
+      if (Date.now() < s.bloque) return { ok: false, bloque_s: Math.ceil((s.bloque - Date.now()) / 1000) };
+      if (JSON.stringify(p.code) === JSON.stringify(e.code)) { s.n = 0; return { ok: true }; }
+      if (++s.n >= CODE_ESSAIS) { s.n = 0; s.bloque = Date.now() + CODE_BLOCAGE * 1000; return { ok: false, bloque_s: CODE_BLOCAGE }; }
+      return { ok: false, essais_restants: CODE_ESSAIS - s.n };
+    }],
     ["GET", /^\/api\/enfants$/, () => joueurs().map(resume)],
     ["POST", /^\/api\/resultat$/, (m, r) => {
       const e = getEnfant(r.enfant), defis = r.defis || 0, rates = r.defis_rates || 0, ops = r.ops || 0;
@@ -205,7 +230,9 @@
         const nom = String(x.nom || "").trim().slice(0, 20); if (!nom) continue;
         let id = x.id; if (!id) { const base = idDe(nom); id = base; for (let k = 2; anciens.has(id) || vus.has(id); k++) id = base + k; }
         const niv = NIVEAUX.includes(x.niveau_scolaire) ? x.niveau_scolaire : "GS", a = avant[id] || {};
-        vus.add(id); ok.push({ id, nom, niveau_scolaire: niv, switch: !!x.switch, actif: x.actif !== false, test: !!x.test, classe_depuis: a.niveau_scolaire === niv && a.classe_depuis ? a.classe_depuis : ajd() });
+        const code = Array.isArray(x.code) && x.code.length === 2 && x.code.every(c => CODES_OK.has(String(c))) ? x.code.map(String) : null;
+        const tmax = x.temps_max_minutes === null || x.temps_max_minutes === undefined || x.temps_max_minutes === "" || isNaN(+x.temps_max_minutes) ? null : Math.max(0, Math.min(600, parseInt(x.temps_max_minutes)));
+        vus.add(id); ok.push({ id, nom, niveau_scolaire: niv, switch: !!x.switch, actif: x.actif !== false, test: !!x.test, code, temps_max_minutes: tmax, classe_depuis: a.niveau_scolaire === niv && a.classe_depuis ? a.classe_depuis : ajd() });
       }
       for (const j of E.joueurs) if (!vus.has(j.id)) ok.push({ ...j, actif: false });   // jamais effacé ici : seulement désactivé
       E.joueurs = ok; return Object.assign(ok.slice(), { _sauver: true });
@@ -225,13 +252,15 @@
       exigerParent(); const id = m[1]; if (!E.joueurs.some(x => x.id === id)) throw new Err(404, "joueur inconnu");
       E.joueurs = E.joueurs.filter(x => x.id !== id); E.xp = E.xp.filter(x => x.enfant !== id); E.achat = E.achat.filter(x => x.enfant !== id);
       delete E.profil[id]; delete E.fond[id]; Object.keys(E.recre).filter(k => k.startsWith(id + "|")).forEach(k => delete E.recre[k]);
+      Object.keys(E.temps || {}).filter(k => k.startsWith(id + "|")).forEach(k => delete E.temps[k]);
       E.fonds_perso = E.fonds_perso.map(f => f.enfant === id ? { ...f, enfant: null } : f); return { ok: true, _sauver: true };
     }],
     ["POST", /^\/api\/parent\/reglages$/, (m, val) => {
       exigerParent(); const r = R();
       for (const [k, v] of Object.entries(val)) {
         if (!(k in REGLAGES_DEFAUT)) continue;
-        if (k === "comportements") r[k] = v.filter(x => String(x.nom || "").trim()).map(x => ({ code: x.code || "c_" + aleatoire(3), nom: String(x.nom).trim().slice(0, 40), xp: Math.max(-100, Math.min(100, parseInt(x.xp) || 0)) }));
+        if (k === "plage_debut" || k === "plage_fin") { const h = String(v || "").trim(); if (h && !/^([01]\d|2[0-3]):[0-5]\d$/.test(h)) throw new Err(400, "heure invalide (HH:MM)"); r[k] = h; }
+        else if (k === "comportements") r[k] = v.filter(x => String(x.nom || "").trim()).map(x => ({ code: x.code || "c_" + aleatoire(3), nom: String(x.nom).trim().slice(0, 40), xp: Math.max(-100, Math.min(100, parseInt(x.xp) || 0)) }));
         else r[k] = k === "ratio_comportement" ? Math.max(0, parseFloat(v) || 0) : Math.max(0, parseInt(v) || 0);
       }
       E.reglages = r; return { ...r, _sauver: true };

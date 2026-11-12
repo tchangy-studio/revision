@@ -2,6 +2,15 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.7.0 — 12/11/2026
+- Temps d'utilisation : une limite par jour et par enfant (1 h au départ), comptée sur le serveur, donc même quand les enfants se partagent la tablette. 5 minutes avant la fin, l'appli prévient ; une partie commencée peut se terminer, puis « C'est fini pour aujourd'hui ! ».
+- Heures d'ouverture : en dehors (8 h – 19 h 30 au départ), l'appli dit que ce n'est pas l'heure de jouer.
+- Code secret en images : pour ouvrir son profil, l'enfant touche ses deux images secrètes (chien, fraise, fusée…). Après 3 erreurs, le profil est bloqué 5 minutes. Facultatif, enfant par enfant.
+- Espace parents plus simple : 4 onglets (📅 Aujourd'hui, 👧 Enfants, 🛍️ Boutique, ⚙️ Réglages). « Aujourd'hui » réunit les lots à préparer, le temps de chaque enfant (+15 min d'un toucher) et les bonus / malus ; les réglages sont rangés dans un menu.
+- Home Assistant : temps utilisé et restant, profil bloqué, et de quoi régler la limite ou donner du temps en plus.
+- Récré : chaque mini-jeu commence par sa règle, affichée et lue (« touche les étoiles, pas les nuages »), avec « C'est parti ».
+- Syllabes : la moto est une vraie moto, plus un scooter.
+
 ## 0.6.3 — 11/11/2026
 - Tablette : quand un enfant joue, l'appli passe en plein écran et l'écran ne se met plus en veille (il a le temps de réfléchir).
 - Le bouton « ⬅ Retour » est plus gros, en jaune, avec son nom : on le trouve pour changer de jeu.

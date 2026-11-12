@@ -19,12 +19,14 @@ VERSION = _fichier("VERSION", "0.0.0")
 MAJ_DEPOT = os.environ.get("MAJ_DEPOT", "").strip().strip("/")          # ex. compte/revisions
 MAJ_JETON = os.environ.get("MAJ_JETON", "").strip()                     # jeton GitHub en lecture seule (dépôt privé)
 MAJ_BRANCHE = os.environ.get("MAJ_BRANCHE", "").strip() or "main"
-import json, hashlib, hmac, secrets, time
+import json, hashlib, hmac, secrets, time, re
 DATA = os.path.dirname(DB)
 REGLAGES_DEFAUT = {
     "xp_bonne": 2, "xp_parfait": 5,
     "pieces_bonne": 1, "pieces_parfait": 2, "pieces_max_jour": 50, "xp_max_jour": 200, "xp_objectif_jour": 100, "recre_minutes": 10, "fonds_animes": 1,
     "recre_bonus_minutes": 15,            # récré en plus quand les révisions du jour sont finies (0 = pas de bonus)
+    "temps_max_minutes": 60,              # temps d'utilisation par enfant et par jour (0 = sans limite ; réglable aussi enfant par enfant)
+    "plage_debut": "08:00", "plage_fin": "19:30",   # heures où l'appli est ouverte aux enfants ("" = toute la journée)
     "parties_max_jeu": 3,                 # parties qui rapportent par jeu et par jour (0 = sans limite) ; jamais deux fois de suite le même jeu
     "ratio_comportement": 0.5,            # pièces = XP × ratio pour les bonus/malus
     "switch_prix": 50, "switch_minutes": 30,
@@ -41,6 +43,11 @@ REGLAGES_DEFAUT = {
 CHRONO_XP = [4, 3, 2, 1]       # ⚡ éclair, 🚀 rapide, 🐢 normal, ⏳ trop long
 CHRONO_PIECES = [2, 1, 1, 0]
 XP_QUIZ_MAX_JOUR = 300  # garde-fou anti-triche
+# code secret des enfants : deux images à toucher dans cet ordre (trop petits pour un mot de passe)
+IMAGES_CODE = [("chien", "🐶", "chien"), ("chat", "🐱", "chat"), ("lion", "🦁", "lion"), ("grenouille", "🐸", "grenouille"), ("fraise", "🍓", "fraise"),
+               ("banane", "🍌", "banane"), ("voiture", "🚗", "voiture"), ("fusee", "🚀", "fusée"), ("ballon", "⚽", "ballon")]
+CODES_OK = {i for i, _, _ in IMAGES_CODE}
+CODE_ESSAIS, CODE_BLOCAGE = 3, 5 * 60   # 3 erreurs de suite → profil bloqué 5 minutes
 def _lire(nom, defaut):
     f = os.path.join(DATA, nom)
     if not os.path.exists(f):
@@ -133,7 +140,8 @@ def resume(c, e):
     gains = q("SELECT SUM(cents) FROM xp WHERE enfant=?")
     depenses = q("SELECT SUM(prix) FROM achat WHERE enfant=?")
     cts_jour = q("SELECT SUM(cents) FROM xp WHERE enfant=? AND cents>0 AND date(ts)=date('now','localtime')")
-    return {**e, "tirelire": gains - depenses, "gagne_jour": cts_jour, "max_jour": R()["pieces_max_jour"], "xp_max_jour": R()["xp_max_jour"], "xp_objectif_jour": R()["xp_objectif_jour"], "recre_minutes": R()["recre_minutes"], "recre_bonus_minutes": R()["recre_bonus_minutes"], "fonds_animes": R()["fonds_animes"], "switch": bool(e.get("switch")),
+    pub = {k: v for k, v in e.items() if k != "code"}
+    return {**pub, "code_actif": bool(e.get("code")), "temps": _temps(c, e), "tirelire": gains - depenses, "gagne_jour": cts_jour, "max_jour": R()["pieces_max_jour"], "xp_max_jour": R()["xp_max_jour"], "xp_objectif_jour": R()["xp_objectif_jour"], "recre_minutes": R()["recre_minutes"], "recre_bonus_minutes": R()["recre_bonus_minutes"], "fonds_animes": R()["fonds_animes"], "switch": bool(e.get("switch")),
             "xp_total": total, "xp_jour": jour, "xp_semaine": semaine, "xp_quiz_jour": quiz_jour,
             "niveau": niveau, "xp_niveau_suivant": niveau * 100 - max(0, gagne),
             "avatar": avatar, "avatars_debloques": debloques, "fond": fond_choisi, "fonds_debloques": fonds_ok,
@@ -149,7 +157,8 @@ app = FastAPI(title="Révisions")
 
 @app.get("/api/config")
 def config():
-    g = R(); return {"chrono": [g["chrono_eclair"], g["chrono_rapide"], g["chrono_lent"]], "chrono_xp": CHRONO_XP, "chrono_pieces": CHRONO_PIECES}
+    g = R(); return {"chrono": [g["chrono_eclair"], g["chrono_rapide"], g["chrono_lent"]], "chrono_xp": CHRONO_XP, "chrono_pieces": CHRONO_PIECES,
+                     "images_code": [list(x) for x in IMAGES_CODE]}
 
 @app.get("/api/enfants")
 def enfants():
@@ -217,6 +226,93 @@ def recre_tic(eid: str, t: Tic):
                          ON CONFLICT(enfant, jour) DO UPDATE SET secondes = secondes + excluded.secondes""", (e["id"], s))
         return _recre(c, e)
 
+# ---------------- temps d'utilisation (compté sur le serveur : la tablette est partagée) ----------------
+def _hm(t):
+    try: h, mn = str(t).split(":"); return int(h) * 60 + int(mn)
+    except ValueError: return None
+def _temps(c, e):
+    c.execute("CREATE TABLE IF NOT EXISTS temps (enfant TEXT, jour TEXT, secondes INTEGER DEFAULT 0, bonus INTEGER DEFAULT 0, PRIMARY KEY(enfant, jour))")
+    g = R()
+    row = c.execute("SELECT secondes, bonus FROM temps WHERE enfant=? AND jour=date('now','localtime')", (e["id"],)).fetchone()
+    utilise, bonus = (row[0] or 0, row[1] or 0) if row else (0, 0)
+    libre = bool(e.get("test")) or e.get("niveau_scolaire") == "TOUS"      # comptes de test et « tous les jeux » (parents) : sans limite
+    tmax = e.get("temps_max_minutes"); tmax = g["temps_max_minutes"] if tmax is None else tmax
+    limite = None if libre or not tmax else int(tmax) * 60 + bonus
+    d, f = _hm(g.get("plage_debut") or ""), _hm(g.get("plage_fin") or "")
+    maintenant = dt.datetime.now(); mn = maintenant.hour * 60 + maintenant.minute
+    dans_plage = True if libre or d is None or f is None or d == f else (d <= mn < f if d < f else mn >= d or mn < f)
+    restant = None if limite is None else max(0, limite - utilise)
+    raison = "plage" if not dans_plage else "temps" if restant == 0 else None
+    return {"utilise_s": utilise, "bonus_s": bonus, "limite_s": limite, "restant_s": restant, "dans_plage": dans_plage,
+            "plage_debut": g.get("plage_debut") or "", "plage_fin": g.get("plage_fin") or "", "bloque": raison is not None, "raison": raison}
+
+@app.get("/api/temps/{eid}")
+def temps(eid: str):
+    e = get_enfant(eid)
+    with db() as c: return _temps(c, e)
+
+@app.post("/api/temps/{eid}/tic")
+def temps_tic(eid: str, t: Tic):
+    e = get_enfant(eid)
+    with db() as c:
+        if not _temps(c, e)["bloque"]:
+            c.execute("""INSERT INTO temps(enfant, jour, secondes) VALUES(?, date('now','localtime'), ?)
+                         ON CONFLICT(enfant, jour) DO UPDATE SET secondes = secondes + excluded.secondes""", (e["id"], max(0, min(t.secondes, 35))))
+        return _temps(c, e)
+
+class Rab(BaseModel):
+    minutes: int = 15
+
+@app.post("/api/parent/temps/{eid}/bonus")
+def temps_bonus(eid: str, b: Rab, request: Request):
+    """Du temps en plus pour aujourd'hui (minutes négatives : en retirer)."""
+    exiger_parent(request)
+    e = get_enfant(eid); s = max(-600, min(b.minutes, 180)) * 60
+    with db() as c:
+        _temps(c, e)
+        c.execute("""INSERT INTO temps(enfant, jour, bonus) VALUES(?, date('now','localtime'), MAX(0, ?))
+                     ON CONFLICT(enfant, jour) DO UPDATE SET bonus = MAX(0, bonus + ?)""", (e["id"], s, s))
+        return _temps(c, e)
+
+class TempsMax(BaseModel):
+    minutes: int | None = None
+
+@app.post("/api/parent/joueur/{jid}/temps_max")
+def joueur_temps_max(jid: str, t: TempsMax, request: Request):
+    """Limite d'un enfant (minutes par jour, 0 = sans limite, vide = réglage général) : utilisé par Home Assistant."""
+    exiger_parent(request)
+    tous = joueurs(tous=True)
+    if not any(j["id"] == jid for j in tous): raise HTTPException(404, "joueur inconnu")
+    v = None if t.minutes is None else max(0, min(600, t.minutes))
+    _ecrire("joueurs.json", [{**j, "temps_max_minutes": v} if j["id"] == jid else j for j in tous]); return {"ok": True, "temps_max_minutes": v}
+
+# ---------------- code secret en images (pour ouvrir son profil) ----------------
+ESSAIS_CODE = {}   # enfant → erreurs de suite, fin du blocage, blocages du jour (en mémoire : un redémarrage remet à zéro)
+def _essais(eid):
+    s = ESSAIS_CODE.setdefault(eid, {"n": 0, "bloque": 0.0, "jour": "", "blocages": 0, "dernier": None})
+    if s["jour"] != dt.date.today().isoformat(): s.update(jour=dt.date.today().isoformat(), blocages=0)
+    return s
+
+class CodeProfil(BaseModel):
+    enfant: str; code: list[str] = []
+
+@app.post("/api/profil/ouvrir")
+def profil_ouvrir(p: CodeProfil):
+    e = get_enfant(p.enfant)
+    if not e.get("code"): return {"ok": True}
+    s = _essais(e["id"])
+    if time.time() < s["bloque"]: return {"ok": False, "bloque_s": int(s["bloque"] - time.time()) + 1}
+    if p.code == e["code"]: s["n"] = 0; return {"ok": True}
+    s["n"] += 1
+    if s["n"] >= CODE_ESSAIS:
+        s.update(n=0, bloque=time.time() + CODE_BLOCAGE, blocages=s["blocages"] + 1, dernier=dt.datetime.now().isoformat(timespec="seconds"))
+        return {"ok": False, "bloque_s": CODE_BLOCAGE}
+    return {"ok": False, "essais_restants": CODE_ESSAIS - s["n"]}
+
+@app.post("/api/parent/profil/{jid}/debloquer")
+def profil_debloquer(jid: str, request: Request):
+    exiger_parent(request); _essais(jid).update(n=0, bloque=0.0); return {"ok": True}
+
 class Comportement(BaseModel):
     enfant: str; code: str
 
@@ -279,17 +375,22 @@ def ha(request: Request):
         for e in joueurs():
             r = resume(c, e)
             dernier = c.execute("SELECT raison,delta,ts FROM xp WHERE enfant=? ORDER BY id DESC LIMIT 1", (e["id"],)).fetchone()
-            rc = _recre(c, e)
+            rc = _recre(c, e); tp = r["temps"]; ess = _essais(e["id"])
             out[e["id"]] = {k: r[k] for k in ("nom", "xp_total", "xp_jour", "xp_semaine", "niveau", "avatar", "tirelire", "gagne_jour", "xp_max_jour")}
             out[e["id"]].update(pieces=r["tirelire"], dernier=dict(dernier) if dernier else None, classe=e.get("niveau_scolaire"), test=bool(e.get("test")),
                                 xp_revisions_jour=r["xp_quiz_jour"], objectif_recre=r["xp_objectif_jour"], recre_restante_min=rc["secondes_restantes"] // 60,
-                                recre="bonus" if rc["bonus_debloque"] else "ouverte" if rc["debloquee"] else "fermee")
+                                recre="bonus" if rc["bonus_debloque"] else "ouverte" if rc["debloquee"] else "fermee",
+                                temps_utilise_min=tp["utilise_s"] // 60, temps_max_min=None if tp["limite_s"] is None else tp["limite_s"] // 60,
+                                temps_restant_min=None if tp["restant_s"] is None else -(-tp["restant_s"] // 60), temps_bonus_min=tp["bonus_s"] // 60,
+                                temps_bloque=tp["bloque"], temps_raison=tp["raison"], limite_perso=e.get("temps_max_minutes"),
+                                code_actif=bool(e.get("code")), profil_bloque=time.time() < ess["bloque"], profil_blocages_jour=ess["blocages"], profil_dernier_blocage=ess["dernier"])
         vrais = [e["id"] for e in joueurs() if not e.get("test")]
         classement = sorted(vrais, key=lambda k: -out[k]["xp_semaine"])
         noms = {e["id"]: e["nom"] for e in joueurs(tous=True)}
         attente = [{**dict(a), "enfant_nom": noms.get(a["enfant"], a["enfant"])} for a in c.execute("SELECT id,enfant,nom,ico,prix,type,ts FROM achat WHERE statut='en_attente' ORDER BY id")]
         return {"enfants": out, "classement": [out[k]["nom"] for k in classement], "podium": [{k: out[j][k] for k in ("nom", "avatar", "xp_semaine")} for j in classement],
-                "achats_en_attente": attente, "nb_achats_en_attente": len(attente)}
+                "achats_en_attente": attente, "nb_achats_en_attente": len(attente),
+                "temps": {k: R()[k] for k in ("temps_max_minutes", "plage_debut", "plage_fin")}}
 
 # ---------------- boutique ----------------
 @app.get("/api/boutique")
@@ -499,8 +600,13 @@ def parent_joueurs(liste: list[dict], request: Request):
         vus.add(jid)
         niv = x.get("niveau_scolaire") if x.get("niveau_scolaire") in NIVEAUX else "GS"
         a = avant.get(jid, {})   # classe_depuis : date du dernier changement de classe (sert au passage de la rentrée)
+        code = [str(v) for v in x.get("code")] if isinstance(x.get("code"), list) else None
+        if not code or len(code) != 2 or any(v not in CODES_OK for v in code): code = None
+        tmax = x.get("temps_max_minutes")
+        try: tmax = None if tmax in (None, "") else max(0, min(600, int(tmax)))
+        except (TypeError, ValueError): tmax = None
         ok.append({"id": jid, "nom": nom, "niveau_scolaire": niv, "switch": bool(x.get("switch")),
-                   "actif": bool(x.get("actif", True)), "test": bool(x.get("test")),
+                   "actif": bool(x.get("actif", True)), "test": bool(x.get("test")), "code": code, "temps_max_minutes": tmax,
                    "classe_depuis": a.get("classe_depuis") if a.get("niveau_scolaire") == niv and a.get("classe_depuis") else auj})
     # un joueur supprimé de la liste n'est jamais effacé : il est seulement désactivé
     for j in joueurs(tous=True):
@@ -522,7 +628,7 @@ def parent_supprimer(jid: str, request: Request):
     exiger_parent(request)
     tous = joueurs(tous=True); j = next((x for x in tous if x["id"] == jid), None)
     if not j: raise HTTPException(404, "joueur inconnu")
-    tables = ["xp", "achat", "profil", "fond", "recre"]
+    tables = ["xp", "achat", "profil", "fond", "recre", "temps"]
     with db() as c:
         existe = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         archive = {"joueur": j, "supprime_le": dt.datetime.now().isoformat(timespec="seconds"),
@@ -578,6 +684,10 @@ def parent_reglages(val: dict, request: Request):
                 code = x.get("code") or "c_" + secrets.token_hex(3)
                 ok.append({"code": code, "nom": nom, "xp": max(-100, min(100, int(x.get("xp", 0))))})
             r[k] = ok
+        elif k in ("plage_debut", "plage_fin"):
+            v = str(v or "").strip()
+            if v and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v): raise HTTPException(400, "heure invalide (HH:MM)")
+            r[k] = v
         else:
             r[k] = max(0, float(v)) if k == "ratio_comportement" else max(0, int(v))
     _ecrire("reglages.json", r); return r

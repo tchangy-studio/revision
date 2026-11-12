@@ -59,7 +59,7 @@ const MOTS = [
   ["🐱", "chat", 1, "ch", "a"], ["🐶", "chien", 1, "ch", "in"], ["🎩", "chapeau", 2, "ch", "o"], ["🍫", "chocolat", 3, "ch", "a"], ["🧦", "chaussette", 2, "ch", "ette"], ["🐴", "cheval", 2, "ch", null], ["🏰", "château", 2, "ch", "o"], ["🍄", "champignon", 3, "ch", "on"],
   ["🐟", "poisson", 2, "p", "on"], ["🍎", "pomme", 1, "p", null], ["🦋", "papillon", 3, "p", "on"], ["🍕", "pizza", 2, "p", "a"], ["🐧", "pingouin", 2, "p", "in"], ["🍐", "poire", 1, "p", null], ["🍑", "pêche", 1, "p", null],
   ["🍌", "banane", 2, "b", null], ["🎈", "ballon", 2, "b", "on"], ["🍬", "bonbon", 2, "b", "on"], ["🥖", "baguette", 2, "b", "ette"], ["🐳", "baleine", 2, "b", null], ["⛵", "bateau", 2, "b", "o"], ["🍪", "biscuit", 2, "b", "i"], ["🚌", "bus", 1, "b", null],
-  ["🏠", "maison", 2, "m", "on"], ["🐑", "mouton", 2, "m", "on"], ["🛵", "moto", 2, "m", "o"], ["🍯", "miel", 1, "m", null],
+  ["🏠", "maison", 2, "m", "on"], ["🐑", "mouton", 2, "m", "on"], ["🏍️", "moto", 2, "m", "o"], ["🍯", "miel", 1, "m", null],
   ["🐭", "souris", 2, "s", "i"], ["☀️", "soleil", 2, "s", null], ["🐍", "serpent", 2, "s", "an"], ["🌲", "sapin", 2, "s", "in"], ["🍋", "citron", 2, "s", "on"], ["🍭", "sucette", 2, "s", "ette"],
   ["🐰", "lapin", 2, "l", "in"], ["🌙", "lune", 1, "l", null], ["🛏️", "lit", 1, "l", "i"],
   ["🦊", "renard", 2, "r", "ar"], ["🐀", "rat", 1, "r", "a"], ["🌹", "rose", 1, "r", null], ["🍇", "raisin", 2, "r", "in"],

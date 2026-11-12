@@ -44,22 +44,28 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 .vignette.grande{width:96px;height:64px}.vignette video{width:100%;height:100%;object-fit:cover}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--txt);color:var(--fond);padding:10px 16px;border-radius:10px;opacity:0;transition:.3s;z-index:20}
 .toast.v{opacity:1}
+#sous-barre{max-width:900px;margin:12px auto 0;padding:0 16px;display:flex;gap:10px;align-items:center}
+.menu .entree{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;border:0;border-bottom:1px solid var(--bord);background:none;color:var(--txt);font:inherit;font-size:1.05rem;padding:14px 4px;cursor:pointer;text-align:left}
+.menu .entree:last-child{border-bottom:0}.menu .entree small{display:block;color:var(--doux);font-size:.82rem;font-weight:400}.menu .entree span.fl{color:var(--doux);font-size:1.4rem}
+.temps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.jauge-t{flex:1;min-width:120px;height:10px;border-radius:99px;background:var(--bord);overflow:hidden}.jauge-t i{display:block;height:100%;background:var(--acc)}
+.code-choix{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;max-width:420px}.code-choix button{font-size:1.5rem;border:1px solid var(--bord);background:var(--fond);border-radius:10px;padding:4px;cursor:pointer}
+.code-choix button.sel{background:var(--acc);border-color:var(--acc)}
 .bandeau-maj{margin:12px auto;max-width:900px;background:#e8f7ee;border:2px solid #2fc76a}.bandeau-maj pre{white-space:pre-wrap;font-family:inherit;margin:4px 0}.bandeau-maj code{background:#fff;padding:4px 8px;border-radius:6px}
 </style>
 </head>
 <body>
 <header><h1>👪 Révisions · Espace parents</h1><a class="doux" href="/">← appli enfants</a></header>
 <nav id="nav" hidden>
-  <button data-t="achats" class="on">🛍️ Achats</button><button data-t="comport">⚖️ Comportement</button>
-  <button data-t="boutique">🏷️ Boutique</button><button data-t="joueurs">👧 Joueurs</button><button data-t="fonds">🖼️ Fonds</button><button data-t="reglages">⚙️ Réglages</button><button data-t="sauvegarde" id="nav-sauv" hidden>💾 Sauvegarde</button><button data-t="ha" id="nav-ha">🏠 Home Assistant</button>
+  <button data-t="aujourdhui" class="on">📅 Aujourd'hui</button><button data-t="joueurs">👧 Enfants</button><button data-t="boutique">🛍️ Boutique</button><button data-t="reglages">⚙️ Réglages</button>
 </nav>
+<div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
-let D = null, onglet = "achats";
+let D = null, onglet = "aujourdhui", sous = null;
 let NOMS = {};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("v"); setTimeout(() => e.classList.remove("v"), 1800); }
@@ -144,14 +150,24 @@ function rappelHA() {
   const vieux = !window.AUTONOME && D && D.ha_signature && D.ha_signature !== haSignature();
   $("#ha-rappel").innerHTML = vieux ? `<div class="carte bandeau-maj" style="background:#fff7e6;border-color:#f0a020"><b>🏠 Les joueurs ou les comportements ont changé.</b>
     Pense à mettre à jour Home Assistant, sinon il ne les connaîtra pas. <button class="b" id="ha-aller">Ouvrir l'onglet Home Assistant</button></div>` : "";
-  if (vieux) $("#ha-aller").onclick = () => document.querySelector('#nav button[data-t="ha"]').click();
+  if (vieux) $("#ha-aller").onclick = () => { document.querySelector('#nav button[data-t="reglages"]').click(); ouvrirSous("ha"); };
 }
 async function charger() { D = await api("/api/parent/tout"); rappelHA(); if (!charger.v) { charger.v = 1; versionAppli(); rentree(); } NOMS = Object.fromEntries(D.joueurs.map(j => [j.id, j.nom])); rendre(); }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
-  onglet = b.dataset.t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); rendre();
+  onglet = b.dataset.t; sous = null; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); rendre();
 });
-function rendre() { ({ achats, comport, boutique, joueurs, fonds, reglages, sauvegarde, ha })[onglet](); }
-if (window.AUTONOME) { $("#nav-sauv").hidden = false; $("#nav-ha").hidden = true; }
+// Réglages : un menu, chaque entrée ouvre sa page (avec « ‹ Réglages » pour revenir)
+const SOUS = [["temps", "⏱️ Temps d'écran et horaires", "limite par jour, heures d'ouverture"], ["gains", "🪙 Gains, récré et boutique", "pièces, XP, récré, chrono, prix"],
+  ["comport", "⚖️ Bonus et malus", "la liste des comportements"], ["fonds", "🖼️ Fonds d'écran", "tes images et vidéos"],
+  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["sauvegarde", "💾 Sauvegarde", "fichier à garder"], ["code", "🔑 Code parent", "changer le code, se déconnecter"]];
+const sousVisible = ([k]) => k === "ha" ? !window.AUTONOME : k === "sauvegarde" ? !!window.AUTONOME : true;
+function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
+$("#sous-retour").onclick = () => { sous = null; rendre(); };
+function rendre() {
+  $("#sous-barre").hidden = !(onglet === "reglages" && sous);
+  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode })[sous](); }
+  ({ aujourdhui, joueurs, boutique, reglages })[onglet]();
+}
 
 // copier : le presse-papiers moderne n'existe qu'en HTTPS ; en http://IP on passe par une zone de texte temporaire
 async function copierTexte(t) {
@@ -419,27 +435,37 @@ function sauvegarde() {
   };
 }
 
-// ---------- achats ----------
-function achats() {
-  const att = D.achats.filter(a => a.statut !== "fait"), faits = D.achats.filter(a => a.statut === "fait");
-  const ligne = a => `<div class="ligne"><span style="font-size:1.6rem">${a.ico}</span><div class="grow"><b>${esc(a.nom)}</b>
-      <div class="doux">${NOMS[a.enfant] || a.enfant} · ${a.prix} 🪙 · ${a.ts.slice(0, 16)}${a.type === "tirage" ? " · tirage" : ""}</div></div>
-      ${a.statut === "fait" ? `<span class="pill ok">✅ donné</span>` : `<span class="pill att">⏳ à faire</span><button class="b p" data-fait="${a.id}">${a.type === "switch" ? "Temps ajouté" : "Imprimé / donné"}</button>`}</div>`;
-  m.innerHTML = `<div class="carte"><h2>À préparer (${att.length})</h2>${att.map(ligne).join("") || `<p class="doux">Rien en attente.</p>`}</div>
-    <div class="carte"><h2>Déjà donnés</h2>${faits.slice(0, 20).map(ligne).join("") || `<p class="doux">—</p>`}</div>`;
-  m.querySelectorAll("[data-fait]").forEach(b => b.onclick = async () => { await api(`/api/achat/${b.dataset.fait}/statut`, { statut: "fait" }); toast("Noté ✅"); charger(); });
+// ---------- aujourd'hui : lots à préparer, temps d'écran, bonus / malus ----------
+const ligneAchat = a => `<div class="ligne"><span style="font-size:1.6rem">${a.ico}</span><div class="grow"><b>${esc(a.nom)}</b>
+    <div class="doux">${esc(NOMS[a.enfant] || a.enfant)} · ${a.prix} 🪙 · ${a.ts.slice(0, 16)}${a.type === "tirage" ? " · tirage" : ""}</div></div>
+    ${a.statut === "fait" ? `<span class="pill ok">✅ donné</span>` : `<span class="pill att">⏳ à faire</span><button class="b p" data-fait="${a.id}">${a.type === "switch" ? "Temps ajouté" : "Imprimé / donné"}</button>`}</div>`;
+const brancherAchats = () => m.querySelectorAll("[data-fait]").forEach(b => b.onclick = async () => { await api(`/api/achat/${b.dataset.fait}/statut`, { statut: "fait" }); toast("Noté ✅"); charger(); });
+const mn = s => Math.round((s || 0) / 60);
+function blocTemps(e) {
+  const t = e.temps || {};
+  if (e.test || e.niveau_scolaire === "TOUS") return `<div class="doux">⏱️ ${mn(t.utilise_s)} min aujourd'hui · sans limite</div>`;
+  const etat = t.raison === "plage" ? " · 🌙 hors des heures d'ouverture" : t.raison === "temps" ? " · ⏰ fini pour aujourd'hui" : "";
+  if (t.limite_s == null) return `<div class="doux">⏱️ ${mn(t.utilise_s)} min aujourd'hui · sans limite${etat}</div>`;
+  return `<div class="temps"><span>⏱️ <b>${mn(t.utilise_s)}</b> / ${mn(t.limite_s)} min${t.bonus_s ? ` <span class="doux">(dont ${mn(t.bonus_s)} en plus)</span>` : ""}${etat}</span>
+    <span class="jauge-t"><i style="width:${Math.min(100, 100 * t.utilise_s / Math.max(1, t.limite_s))}%"></i></span>
+    <button class="b" data-rab="${e.id}" data-min="15">+15 min</button>${t.bonus_s ? `<button class="b" data-rab="${e.id}" data-min="-15" title="Retirer 15 minutes">−15</button>` : ""}</div>`;
 }
-
-// ---------- comportement ----------
-function comport() {
-  const comps = D.reglages.comportements;
-  m.innerHTML = `<div class="enfants">${D.enfants.map(e => `<div class="carte"><h2>${e.avatar} ${e.nom} <span class="doux">· ${e.tirelire} 🪙 · ${e.xp_semaine} XP sem.</span></h2>
-      ${comps.map(c => `<button class="b ${c.xp >= 0 ? "plus" : "moins"}" style="margin:3px" data-e="${e.id}" data-c="${c.code}">${c.xp >= 0 ? "+" : ""}${c.xp} ${esc(c.nom)}</button>`).join("")}
+function aujourdhui() {
+  const att = D.achats.filter(a => a.statut !== "fait"), comps = D.reglages.comportements;
+  m.innerHTML = `${att.length ? `<div class="carte"><h2>🎁 À préparer (${att.length})</h2>${att.map(ligneAchat).join("")}</div>` : ""}
+    <div class="enfants">${D.enfants.map(e => `<div class="carte"><h2>${e.avatar} ${esc(e.nom)} <span class="doux">· ${e.tirelire} 🪙 · ${Math.min(e.xp_quiz_jour, e.xp_max_jour)}/${e.xp_max_jour} XP aujourd'hui</span></h2>
+      ${blocTemps(e)}
+      <div style="margin-top:6px">${comps.map(c => `<button class="b ${c.xp >= 0 ? "plus" : "moins"}" style="margin:3px" data-e="${e.id}" data-c="${c.code}">${c.xp >= 0 ? "+" : ""}${c.xp} ${esc(c.nom)}</button>`).join("")}</div>
       <details style="margin-top:8px"><summary class="doux">Ajustement manuel</summary>
         <div class="ligne"><input type="number" id="aj_p_${e.id}" placeholder="pièces"><input type="number" id="aj_x_${e.id}" placeholder="XP">
         <input class="nom" id="aj_r_${e.id}" placeholder="raison (ex. anniversaire)"><button class="b" data-aj="${e.id}">OK</button></div></details></div>`).join("")}</div>
-    <div class="carte"><h2>Derniers bonus / malus</h2>${D.historique.map(h => `<div class="ligne"><div class="grow">${NOMS[h.enfant] || h.enfant} · ${esc(h.raison)}<div class="doux">${h.ts.slice(0, 16)}</div></div>
-      <b style="color:var(--${h.delta >= 0 ? "vert" : "rouge"})">${h.delta >= 0 ? "+" : ""}${h.delta} XP ${h.cents ? `· ${h.cents > 0 ? "+" : ""}${h.cents} 🪙` : ""}</b></div>`).join("") || `<p class="doux">—</p>`}</div>`;
+    <details class="carte"><summary><b>Derniers bonus / malus</b></summary>${D.historique.map(h => `<div class="ligne"><div class="grow">${esc(NOMS[h.enfant] || h.enfant)} · ${esc(h.raison)}<div class="doux">${h.ts.slice(0, 16)}</div></div>
+      <b style="color:var(--${h.delta >= 0 ? "vert" : "rouge"})">${h.delta >= 0 ? "+" : ""}${h.delta} XP ${h.cents ? `· ${h.cents > 0 ? "+" : ""}${h.cents} 🪙` : ""}</b></div>`).join("") || `<p class="doux">—</p>`}</details>`;
+  brancherAchats();
+  m.querySelectorAll("[data-rab]").forEach(b => b.onclick = async () => {
+    const n = +b.dataset.min; await api(`/api/parent/temps/${b.dataset.rab}/bonus`, { minutes: n });
+    toast(`${NOMS[b.dataset.rab]} : ${n > 0 ? "+" : "−"}${Math.abs(n)} min aujourd'hui`); charger();
+  });
   m.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => {
     const r = await api("/api/comportement", { enfant: b.dataset.e, code: b.dataset.c });
     toast(`${NOMS[b.dataset.e]} : ${r.delta >= 0 ? "+" : ""}${r.delta} XP, ${r.cents >= 0 ? "+" : ""}${r.cents} 🪙`); charger();
@@ -468,7 +494,9 @@ function boutique() {
         <label title="Vedette"><input type="checkbox" data-i="${i}" data-k="vedette" ${x.vedette ? "checked" : ""}>⭐</label>
         ${x.prix <= D.reglages.tirage_max_prix ? `<span class="doux">🎁 tirage</span>` : ""}
       </div>`).join("")}
-      <p><button class="b" id="ajout">➕ Ajouter un lot</button> <button class="b p" id="save">💾 Enregistrer</button></p></div>`;
+      <p><button class="b" id="ajout">➕ Ajouter un lot</button> <button class="b p" id="save">💾 Enregistrer</button></p></div>
+      <details class="carte"><summary><b>Achats des enfants</b> <span class="doux">(${D.achats.filter(a => a.statut !== "fait").length} à préparer)</span></summary>${D.achats.slice(0, 40).map(ligneAchat).join("") || `<p class="doux">Pas encore d'achat.</p>`}</details>`;
+    brancherAchats();
     m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => {
       const x = L[+inp.dataset.i], k = inp.dataset.k;
       x[k] = inp.type === "checkbox" ? inp.checked : inp.type === "number" ? +inp.value : inp.value;
@@ -523,31 +551,47 @@ function fonds() {
   dessin();
 }
 
+const IMAGES_CODE = [["chien", "🐶"], ["chat", "🐱"], ["lion", "🦁"], ["grenouille", "🐸"], ["fraise", "🍓"], ["banane", "🍌"], ["voiture", "🚗"], ["fusee", "🚀"], ["ballon", "⚽"]];
+const emoCode = id => (IMAGES_CODE.find(x => x[0] === id) || [, "?"])[1];
 function joueurs() {
   const J = D.joueurs.map(x => ({ ...x })), NIV = { PS: "Petite section", MS: "Moyenne section", GS: "Grande section", CP: "CP", CE1: "CE1", CE2: "CE2", CM1: "CM1", CM2: "CM2", TOUS: "Tous les jeux" };
+  let codeOuvert = null, choix = [];
   const dessin = () => {
-    m.innerHTML = `<div class="carte"><h2>Joueurs</h2>
-      <p class="doux">Décoché « actif » = le joueur disparaît de l'appli (ses points sont gardés, rien n'est effacé).
-      « Test » = n'apparaît pas dans le classement et peut être remis à zéro. « Switch » = peut acheter du temps de Switch.
-      🗑️ = supprimer le joueur et tous ses points (une copie est gardée dans data/archives sur le serveur).</p>
+    m.innerHTML = `<div class="carte"><h2>Enfants</h2>
       ${J.map((j, i) => `<div class="ligne">
         <input class="nom" data-i="${i}" data-k="nom" value="${esc(j.nom)}" placeholder="prénom" maxlength="20">
         <select data-i="${i}" data-k="niveau_scolaire">${D.niveaux.map(n => `<option value="${n}" ${j.niveau_scolaire === n ? "selected" : ""}>${NIV[n] || n}</option>`).join("")}</select>
-        <label class="doux"><input type="checkbox" data-i="${i}" data-k="switch" ${j.switch ? "checked" : ""}> 🎮 Switch</label>
-        <label class="doux"><input type="checkbox" data-i="${i}" data-k="actif" ${j.actif !== false ? "checked" : ""}> actif</label>
-        <label class="doux"><input type="checkbox" data-i="${i}" data-k="test" ${j.test ? "checked" : ""}> 🧪 test</label>
-        ${j.test && j.id ? `<button class="b moins" data-raz="${j.id}">Remettre à zéro</button>` : ""}
-        ${j.id ? `<button class="b moins" data-supprimer="${j.id}" title="Supprimer ce joueur">🗑️</button>` : `<button class="b moins" data-retirer="${i}" title="Retirer">✖</button>`}
+        <button class="b" data-code="${i}" title="Code secret pour ouvrir son profil">${j.code ? `🔐 ${j.code.map(emoCode).join(" ")}` : "🔓 sans code"}</button>
+        <label class="doux" title="Vide = le réglage général ; 0 = sans limite">⏱️ <input type="number" min="0" max="600" data-i="${i}" data-k="temps_max_minutes" value="${j.temps_max_minutes ?? ""}" placeholder="${D.reglages.temps_max_minutes}" style="width:64px"> min/j</label>
+        <details style="width:100%"><summary class="doux">Plus d'options</summary><div class="ligne">
+          <label class="doux"><input type="checkbox" data-i="${i}" data-k="switch" ${j.switch ? "checked" : ""}> 🎮 peut acheter du temps d'écran</label>
+          <label class="doux"><input type="checkbox" data-i="${i}" data-k="actif" ${j.actif !== false ? "checked" : ""}> actif</label>
+          <label class="doux"><input type="checkbox" data-i="${i}" data-k="test" ${j.test ? "checked" : ""}> 🧪 compte de test</label>
+          ${j.test && j.id ? `<button class="b moins" data-raz="${j.id}">Remettre à zéro</button>` : ""}
+          ${j.id ? `<button class="b moins" data-supprimer="${j.id}" title="Supprimer ce joueur">🗑️ Supprimer</button>` : `<button class="b moins" data-retirer="${i}" title="Retirer">✖</button>`}</div>
+          <p class="doux">Pas actif = caché dans l'appli, points gardés. Compte de test = hors classement, sans limite de temps, peut être remis à zéro. Supprimer = efface ses points (une copie reste dans data/archives).</p></details>
+        ${codeOuvert === i ? `<div style="width:100%"><p class="doux">Touche les deux images du code de ${esc(j.nom || "l'enfant")}, dans l'ordre (montre-les-lui !).</p>
+          <div class="code-choix">${IMAGES_CODE.map(([id, emo]) => `<button data-img="${id}" class="${choix.includes(id) ? "sel" : ""}">${emo}</button>`).join("")}</div>
+          <p>${choix.map(emoCode).join(" ") || "…"} <button class="b" data-sanscode="${i}">Pas de code</button> <button class="b" data-fermer="1">Annuler</button></p></div>` : ""}
       </div>`).join("")}
-      <p><button class="b" id="ajout">➕ Ajouter un joueur</button> <button class="b" id="ajtest">🧪 Compte de test</button> <button class="b p" id="save">💾 Enregistrer</button></p></div>`;
+      <p class="doux">🔐 Le code secret : deux images à toucher pour ouvrir son profil (après 3 erreurs, le profil est bloqué 5 minutes). ⏱️ Temps par jour : vide = réglage général (Réglages → Temps d'écran), 0 = sans limite.</p>
+      <p><button class="b" id="ajout">➕ Ajouter un enfant</button> <button class="b" id="ajtest">🧪 Compte de test</button> <button class="b p" id="save">💾 Enregistrer</button></p></div>`;
     m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => {
-      J[+inp.dataset.i][inp.dataset.k] = inp.type === "checkbox" ? inp.checked : inp.value;
+      const k = inp.dataset.k; J[+inp.dataset.i][k] = inp.type === "checkbox" ? inp.checked : k === "temps_max_minutes" ? (inp.value === "" ? null : +inp.value) : inp.value;
     });
-    $("#ajout").onclick = () => { J.push({ nom: "", niveau_scolaire: "GS", switch: false, actif: true, test: false }); dessin(); m.querySelectorAll("input.nom")[J.length - 1].focus(); };
-    $("#ajtest").onclick = () => { J.push({ nom: "Papa", niveau_scolaire: "TOUS", switch: true, actif: true, test: true }); dessin(); };
+    m.querySelectorAll("[data-code]").forEach(b => b.onclick = () => { codeOuvert = +b.dataset.code; choix = []; dessin(); });
+    m.querySelectorAll("[data-img]").forEach(b => b.onclick = () => {
+      choix.push(b.dataset.img);
+      if (choix.length === 2) { J[codeOuvert].code = choix.slice(); toast(`Code de ${J[codeOuvert].nom} : ${choix.map(emoCode).join(" ")} · pense à enregistrer`); codeOuvert = null; }
+      dessin();
+    });
+    m.querySelectorAll("[data-sanscode]").forEach(b => b.onclick = () => { J[+b.dataset.sanscode].code = null; codeOuvert = null; dessin(); toast("Sans code · pense à enregistrer"); });
+    m.querySelectorAll("[data-fermer]").forEach(b => b.onclick = () => { codeOuvert = null; dessin(); });
+    $("#ajout").onclick = () => { J.push({ nom: "", niveau_scolaire: "GS", switch: false, actif: true, test: false, code: null, temps_max_minutes: null }); dessin(); m.querySelectorAll("input.nom")[J.length - 1].focus(); };
+    $("#ajtest").onclick = () => { J.push({ nom: "Papa", niveau_scolaire: "TOUS", switch: true, actif: true, test: true, code: null, temps_max_minutes: null }); dessin(); };
     $("#save").onclick = async () => {
       if (J.some(j => !j.nom.trim())) return toast("Il manque un prénom");
-      await api("/api/parent/joueurs", J); toast("Joueurs enregistrés ✅"); charger();
+      await api("/api/parent/joueurs", J); toast("Enfants enregistrés ✅"); charger();
     };
     m.querySelectorAll("[data-retirer]").forEach(b => b.onclick = () => { J.splice(+b.dataset.retirer, 1); dessin(); });
     m.querySelectorAll("[data-supprimer]").forEach(b => b.onclick = async () => {
@@ -578,23 +622,49 @@ function reduire(f, max = 800) {
 
 // ---------- réglages ----------
 function reglages() {
+  m.innerHTML = `<div class="carte menu">${SOUS.filter(sousVisible).map(([k, t, aide]) => `<button class="entree" data-s="${k}"><span>${t}<small>${aide}</small></span><span class="fl">›</span></button>`).join("")}</div>`;
+  m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ouvrirSous(b.dataset.s));
+}
+const champ = (k, t, aide) => `<label>${t}<div class="doux">${aide || ""}</div></label><input type="number" step="${k === "ratio_comportement" ? "0.1" : "1"}" min="0" id="r_${k}" value="${D.reglages[k]}">`;
+async function enregistrer(v, t) { D.reglages = await api("/api/parent/reglages", v); toast(t || "Réglages enregistrés ✅"); rappelHA(); }
+function rTemps() {
   const r = D.reglages;
-  const champ = (k, t, aide) => `<label>${t}<div class="doux">${aide || ""}</div></label><input type="number" step="${k === "ratio_comportement" ? "0.1" : "1"}" min="0" id="r_${k}" value="${r[k]}">`;
-  m.innerHTML = `<div class="carte"><h2>Gains</h2><div class="grille2">
+  m.innerHTML = `<div class="carte"><h2>⏱️ Temps d'écran</h2>
+    <p class="doux">Compté par enfant (même sur une tablette partagée), récré comprise. Quand c'est fini, l'appli le dit à l'enfant et le renvoie à l'accueil ; une partie commencée peut se terminer.
+    Pour un enfant en particulier : onglet 👧 Enfants. Du temps en plus pour aujourd'hui : onglet 📅 Aujourd'hui (+15 min).</p>
+    <div class="grille2">${champ("temps_max_minutes", "Temps par jour et par enfant (minutes)", "0 = sans limite")}</div></div>
+    <div class="carte"><h2>🌙 Heures d'ouverture</h2><p class="doux">En dehors de ces heures, les enfants ne peuvent pas jouer. Vide = toute la journée.</p>
+    <div class="grille2"><label>Ouvert à partir de</label><input type="time" id="r_plage_debut" value="${esc(r.plage_debut || "")}">
+    <label>Fermé à partir de</label><input type="time" id="r_plage_fin" value="${esc(r.plage_fin || "")}"></div></div>
+    <p><button class="b p" id="saver">💾 Enregistrer</button></p>`;
+  $("#saver").onclick = async () => {
+    try { await enregistrer({ temps_max_minutes: +$("#r_temps_max_minutes").value, plage_debut: $("#r_plage_debut").value, plage_fin: $("#r_plage_fin").value }); charger(); }
+    catch (x) { toast(x.message); }
+  };
+}
+const CLES_GAINS = ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "recre_bonus_minutes", "fonds_animes", "parties_max_jeu", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"];
+function rGains() {
+  m.innerHTML = `<div class="carte"><h2>Révisions du jour et récré</h2><div class="grille2">
+      ${champ("xp_max_jour", "Maximum d'XP de révisions par jour", "au-delà : entraînement sans points")}${champ("xp_objectif_jour", "Objectif d'XP pour ouvrir la récré", "mini-jeux")}
+      ${champ("recre_minutes", "Durée de la récré (minutes par jour)")}${champ("recre_bonus_minutes", "Récré en plus quand les révisions du jour sont finies (minutes)", "0 = pas de bonus")}
+      ${champ("parties_max_jeu", "Parties qui rapportent par jeu et par jour", "0 = sans limite ; jamais deux fois de suite le même jeu")}</div></div>
+    <details class="carte"><summary><b>Pièces et XP</b></summary><div class="grille2" style="margin-top:10px">
       ${champ("pieces_bonne", "Pièces par bonne réponse")}${champ("pieces_parfait", "Bonus pièces si sans faute", "partie d'au moins 5 questions")}
-      ${champ("pieces_max_jour", "Maximum de pièces gagnées par jour")}${champ("xp_max_jour", "Maximum d'XP de révisions par jour", "au-delà : entraînement sans points")}${champ("xp_objectif_jour", "Objectif d'XP pour ouvrir la récré", "mini-jeux")}${champ("recre_minutes", "Durée de la récré (minutes par jour)")}${champ("recre_bonus_minutes", "Récré bonus quand les révisions du jour sont finies (minutes)", "0 = pas de bonus")}${champ("fonds_animes", "Fonds animés", "1 = oui, 0 = non (économise la batterie)")}${champ("parties_max_jeu", "Parties qui rapportent par jeu et par jour", "0 = sans limite ; jamais deux fois de suite le même jeu")}${champ("xp_bonne", "XP par bonne réponse")}${champ("xp_parfait", "Bonus XP si sans faute")}
-      ${champ("ratio_comportement", "Pièces par XP de comportement", "0,5 → −10 XP = −5 pièces")}</div></div>
-    <div class="carte"><h2>Boutique</h2><div class="grille2">
-      ${champ("switch_prix", "Prix du temps de Switch", "0 = pas en vente")}${champ("switch_minutes", "Minutes de Switch achetées")}
-      ${champ("tirage_prix", "Prix du tirage surprise", "0 = pas de tirage")}${champ("tirage_max_prix", "Le tirage ne donne que des lots jusqu'à", "en pièces")}</div></div>
-    <div class="carte"><h2>⏱️ Chrono (calculs CE1)</h2><p class="doux">Par bonne réponse : ⚡ éclair 4 XP + 2 pièces · 🚀 rapide 3 XP + 1 · 🐢 normal 2 XP + 1 · ⏳ trop long 1 XP + 0. Le chrono démarre quand la voix a fini de lire le calcul.</p><div class="grille2">
-      ${champ("chrono_eclair", "⚡ Éclair : moins de … secondes")}${champ("chrono_rapide", "🚀 Rapide : moins de … secondes")}${champ("chrono_lent", "🐢 Normal : moins de … secondes", "au-delà : ⏳ trop long")}</div></div>
-    <div class="carte"><h2>Bonus / malus de comportement</h2><div id="comps"></div>
-      <p><button class="b" id="addc">➕ Ajouter</button></p></div>
-    <p><button class="b p" id="saver">💾 Enregistrer les réglages</button></p>
-    <div class="carte"><h2>Code parent</h2><div class="ligne"><input id="npin" type="tel" inputmode="numeric" maxlength="8" placeholder="nouveau code" style="-webkit-text-security:disc">
-      <button class="b" id="cpin">Changer le code</button><button class="b" id="logout">Se déconnecter</button></div></div>`;
-  const C = r.comportements.map(x => ({ ...x }));
+      ${champ("pieces_max_jour", "Maximum de pièces gagnées par jour")}${champ("xp_bonne", "XP par bonne réponse")}${champ("xp_parfait", "Bonus XP si sans faute")}
+      ${champ("ratio_comportement", "Pièces par XP de comportement", "0,5 → −10 XP = −5 pièces")}</div></details>
+    <details class="carte"><summary><b>Boutique</b></summary><div class="grille2" style="margin-top:10px">
+      ${champ("switch_prix", "Prix du temps d'écran", "0 = pas en vente")}${champ("switch_minutes", "Minutes de temps d'écran achetées")}
+      ${champ("tirage_prix", "Prix du tirage surprise", "0 = pas de tirage")}${champ("tirage_max_prix", "Le tirage ne donne que des lots jusqu'à", "en pièces")}</div></details>
+    <details class="carte"><summary><b>⏱️ Chrono (calculs CE1) et affichage</b></summary><p class="doux">Par bonne réponse : ⚡ éclair 4 XP + 2 pièces · 🚀 rapide 3 XP + 1 · 🐢 normal 2 XP + 1 · ⏳ trop long 1 XP + 0. Le chrono démarre quand la voix a fini de lire le calcul.</p><div class="grille2">
+      ${champ("chrono_eclair", "⚡ Éclair : moins de … secondes")}${champ("chrono_rapide", "🚀 Rapide : moins de … secondes")}${champ("chrono_lent", "🐢 Normal : moins de … secondes", "au-delà : ⏳ trop long")}
+      ${champ("fonds_animes", "Fonds animés", "1 = oui, 0 = non (économise la batterie)")}</div></details>
+    <p><button class="b p" id="saver">💾 Enregistrer</button></p>`;
+  $("#saver").onclick = async () => { const v = {}; CLES_GAINS.forEach(k => v[k] = +$("#r_" + k).value); await enregistrer(v); rGains(); };
+}
+function rComport() {
+  const r = D.reglages, C = r.comportements.map(x => ({ ...x }));
+  m.innerHTML = `<div class="carte"><h2>Bonus et malus de comportement</h2><p class="doux">Les boutons de l'onglet 📅 Aujourd'hui (et de Home Assistant).</p><div id="comps"></div>
+    <p><button class="b" id="addc">➕ Ajouter</button> <button class="b p" id="saver">💾 Enregistrer</button></p></div>`;
   const dc = () => {
     $("#comps").innerHTML = C.map((c, i) => `<div class="ligne"><input class="nom" data-ci="${i}" data-k="nom" value="${esc(c.nom)}">
       <label class="doux">XP <input type="number" data-ci="${i}" data-k="xp" value="${c.xp}"></label>
@@ -604,11 +674,11 @@ function reglages() {
   };
   dc();
   $("#addc").onclick = () => { C.push({ nom: "", xp: 5 }); dc(); };
-  $("#saver").onclick = async () => {
-    const v = { comportements: C };
-    ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "recre_bonus_minutes", "fonds_animes", "parties_max_jeu", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"].forEach(k => v[k] = +$("#r_" + k).value);
-    D.reglages = await api("/api/parent/reglages", v); toast("Réglages enregistrés ✅"); reglages(); rappelHA();
-  };
+  $("#saver").onclick = async () => { await enregistrer({ comportements: C }); rComport(); };
+}
+function rCode() {
+  m.innerHTML = `<div class="carte"><h2>Code parent</h2><div class="ligne"><input id="npin" type="tel" inputmode="numeric" maxlength="8" placeholder="nouveau code" style="-webkit-text-security:disc">
+      <button class="b" id="cpin">Changer le code</button><button class="b" id="logout">Se déconnecter</button></div></div>`;
   $("#cpin").onclick = async () => { try { await api("/api/parent/pin", { pin: $("#npin").value }); toast("Code changé ✅"); } catch (x) { toast(x.message); } };
   $("#logout").onclick = async () => { await api("/api/parent/logout", {}); demarrer(); };
 }

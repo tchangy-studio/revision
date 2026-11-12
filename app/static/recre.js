@@ -1,12 +1,18 @@
 // Révisions — la récré : mini-jeux débloqués quand l'objectif d'XP du jour est atteint (10 min), plus un bonus (15 min) quand les révisions du jour sont finies.
 // Le temps est compté côté serveur (/api/recre/<enfant>/tic) pour que ça marche d'un appareil à l'autre ;
 // il ne s'écoule que pendant un mini-jeu, écran allumé (pas dans le menu de la récré ni ailleurs dans l'appli).
+// chaque mini-jeu commence par sa règle, affichée et lue (le temps de récré ne s'écoule pas pendant ce temps)
 const MINIS = {
-  memory: { nom: "Memory", ico: "🃏", jeu: miniMemory },
-  simon: { nom: "Simon", ico: "🎹", jeu: miniSimon },
-  etoiles: { nom: "Attrape-étoiles", ico: "🌟", jeu: miniEtoiles },
-  labyrinthe: { nom: "Labyrinthe", ico: "🌀", jeu: miniLabyrinthe },
-  taquin: { nom: "Taquin", ico: "🧩", jeu: miniTaquin },
+  memory: { nom: "Memory", ico: "🃏", jeu: miniMemory,
+    regle: "Touche deux cartes pour les retourner. Si ce sont les mêmes images, elles restent ouvertes. Sinon, elles se cachent : souviens-toi bien où elles sont ! Retrouve toutes les paires." },
+  simon: { nom: "Simon", ico: "🎹", jeu: miniSimon,
+    regle: "Touche Commencer. Les couleurs s'allument l'une après l'autre : regarde bien, puis touche-les dans le même ordre. À chaque tour, il y en a une de plus !" },
+  etoiles: { nom: "Attrape-étoiles", ico: "🌟", jeu: miniEtoiles,
+    regle: "Des étoiles tombent du ciel : touche-les vite pour les attraper ! Mais ne touche pas les nuages de pluie 🌧️ : ils font perdre des points. Tu as 30 secondes." },
+  labyrinthe: { nom: "Labyrinthe", ico: "🌀", jeu: miniLabyrinthe,
+    regle: "Aide la tortue 🐢 à trouver la pizza 🍕 ! Touche les flèches pour la faire avancer. Elle ne peut pas traverser les murs : cherche le bon chemin." },
+  taquin: { nom: "Taquin", ico: "🧩", jeu: miniTaquin,
+    regle: "Il y a une case vide. Touche une case juste à côté du trou pour la faire glisser. Remets toutes les cases dans l'ordre : 1, 2, 3… jusqu'à 8." },
 };
 let RECRE = null, recreTimer = null;
 const grand = () => enfant && !["PS", "MS", "GS"].includes(enfant.niveau_scolaire);   // un peu plus dur pour les grands
@@ -25,8 +31,18 @@ async function pageRecre() {
   ecran.querySelectorAll("[data-m]").forEach(b => b.onclick = () => nav(() => lancerMini(b.dataset.m), MINIS[b.dataset.m].nom));
 }
 
-function lancerMini(k) {
+function lancerMini(k, sansRegle) {
   if (!RECRE || RECRE.secondes_restantes <= 0) return recreFinie();
+  const m = MINIS[k];
+  if (!sansRegle && m.regle) {
+    const dit = `${m.nom}. ${m.regle}`;
+    ecran.innerHTML = `<div class="carte regle"><div class="gros">${m.ico}</div><h2>${m.nom}</h2><p>${m.regle}</p>
+      <p><button class="haut-parleur" id="rregle">🔊 Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
+    dire(dit);
+    $("#rregle").onclick = () => dire(dit);
+    $("#go").onclick = () => { speechSynthesis.cancel(); lancerMini(k, true); };
+    return;
+  }
   ecran.innerHTML = `<div class="recre-barre">⏱️ <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b></div><div id="recre-zone"></div>`;
   clearInterval(recreTimer);
   let accu = 0;

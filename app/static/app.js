@@ -1,7 +1,7 @@
 // Révisions — jeux, XP, avatars. Aucune dépendance.
 const $ = (s, el = document) => el.querySelector(s);
 const ecran = $("#ecran"), titre = $("#titre"), retour = $("#retour"), badge = $("#badge-xp");
-let enfants = [], enfant = null, pile = [], direBonjour = false;
+let enfants = [], enfant = null, pile = [], direBonjour = false, tempsEtat = null, tempsAverti = false, enJeu = false;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const melange = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -72,10 +72,14 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // ---------- écrans ----------
 function nav(f, t) { pile.push(f); afficher(f, t); }
 function afficher(f, t) { retour.hidden = pile.length <= 1; titre.textContent = t || "Révisions"; f(); window.scrollTo(0, 0); }
-retour.onclick = () => { speechSynthesis && speechSynthesis.cancel(); pile.pop(); const f = pile[pile.length - 1]; if (f) f(); retour.hidden = pile.length <= 1; if (pile.length <= 1) { titre.textContent = "Révisions"; badge.hidden = true; } };
+retour.onclick = () => { speechSynthesis && speechSynthesis.cancel(); enJeu = false; pile.pop(); const f = pile[pile.length - 1]; if (f) f(); retour.hidden = pile.length <= 1; if (pile.length <= 1) { titre.textContent = "Révisions"; badge.hidden = true; } };
 const eur = c => `${c} 🪙`;
 const eurDit = c => `${c} pièce${Math.abs(c) > 1 ? "s" : ""} de platine`;
-function majBadge() { if (!enfant) { badge.hidden = true; return; } badge.hidden = false; badge.textContent = `⭐ ${enfant.xp_semaine} XP · ${eur(enfant.tirelire)}`; }
+function majBadge() {
+  if (!enfant) { badge.hidden = true; return; } badge.hidden = false;
+  const t = enfantSurTablette() && tempsEtat && tempsEtat.restant_s !== null ? ` · ⏱️ ${Math.ceil(tempsEtat.restant_s / 60)} min` : "";
+  badge.textContent = `⭐ ${enfant.xp_semaine} XP · ${eur(enfant.tirelire)}${t}`;
+}
 
 async function accueil() {
   laisserEteindre();
@@ -85,15 +89,85 @@ async function accueil() {
   ecran.innerHTML = `<div class="grille">${enfants.map(e => `
     <button class="carte enfant" data-id="${e.id}">
       <div class="avatar">${e.avatar}</div><div class="nom">${e.nom}</div>
-      <div class="info">Niveau ${e.niveau} · ${e.xp_semaine} XP cette semaine</div>
+      <div class="info">${e.code_actif ? "🔐 " : ""}Niveau ${e.niveau} · ${e.xp_semaine} XP cette semaine${e.temps && e.temps.bloque && e.niveau_scolaire !== "TOUS" ? (e.temps.raison === "plage" ? " · 🌙 pas maintenant" : " · ⏰ fini pour aujourd'hui") : ""}</div>
       <div class="barre"><div style="width:${100 - Math.min(100, e.xp_niveau_suivant)}%"></div></div>
     </button>`).join("")}</div>
     <p class="section" style="text-align:center"><button class="haut-parleur" id="vclass">🏆 Classement de la semaine</button></p>`;
-  ecran.querySelectorAll(".enfant").forEach(b => b.onclick = () => { enfant = enfants.find(e => e.id === b.dataset.id); direBonjour = true; if (enfantSurTablette()) { pleinEcran(); garderAllume(); } nav(pageEnfant, enfant.nom); });
+  ecran.querySelectorAll(".enfant").forEach(b => b.onclick = () => { const e = enfants.find(x => x.id === b.dataset.id); e.code_actif ? codeSecret(e) : entrer(e); });
   $("#vclass").onclick = () => nav(classement, "Classement");
 }
 
+// ---------- entrer dans son profil : code secret (deux images), puis temps du jour ----------
+const IMAGES_CODE = [["chien", "🐶", "chien"], ["chat", "🐱", "chat"], ["lion", "🦁", "lion"], ["grenouille", "🐸", "grenouille"], ["fraise", "🍓", "fraise"],
+  ["banane", "🍌", "banane"], ["voiture", "🚗", "voiture"], ["fusee", "🚀", "fusée"], ["ballon", "⚽", "ballon"]];
+function codeSecret(e) {
+  const IM = CONFIG.images_code || IMAGES_CODE; let choix = [];
+  nav(() => {
+    choix = []; titre.textContent = `${e.avatar} ${e.nom}`;
+    ecran.innerHTML = `<div class="carte code-secret"><h2>🔐 Ton code secret</h2><p>Touche tes deux images secrètes</p>
+      <div class="code-cases"><span class="code-case" id="cc0"></span><span class="code-case" id="cc1"></span></div>
+      <div class="code-grille">${IM.map(([id, emo]) => `<button class="rep img" data-c="${id}">${emo}</button>`).join("")}</div>
+      <p class="info" id="code-msg">&nbsp;</p></div>`;
+    dire(`${e.nom}, touche tes deux images secrètes.`);
+    const boutons = [...ecran.querySelectorAll("[data-c]")], msg = $("#code-msg");
+    const vider = () => { choix = []; $("#cc0").textContent = $("#cc1").textContent = ""; boutons.forEach(b => b.disabled = false); };
+    boutons.forEach(b => b.onclick = async () => {
+      if (choix.length >= 2) return;
+      choix.push(b.dataset.c); $("#cc" + (choix.length - 1)).textContent = b.textContent;
+      if (choix.length < 2) return;
+      boutons.forEach(x => x.disabled = true);
+      let r; try { r = await api("/api/profil/ouvrir", { enfant: e.id, code: choix }); } catch (x) { r = { ok: true }; }
+      if (r.ok) { pile.pop(); return entrer(e); }
+      ecran.querySelector(".code-cases").classList.add("secoue"); setTimeout(() => { const c = ecran.querySelector(".code-cases"); if (c) c.classList.remove("secoue"); }, 600);
+      if (r.bloque_s) {
+        const mn = Math.ceil(r.bloque_s / 60);
+        msg.innerHTML = `🔒 <b>Profil bloqué pendant ${mn} minute${mn > 1 ? "s" : ""}.</b> Demande à papa ou maman !`;
+        dire(`Ce n'est pas le bon code. Le profil de ${e.nom} est bloqué pendant ${mn} minute${mn > 1 ? "s" : ""}. Demande à papa ou maman.`);
+        return;
+      }
+      msg.textContent = "Ce n'est pas ça ! Essaie encore.";
+      dire("Ce n'est pas ça ! Essaie encore.");
+      setTimeout(vider, 900);
+    });
+  }, e.nom);
+}
+async function entrer(e) {
+  enfant = e; direBonjour = true; tempsAverti = false; tempsEtat = e.temps || null;
+  if (enfantSurTablette()) { pleinEcran(); garderAllume(); try { tempsEtat = await api(`/api/temps/${e.id}`); } catch (x) {} }
+  if (enfantSurTablette() && tempsEtat && tempsEtat.bloque) { pile = [accueil, finTemps]; return afficher(finTemps, e.nom); }
+  nav(pageEnfant, enfant.nom);
+}
+// fin du temps du jour, ou en dehors des heures d'ouverture
+function finTemps() {
+  const t = tempsEtat || {}, plage = t.raison === "plage", h = x => String(x || "").replace(":", " h ").replace(/ h 00$/, " h");
+  laisserEteindre(); badge.hidden = true;
+  titre.textContent = enfant ? `${enfant.avatar} ${enfant.nom}` : "Révisions";
+  ecran.innerHTML = `<div class="fin carte"><div class="gros">${plage ? "🌙" : "⏰"}</div>
+    <h2>${plage ? "Ce n'est pas l'heure de jouer" : "C'est fini pour aujourd'hui !"}</h2>
+    <p>${plage ? `Révisions est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "Tu as bien travaillé ! Va jouer, lire ou dessiner, et reviens demain."}</p>
+    <button class="primaire" id="fin-ok">👋 À bientôt</button></div>`;
+  dire(plage ? `Ce n'est pas l'heure de jouer. Révisions est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "C'est fini pour aujourd'hui ! Tu as bien travaillé. Reviens demain !");
+  $("#fin-ok").onclick = () => { speechSynthesis && speechSynthesis.cancel(); pile = [accueil]; afficher(accueil); };
+}
+// le temps passé dans son profil est compté sur le serveur, par tranches de 30 secondes, écran allumé
+async function majTemps(tic) {
+  if (!enfant || !enfantSurTablette()) return;
+  const id = enfant.id; let t;
+  try { t = tic ? await api(`/api/temps/${id}/tic`, { secondes: 30 }) : await api(`/api/temps/${id}`); } catch (x) { return; }
+  if (!enfant || enfant.id !== id) return;
+  tempsEtat = t; majBadge();
+  if (t.bloque) { if (!enJeu && pile[pile.length - 1] !== finTemps) { pile = [accueil, finTemps]; afficher(finTemps); } return; }
+  if (t.restant_s !== null && t.restant_s <= 300 && !tempsAverti) {
+    tempsAverti = true; const mn = Math.max(1, Math.ceil(t.restant_s / 60));
+    const a = document.createElement("div"); a.className = "alerte-temps"; a.textContent = `⏰ Encore ${mn} minute${mn > 1 ? "s" : ""} aujourd'hui`;
+    document.body.appendChild(a); setTimeout(() => a.remove(), 8000);
+    if (!enJeu) dire(`Attention, il te reste ${mn} minute${mn > 1 ? "s" : ""} aujourd'hui.`);
+  }
+}
+setInterval(() => { if (document.visibilityState === "visible" && enfant && pile.length > 1 && pile[pile.length - 1] !== finTemps) majTemps(true); }, 30000);
+
 function pageEnfant() {
+  if (enfantSurTablette() && tempsEtat && tempsEtat.bloque) { pile = [accueil, finTemps]; return afficher(finTemps); }
   titre.textContent = `${enfant.avatar} ${enfant.nom}`; majBadge(); appliquerFond(enfant.fond);
   const jeux = Object.entries(JEUX).filter(([, j]) => enfant.niveau_scolaire === "TOUS" || [].concat(j.niveau).includes(enfant.niveau_scolaire));
   ecran.innerHTML = `<div class="carte tirelire"><span class="ico">🐷</span><div><b>Mes pièces de platine : ${eur(enfant.tirelire)}</b>
@@ -167,6 +241,7 @@ function jauge() {
   return `<div class="chrono"><div class="jauge">${zones.map(([a, b, c], n) => `<div class="zone" style="left:${w(a)};width:${w(b - a)};background:${c}">${VITESSES[n].ico}</div>`).join("")}<div id="curseur"></div></div><span id="chs">⏱️</span></div>`;
 }
 async function jouer(k, sansRegle) {
+  enJeu = true;
   try { CONFIG = await api("/api/config"); } catch (e) {}
   const jeu = JEUX[k], N = jeu.n, res = [], vit = [], bonus = { defis: 0, defis_rates: 0, ops: 0 }, recentes = [];
   const entrainement = enfant.xp_quiz_jour >= enfant.xp_max_jour;
@@ -273,6 +348,7 @@ async function jouer(k, sansRegle) {
 }
 
 async function fin(k, res, vit, bonus = {}) {
+  enJeu = false;
   const bonnes = res.filter(Boolean).length, total = res.length;
   const corps = { enfant: enfant.id, jeu: JEUX[k].nom, bonnes, total, ...bonus }; if (vit) corps.vitesses = vit;
   let r; try { r = await api("/api/resultat", corps); } catch (e) { r = { xp: 0, erreur: true }; }
@@ -291,7 +367,8 @@ async function fin(k, res, vit, bonus = {}) {
       ${monte ? `<p class="xp">⬆ Niveau ${enfant.niveau} ! Nouvel avatar : ${enfant.avatars_debloques.slice(-1)[0]}</p>` : ""}
       <p>Dans ta tirelire : <b>${eur(enfant.tirelire)}</b></p>
       ${r.repetition ? `<p>🔁 ${r.repetition === "meme" ? "Ce jeu vient d'être fait : pas de points cette fois." : "Ce jeu a déjà rapporté assez de points aujourd'hui."} Choisis un autre jeu !</p>` : ""}
-      ${bloque(JEUX[k]) ? "" : `<button class="primaire" id="rejouer">🔁 Rejouer</button>`}<button class="primaire" id="menu">🎲 Choisir un autre jeu</button>
+      ${tempsEtat && tempsEtat.bloque && enfantSurTablette() ? `<p>⏰ C'était la dernière partie pour aujourd'hui !</p>` : ""}
+      ${bloque(JEUX[k]) || (tempsEtat && tempsEtat.bloque && enfantSurTablette()) ? "" : `<button class="primaire" id="rejouer">🔁 Rejouer</button>`}<button class="primaire" id="menu">🎲 Choisir un autre jeu</button>
     </div>`;
   pluie(bonnes === total ? ["⭐", "🎉", "✨", "🏆"] : ["⭐"], bonnes === total ? 30 : 8);
   dire(`${bonnes} sur ${total} ! Tu gagnes ${r.xp} points` + (r.cents ? ` et ${eurDit(r.cents)}.` : ".") + (monte ? ` Niveau ${enfant.niveau} !` : ""));
