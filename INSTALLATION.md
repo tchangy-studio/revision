@@ -116,7 +116,20 @@ c'est souvent que la clé a été changée : remplace `id_ed25519` par la nouvel
 ## Version tablette (sans serveur)
 
 Les mêmes jeux, mais tout tourne et tout est stocké dans la tablette : pour une famille sans serveur.
-Elle est assemblée automatiquement au build Docker et servie sur `/tablette` pour l'essayer.
-Pour l'assembler à la main : `cd autonome && npm install terser@5.36.0 && node construire.mjs` (résultat dans `autonome/www`).
-L'espace parents a un onglet 💾 Sauvegarde : à utiliser régulièrement, car les données ne sont que dans l'appareil.
-La version tablette n'a pas de lien avec Home Assistant.
+
+**Installer** : sur la tablette, ouvrir https://tchangy-studio.github.io/revisions-tablette/ dans Chrome (Android) ou
+Safari (iPad), puis « Ajouter à l'écran d'accueil ». Après cette première ouverture, elle marche sans Internet.
+Sur iPad, passer par l'écran d'accueil est important : Safari peut effacer les données d'un site ouvert seulement
+dans le navigateur et pas utilisé pendant quelques semaines.
+
+**Mises à jour** : toutes seules. Quand la tablette a Internet, elle regarde s'il y a une nouvelle version, la
+télécharge en arrière-plan et l'installe quand l'appli n'est pas à l'écran (jamais au milieu d'un jeu) ; au retour,
+« ✨ Nouvelle version installée ». Les données des enfants ne sont pas touchées.
+
+**Données** : elles ne sont que dans la tablette. L'espace parents a un onglet 💾 Sauvegarde : à utiliser
+régulièrement (une tablette réinitialisée ou un navigateur vidé efface tout). La version tablette n'a pas de lien avec
+Home Assistant, et deux tablettes ne partagent rien.
+
+Pour les curieux : elle est assemblée par `autonome/construire.mjs` (aussi au build Docker, et servie sur `/tablette`
+d'un serveur pour l'essayer). `autonome/publier.sh` la publie sur le dépôt public `revisions-tablette` (GitHub Pages) :
+seul le résultat assemblé est publié, le code source reste ici.

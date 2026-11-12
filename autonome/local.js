@@ -322,6 +322,39 @@
     } catch (x) { return reponse(x.status || 500, { detail: x.message || "erreur" }); }
   };
 
-  // ---------- hors ligne : on garde l'appli en cache ----------
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  // ---------- hors ligne : l'appli est gardée dans l'appareil, et une nouvelle version s'installe toute seule ----------
+  // Le navigateur regarde s'il y a une nouvelle version (au lancement, au retour sur l'appli, toutes les heures si
+  // Internet est là). Elle se télécharge en arrière-plan, et l'appli se recharge quand elle n'est pas à l'écran
+  // (jamais au milieu d'un jeu). Les données (IndexedDB) ne sont pas touchées.
+  const VUE = "revisions_version_vue";
+  const lireLS = k => { try { return localStorage.getItem(k); } catch (x) { return null; } };
+  const ecrireLS = (k, v) => { try { localStorage.setItem(k, v); } catch (x) { /* navigation privée */ } };
+  window.addEventListener("load", () => {
+    const vue = lireLS(VUE);
+    if (vue && vue !== VERSION) {
+      const b = document.createElement("div");
+      b.className = "nouvelle-version";
+      b.textContent = `✨ Nouvelle version installée : Révisions ${VERSION}`;
+      b.style.cssText = "position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:#2e7d32;color:#fff;padding:10px 18px;border-radius:14px;font:600 17px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);text-align:center;max-width:90vw";
+      b.onclick = () => b.remove();
+      document.body.appendChild(b);
+      setTimeout(() => b.remove(), 7000);
+    }
+    ecrireLS(VUE, VERSION);
+  });
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    const dejaInstallee = !!navigator.serviceWorker.controller;
+    let nouvelle = false;
+    navigator.serviceWorker.register("sw.js").then(reg => {
+      const verifier = () => { if (navigator.onLine !== false) reg.update().catch(() => {}); };
+      setInterval(verifier, 3600 * 1000);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifier(); });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!dejaInstallee) return;   // toute première installation : rien à recharger
+      nouvelle = true;
+      if (document.visibilityState === "hidden") location.reload();
+    });
+    document.addEventListener("visibilitychange", () => { if (nouvelle && document.visibilityState === "hidden") location.reload(); });
+  }
 })();

@@ -48,7 +48,7 @@ sortir("manifest.webmanifest", JSON.stringify({ ...manifest, start_url: "./index
 
 // cache hors ligne : toute l'appli est gardée sur l'appareil, mise à jour à chaque nouvelle version
 sortir("sw.js", BANNIERE + `const C = "revisions-${VERSION}", F = ${JSON.stringify(["./", ...fichiers])};
-self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(F))); self.skipWaiting(); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(F.map(u => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => { if (e.request.method !== "GET") return; e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request))); });
 `);

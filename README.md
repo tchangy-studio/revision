@@ -32,7 +32,8 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas besoin d'Interne
 
 **Deux façons de l'utiliser**
 - **Avec un serveur** (Docker) : les données sont sur le serveur, plusieurs tablettes peuvent jouer.
-- **Version tablette** (`/tablette`) : les mêmes jeux sans serveur, tout est gardé dans l'appareil, avec un onglet Sauvegarde.
+- **Version tablette** : les mêmes jeux sans serveur, tout est gardé dans l'appareil, avec un onglet Sauvegarde.
+  À ouvrir sur https://tchangy-studio.github.io/revisions-tablette/ (elle se met à jour toute seule), ou sur `/tablette` d'un serveur pour l'essayer.
 
 **Home Assistant** (facultatif) : tirelire, révisions du jour, récré et niveau de chaque enfant, un bouton par bonus / malus,
 les lots à préparer et une notification quand un enfant achète. Avec l'intégration
