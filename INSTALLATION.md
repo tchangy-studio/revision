@@ -70,13 +70,48 @@ Ce que Home Assistant utilise :
 
 ## Mises à jour
 
-Dans le dossier de l'appli : `git pull && docker compose up -d --build`. Les données (`data/`) et `revisions.conf` ne sont pas touchés.
+**En un clic** : espace parents → ⚙️ Réglages → ⬆️ Mise à jour, ou Home Assistant (Paramètres → Mises à jour) avec
+l'intégration Révisions. C'est le petit service `majeur` de `docker-compose.yml` qui s'en charge : il regarde le dépôt
+(au plus toutes les 30 minutes), et sur demande fait une copie de `data/revisions.db` (dans `data/sauvegardes/`, les 5
+dernières), `git pull`, reconstruit et redémarre Révisions, et remet la version d'avant si la nouvelle ne répond pas.
+
+- Il pilote Docker : il n'a aucun port ouvert, seul Révisions peut l'appeler, avec un secret créé tout seul (`data/maj_secret`).
+- Dépôt privé : il utilise la clé SSH de la machine (`/root/.ssh`, ou `MAJ_SSH=/chemin` dans l'environnement de `docker compose`).
+- `docker compose` doit être lancé depuis le dossier de l'appli (le dossier est monté au même chemin dans le service).
+
+À la main, ou pour l'installer la première fois : `git pull && docker compose up -d --build`. Les données (`data/`) et
+`revisions.conf` ne sont pas touchés.
 
 Pour être prévenu dans l'espace parents, renseigne dans `revisions.conf` :
 - `MAJ_DEPOT=compte/revisions` (le dépôt GitHub) ;
 - `MAJ_JETON=…` si le dépôt est privé : un jeton GitHub « fine-grained » limité à ce dépôt, droit *Contents* en lecture seule.
 
 Puis `docker compose up -d`. Le serveur vérifie au plus toutes les 6 heures ; la liste des nouveautés vient de `NOUVEAUTES.md`.
+
+### Installer avec une clé fournie (dépôt privé)
+
+Tant que le dépôt est privé, l'auteur peut te donner une **clé de lecture** : une clé SSH qui ne peut que lire ce
+dépôt (clé de déploiement GitHub, ou clé d'un compte « machine » invité en lecture). Elle ne permet ni de modifier le
+code ni d'accéder à autre chose. Garde-la pour toi : si elle circule, l'auteur la remplace et tout le monde doit
+mettre la nouvelle.
+
+1. Range la clé dans un dossier à part, sous le nom `id_ed25519`, lisible seulement par toi :
+   ```
+   mkdir -p /root/revisions-cle && cd /root/revisions-cle
+   # y copier le fichier reçu sous le nom id_ed25519, puis :
+   chmod 700 . && chmod 600 id_ed25519
+   ssh-keyscan github.com > known_hosts
+   ```
+2. Télécharge l'appli avec cette clé :
+   ```
+   GIT_SSH_COMMAND="ssh -i /root/revisions-cle/id_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/revisions-cle/known_hosts" \
+     git clone git@github.com:tchangy-studio/revision.git revisions
+   ```
+3. Suis « Installer » plus haut, en ajoutant dans `revisions.conf` : `MAJ_SSH=/root/revisions-cle`
+   (le service de mise à jour lira la clé dans ce dossier, rien d'autre de la machine).
+
+Ensuite, le bouton ⬆️ Mise à jour marche comme chez tout le monde. Si un jour il affiche « dépôt injoignable »,
+c'est souvent que la clé a été changée : remplace `id_ed25519` par la nouvelle, rien d'autre à refaire.
 
 ## Version tablette (sans serveur)
 

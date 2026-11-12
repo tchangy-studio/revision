@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.7.1 — 12/11/2026
+- Mise à jour en un clic : espace parents → Réglages → ⬆️ Mise à jour (et un bandeau quand une version sort). Copie des données avant, retour automatique à la version d'avant si la nouvelle ne démarre pas.
+- Home Assistant (intégration Révisions 0.3.1) : la mise à jour apparaît dans Paramètres → Mises à jour, avec ses nouveautés et le bouton « Installer ».
+
 ## 0.7.0 — 12/11/2026
 - Temps d'utilisation : une limite par jour et par enfant (1 h au départ), comptée sur le serveur, donc même quand les enfants se partagent la tablette. 5 minutes avant la fin, l'appli prévient ; une partie commencée peut se terminer, puis « C'est fini pour aujourd'hui ! ».
 - Heures d'ouverture : en dehors (8 h – 19 h 30 au départ), l'appli dit que ce n'est pas l'heure de jouer.

@@ -652,6 +652,42 @@ def _github(chemin):
     req = urllib.request.Request(f"https://raw.githubusercontent.com/{MAJ_DEPOT}/{MAJ_BRANCHE}/{chemin}", headers=h)
     with urllib.request.urlopen(req, timeout=6) as r: return r.read().decode("utf-8")
 
+# ---------------- mise à jour en un clic (service « majeur », voir docker-compose.yml) ----------------
+MAJEUR = os.environ.get("MAJEUR_URL", "http://majeur:8099")
+def _secret_maj():
+    f = os.path.join(DATA, "maj_secret")
+    if not os.path.exists(f):
+        os.makedirs(DATA, exist_ok=True)
+        with open(f, "w", encoding="utf-8") as h: h.write(secrets.token_urlsafe(32))
+        os.chmod(f, 0o600)
+    return open(f, encoding="utf-8").read().strip()
+_secret_maj()
+def _majeur(methode, chemin):
+    import urllib.request, urllib.error
+    req = urllib.request.Request(MAJEUR + chemin, method=methode, headers={"X-Secret": _secret_maj()}, data=b"" if methode == "POST" else None)
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r: return json.load(r)
+    except urllib.error.HTTPError as x:
+        try: detail = json.load(x).get("detail", "erreur")
+        except Exception: detail = "erreur"
+        raise HTTPException(x.code, detail)
+    except Exception:
+        return None
+
+@app.get("/api/parent/maj")
+def parent_maj(request: Request, forcer: bool = False):
+    """Version installée, dernière version, nouveautés, mise à jour en cours et son journal (parents et Home Assistant)."""
+    exiger_parent(request)
+    r = _majeur("GET", "/etat" + ("?forcer=1" if forcer else ""))
+    return {"disponible": False, "actuelle": VERSION} if r is None else {"disponible": True, **r}
+
+@app.post("/api/parent/maj")
+def parent_maj_lancer(request: Request):
+    exiger_parent(request)
+    r = _majeur("POST", "/lancer")
+    if r is None: raise HTTPException(503, "le service de mise à jour ne répond pas (sur le serveur : docker compose up -d)")
+    return r
+
 @app.get("/api/parent/version")
 def parent_version(request: Request):
     """version installée, et dernière version publiée sur le dépôt (vérifiée au plus toutes les 6 h)"""

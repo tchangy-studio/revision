@@ -1,4 +1,6 @@
 # Révisions — tous les réglages propres à la maison sont dans revisions.conf
+# À lancer depuis le dossier de l'appli : docker compose up -d --build
+name: revisions
 services:
   revisions:
     build: .
@@ -9,3 +11,21 @@ services:
       - "${PORT:-8010}:8010"
     volumes:
       - ./data:/data
+
+  # Mise à jour en un clic (espace parents → Réglages → Mise à jour, ou Home Assistant) : git pull, reconstruction de
+  # « revisions », retour à la version d'avant si la nouvelle ne démarre pas. Il pilote Docker : aucun port ouvert,
+  # joignable seulement par Révisions (réseau interne), avec un secret partagé (data/maj_secret).
+  # Le dossier est monté au même chemin que sur la machine (docker compose a besoin des vrais chemins).
+  majeur:
+    build: majeur
+    image: revisions-majeur:local
+    container_name: revisions-majeur
+    restart: unless-stopped
+    working_dir: ${PWD}
+    environment:
+      DEPOT: ${PWD}
+    volumes:
+      - .:${PWD}
+      - /var/run/docker.sock:/var/run/docker.sock
+      # clé SSH du dépôt (dépôt privé) ; inutile pour un dépôt public en https
+      - ${MAJ_SSH:-/root/.ssh}:/root/.ssh:ro

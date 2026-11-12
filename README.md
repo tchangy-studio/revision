@@ -45,6 +45,12 @@ Aucune dépendance côté navigateur, aucun service extérieur : un conteneur Do
 
 ## Mettre à jour
 
+**En un clic** : espace parents → ⚙️ Réglages → ⬆️ Mise à jour (ou dans Home Assistant avec l'intégration Révisions :
+Paramètres → Mises à jour). Une copie des données est faite avant, et si la nouvelle version ne démarre pas, la version
+d'avant est remise toute seule.
+
+À la main, ou la toute première fois (pour installer le service de mise à jour) :
+
 ```sh
 git pull
 docker compose up -d --build
@@ -57,3 +63,9 @@ Tes données (`data/`) et tes réglages (`revisions.conf`) ne sont pas dans le d
 Crée une branche, fais ta modification et ouvre une pull request. Les jeux sont dans `app/static/` : `jeux_mat.js` (PS / MS),
 `jeux.js` (GS / CE1), `jeux_cp.js`, `jeux_ce2.js`, `jeux_cm.js` (CM1 / CM2). Une question = `gen()` qui renvoie la consigne, le texte lu,
 les choix, la bonne réponse et l'explication.
+
+## Licence
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md) : Révisions est libre pour un usage **non commercial** : les familles, les
+écoles, les associations, les bibliothèques peuvent l'installer, le modifier et le partager gratuitement. Le vendre, ou
+l'utiliser dans un produit ou un service payant, demande l'accord de Tchangy Studio.

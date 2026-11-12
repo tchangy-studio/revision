@@ -113,6 +113,17 @@ async function demarrer() {
 
 // bandeau « nouvelle version » (le serveur interroge le dépôt au plus toutes les 6 h)
 async function versionAppli() {
+  try {   // service de mise à jour en un clic : bandeau avec un bouton
+    const e = await api("/api/parent/maj");
+    if (e.disponible) {
+      $("#version").textContent = `Révisions ${e.actuelle}${e.maj ? "" : e.erreur ? " · vérification des mises à jour impossible" : " · à jour ✅"}`;
+      if (e.maj && !e.en_cours) {
+        $("#maj").innerHTML = `<div class="carte bandeau-maj"><b>🆕 Révisions ${esc(e.derniere)} est disponible</b> (installée : ${esc(e.actuelle)}) <button class="b p" id="maj-ouvrir">Voir et mettre à jour</button></div>`;
+        $("#maj-ouvrir").onclick = () => { $("#maj").innerHTML = ""; document.querySelector('#nav button[data-t="reglages"]').click(); ouvrirSous("maj"); };
+      }
+      return;
+    }
+  } catch (e) {}
   try {
     const v = await api("/api/parent/version");
     $("#version").textContent = `Révisions ${v.actuelle}${v.configure ? (v.maj ? "" : v.erreur ? ` · vérification des mises à jour : ${v.erreur}` : " · à jour ✅") : ""}`;
@@ -159,13 +170,14 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 // Réglages : un menu, chaque entrée ouvre sa page (avec « ‹ Réglages » pour revenir)
 const SOUS = [["temps", "⏱️ Temps d'écran et horaires", "limite par jour, heures d'ouverture"], ["gains", "🪙 Gains, récré et boutique", "pièces, XP, récré, chrono, prix"],
   ["comport", "⚖️ Bonus et malus", "la liste des comportements"], ["fonds", "🖼️ Fonds d'écran", "tes images et vidéos"],
-  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["sauvegarde", "💾 Sauvegarde", "fichier à garder"], ["code", "🔑 Code parent", "changer le code, se déconnecter"]];
-const sousVisible = ([k]) => k === "ha" ? !window.AUTONOME : k === "sauvegarde" ? !!window.AUTONOME : true;
+  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["maj", "⬆️ Mise à jour", "nouvelle version en un clic"], ["sauvegarde", "💾 Sauvegarde", "fichier à garder"],
+  ["code", "🔑 Code parent", "changer le code, se déconnecter"]];
+const sousVisible = ([k]) => k === "ha" || k === "maj" ? !window.AUTONOME : k === "sauvegarde" ? !!window.AUTONOME : true;
 function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
 $("#sous-retour").onclick = () => { sous = null; rendre(); };
 function rendre() {
   $("#sous-barre").hidden = !(onglet === "reglages" && sous);
-  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode })[sous](); }
+  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj })[sous](); }
   ({ aujourdhui, joueurs, boutique, reglages })[onglet]();
 }
 
@@ -676,6 +688,42 @@ function rComport() {
   $("#addc").onclick = () => { C.push({ nom: "", xp: 5 }); dc(); };
   $("#saver").onclick = async () => { await enregistrer({ comportements: C }); rComport(); };
 }
+// mise à jour en un clic : le service « majeur » télécharge, reconstruit et redémarre Révisions (retour arrière si besoin)
+let suiviMaj = null;
+async function rMaj(forcer) {
+  clearTimeout(suiviMaj);
+  if (!m.innerHTML.includes("maj-carte")) m.innerHTML = `<div class="carte" id="maj-carte"><p class="doux">Recherche d'une nouvelle version…</p></div>`;
+  let e;
+  try { e = await api("/api/parent/maj" + (forcer ? "?forcer=true" : "")); }
+  catch (x) { m.innerHTML = `<div class="carte" id="maj-carte"><p>⏳ L'appli redémarre…</p></div>`; return suivreMaj(); }
+  if (!(onglet === "reglages" && sous === "maj")) return;
+  if (!e.disponible) {
+    m.innerHTML = `<div class="carte" id="maj-carte"><h2>Mise à jour en un clic : pas encore installée</h2>
+      <p>Sur le serveur, une seule fois, dans le dossier de l'appli :</p><p><code>git pull && docker compose up -d --build</code></p>
+      <p class="doux">Ensuite les mises à jour se font d'ici (et depuis Home Assistant). Version installée : ${esc(e.actuelle || "?")}.</p></div>`;
+    return;
+  }
+  const r = e.resultat, notes = (e.nouveautes || []).map(n => `<p><b>${esc(n.version)}</b></p><pre style="white-space:pre-wrap;font-family:inherit;margin:0 0 8px">${esc(n.texte)}</pre>`).join("");
+  m.innerHTML = `<div class="carte" id="maj-carte">
+    <p>Installée : <b>${esc(e.actuelle)}</b>${e.derniere && e.derniere !== e.actuelle ? ` · disponible : <b>${esc(e.derniere)}</b>` : ""}</p>
+    ${e.en_cours ? `<p>⏳ <b>${esc(e.etape || "Mise à jour en cours")}…</b></p><p class="doux">L'appli va redémarrer : garde cette page ouverte, elle se recharge toute seule à la fin.</p>`
+      : e.maj ? `${notes}<p><button class="b p" id="maj-go">⬆️ Mettre à jour vers ${esc(e.derniere)}</button></p>
+        <p class="doux">Une copie des données est faite avant. Si la nouvelle version ne démarre pas, la version d'avant est remise toute seule. Les enfants ne perdent rien.</p>`
+      : `<p>✅ Révisions est à jour.</p>`}
+    ${r && !e.en_cours ? `<p>${r.ok ? "✅" : "⚠️"} ${esc(r.texte)} <span class="doux">${esc(e.fin || "")}</span></p>` : ""}
+    ${e.erreur ? `<p class="doux">⚠️ ${esc(e.erreur)}</p>` : ""}
+    <p>${e.en_cours ? "" : `<button class="b" id="maj-verif">🔄 Vérifier maintenant</button>`} <span class="doux">${e.verifie ? `dernière vérification : ${esc(e.verifie)}` : ""}</span></p>
+    ${(e.journal || []).length ? `<details ${e.en_cours ? "open" : ""}><summary class="doux">Journal</summary><pre style="white-space:pre-wrap;font-size:.78rem;max-height:240px;overflow:auto">${esc(e.journal.join("\n"))}</pre></details>` : ""}</div>`;
+  if ($("#maj-go")) $("#maj-go").onclick = async () => {
+    $("#maj-go").disabled = true;
+    try { await api("/api/parent/maj", {}); toast("Mise à jour lancée"); rMaj.lancee = true; rMaj(); } catch (x) { toast(x.message); $("#maj-go").disabled = false; }
+  };
+  if ($("#maj-verif")) $("#maj-verif").onclick = () => rMaj(true);
+  if (e.en_cours) return suivreMaj();
+  if (rMaj.lancee && r) { rMaj.lancee = false; if (r.ok) { toast("Mise à jour terminée ✅"); setTimeout(() => location.reload(), 2000); } }
+}
+function suivreMaj() { clearTimeout(suiviMaj); suiviMaj = setTimeout(() => { if (onglet === "reglages" && sous === "maj") rMaj(); }, 3000); }
+
 function rCode() {
   m.innerHTML = `<div class="carte"><h2>Code parent</h2><div class="ligne"><input id="npin" type="tel" inputmode="numeric" maxlength="8" placeholder="nouveau code" style="-webkit-text-security:disc">
       <button class="b" id="cpin">Changer le code</button><button class="b" id="logout">Se déconnecter</button></div></div>`;
