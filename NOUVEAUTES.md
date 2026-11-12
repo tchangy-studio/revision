@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.7.5 — 12/11/2026
+- Premier lancement sur un téléphone : le bouton « Espace parents → Joueurs » était coupé en deux et souligné, illisible. C'est maintenant un vrai bouton, sur une ou deux lignes propres.
+
 ## 0.7.4 — 12/11/2026
 - Version tablette : elle est maintenant publiée automatiquement à chaque nouvelle version de Révisions, construite exactement depuis cette version (plus de décalage possible entre les deux). Elle indique sa version dans `version.json`.
 
