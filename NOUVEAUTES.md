@@ -2,6 +2,14 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.8.0 — 13/11/2026
+- **HTTPS sans rien acheter** : espace parents → Réglages → 🔒 HTTPS et hors ligne. On choisit l'adresse qu'on tape pour ouvrir Révisions (nom ou IP) ; Révisions crée l'autorité de la maison, limitée à cette adresse (elle ne peut rien certifier d'autre), et un certificat renouvelé tout seul. HTTPS sur le port 8443 ; l'adresse en http:// continue de marcher.
+- **Page d'installation** `/installer` avec un QR code et les étapes pour Android, iPhone/iPad, Windows et Mac (profil iPhone fourni).
+- Le réglage **vérifie l'adresse** : où elle mène, si le port répond, quel certificat est présenté. Si l'adresse passe par un proxy (Caddy, nginx) qui fait déjà son propre HTTPS, il le dit et indique l'adresse à ouvrir.
+- **Hors ligne sur les téléphones** : ouvert en https://, on l'active appareil par appareil. Sans le réseau de la maison (voiture, vacances), les enfants jouent quand même : parties, XP, récré, temps d'écran et réglages parents. La boutique et les bonus/malus attendent le retour. Tout est envoyé au serveur dès que l'appareil revient sur le Wi-Fi de la maison, chaque partie comptée une seule fois et avec les plafonds du jour où elle a été jouée. Après 7 jours sans synchro, les jeux se bloquent jusqu'au retour. Les appareils se retirent depuis l'espace parents.
+- Ouvert en http:// alors qu'une adresse https:// existe : un bandeau le propose dans l'espace parents.
+- Le service de mise à jour suit le fuseau horaire de l'appli (`TZ` de revisions.conf, Paris par défaut).
+
 ## 0.7.7 — 12/11/2026
 - Code secret raté trop de fois : le profil bloqué apparaît dans l'espace parents (📅 Aujourd'hui, avec le temps restant) et un bouton « Débloquer » le rouvre tout de suite. Avant, il fallait attendre la fin des 5 minutes. Marche aussi sur la version tablette.
 - Home Assistant : avec l'intégration 0.3.2, un bouton « Débloquer le profil » par enfant.

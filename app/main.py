@@ -712,7 +712,9 @@ def parent_version(request: Request):
 
 @app.post("/api/parent/reglages")
 def parent_reglages(val: dict, request: Request):
-    exiger_parent(request)
+    exiger_parent(request); return _reglages(val)
+
+def _reglages(val: dict):
     r = R()
     for k, v in val.items():
         if k not in REGLAGES_DEFAUT: continue
@@ -837,6 +839,165 @@ def page_installer():
 @app.get("/parents")
 def page_parents():
     return FileResponse(os.path.join(os.path.dirname(__file__), "static", "parents.html"))
+
+# ---------------- hors ligne sur téléphone (0.8) : appareils inscrits, état à emporter, journal rejoué au retour ----------------
+def _appareils(): return _lire("appareils.json", [])
+
+class NouvelAppareil(BaseModel):
+    nom: str = ""
+
+@app.post("/api/parent/appareil")
+def appareil_ajouter(a: NouvelAppareil, request: Request):
+    exiger_parent(request)
+    jeton, ident = secrets.token_urlsafe(32), secrets.token_hex(4)
+    _ecrire("appareils.json", _appareils() + [{"id": ident, "nom": (a.nom.strip() or "Téléphone")[:40], "h": hashlib.sha256(jeton.encode()).hexdigest(),
+                                               "cree": dt.datetime.now().isoformat(timespec="seconds"), "synchro": None}])
+    return {"id": ident, "jeton": jeton}
+
+@app.get("/api/parent/appareils")
+def appareils_liste(request: Request):
+    exiger_parent(request); return [{k: v for k, v in x.items() if k != "h"} for x in _appareils()]
+
+@app.post("/api/parent/appareil/{ident}/retirer")
+def appareil_retirer(ident: str, request: Request):
+    exiger_parent(request); _ecrire("appareils.json", [x for x in _appareils() if x["id"] != ident]); return {"ok": True}
+
+def _appareil(request: Request):
+    tok = request.headers.get("x-appareil", "")
+    h = hashlib.sha256(tok.encode()).hexdigest()
+    for x in _appareils():
+        if tok and hmac.compare_digest(x["h"], h): return x
+    raise HTTPException(401, "appareil inconnu ou retiré")
+
+def _vu_synchro(ident):
+    l = _appareils()
+    for x in l:
+        if x["id"] == ident: x["synchro"] = dt.datetime.now().isoformat(timespec="seconds")
+    _ecrire("appareils.json", l)
+
+@app.get("/api/sync/etat")
+def sync_etat(request: Request):
+    """Ce que l'appareil emporte : réglages, joueurs, les 8 derniers jours de points (le reste résumé en une ligne par enfant), compteurs du jour."""
+    ap = _appareil(request)
+    lim = "date('now','localtime','-8 day')"
+    with db() as c:
+        for e in joueurs(): _recre(c, e)   # crée les tables au besoin
+        xp = [dict(r) for r in c.execute(f"SELECT id, enfant, delta, cents, type, raison, detail, ts FROM xp WHERE date(ts) >= {lim} ORDER BY id")]
+        for r in c.execute(f"""SELECT enfant, SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END) p, SUM(CASE WHEN delta < 0 THEN delta ELSE 0 END) n,
+                               SUM(cents) ct FROM xp WHERE date(ts) < {lim} GROUP BY enfant"""):
+            for delta, cents in ((r["p"] or 0, r["ct"] or 0), (r["n"] or 0, 0)):
+                xp.insert(0, {"id": 0, "enfant": r["enfant"], "delta": delta, "cents": cents, "type": "report", "raison": "report", "detail": None, "ts": "2000-01-01 00:00:00"})
+        achats = [dict(r) for r in c.execute("SELECT id, enfant, article, nom, ico, prix, type, statut, ts FROM achat ORDER BY id DESC LIMIT 60")][::-1]
+        premier = min([a["id"] for a in achats] or [0])
+        for r in c.execute("SELECT enfant, SUM(prix) p FROM achat WHERE id < ? GROUP BY enfant", (premier,)):
+            achats.insert(0, {"id": 0, "enfant": r["enfant"], "article": "", "nom": "report", "ico": "", "prix": r["p"] or 0, "type": "report", "statut": "fait", "ts": "2000-01-01 00:00:00"})
+        profil = {r[0]: r[1] for r in c.execute("SELECT enfant, avatar FROM profil")}
+        fond = {r[0]: r[1] for r in c.execute("SELECT enfant, fond FROM fond")}
+        recre = {f"{r[0]}|{r[1]}": r[2] or 0 for r in c.execute("SELECT enfant, jour, secondes FROM recre WHERE jour = date('now','localtime')")}
+        temps = {f"{r[0]}|{r[1]}": {"s": r[2] or 0, "bonus": r[3] or 0} for r in c.execute("SELECT enfant, jour, secondes, bonus FROM temps WHERE jour = date('now','localtime')")}
+        seq = max([0] + [r[0] or 0 for r in c.execute("SELECT MAX(id) FROM xp UNION ALL SELECT MAX(id) FROM achat")])
+    p, rt = _parent(), _rentree()
+    _vu_synchro(ap["id"])
+    return {"version": VERSION, "etat": {"format": 1, "joueurs": joueurs(True), "catalogue": catalogue(True), "reglages": R(), "fonds_perso": fonds_perso(),
+            "parent": {"sel": p["sel"], "hash": p["hash"]} if p.get("hash") else {}, "xp": xp, "achat": achats, "profil": profil, "fond": fond,
+            "recre": recre, "temps": temps, "seq": seq, "rentree": rt["annee"] if not rt["passages"] else None}}
+
+class Journal(BaseModel):
+    evenements: list[dict]
+
+_TS, _JOUR = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d"), re.compile(r"\d{4}-\d\d-\d\d")
+def _appliquer(c, ev, maintenant):
+    """Un événement noté hors ligne, revérifié ici (plafonds du jour où il a eu lieu, fonds et avatars débloqués)."""
+    t, g = ev.get("t"), R()
+    if t == "reglages":
+        if isinstance(ev.get("val"), dict): _reglages(ev["val"])
+        return
+    e = get_enfant(str(ev.get("enfant", "")))
+    if t == "quiz":
+        ts = str(ev.get("ts", ""))
+        if not _TS.fullmatch(ts) or ts > (maintenant + dt.timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S"): ts = maintenant.strftime("%Y-%m-%d %H:%M:%S")
+        jour = ts[:10]
+        deja = c.execute("SELECT COALESCE(SUM(delta), 0) FROM xp WHERE enfant=? AND type='quiz' AND date(ts)=?", (e["id"], jour)).fetchone()[0]
+        cts_jour = c.execute("SELECT COALESCE(SUM(cents), 0) FROM xp WHERE enfant=? AND cents>0 AND date(ts)=?", (e["id"], jour)).fetchone()[0]
+        xp = max(0, min(int(ev.get("xp", 0)), min(XP_QUIZ_MAX_JOUR, g["xp_max_jour"]) - deja))
+        cts = max(0, min(int(ev.get("cents", 0)), g["pieces_max_jour"] - cts_jour))
+        if xp or cts:
+            c.execute("INSERT INTO xp(enfant,delta,cents,type,raison,detail,ts) VALUES(?,?,?,?,?,?,?)",
+                      (e["id"], xp, cts, "quiz", str(ev.get("raison", ""))[:60], str(ev.get("detail") or "")[:20], ts))
+    elif t in ("temps", "recre", "bonus_temps"):
+        jour, s = str(ev.get("jour", "")), int(ev.get("s", 0))
+        if not _JOUR.fullmatch(jour) or jour > maintenant.date().isoformat(): return
+        if t == "temps":
+            c.execute("""INSERT INTO temps(enfant, jour, secondes) VALUES(?, ?, ?)
+                         ON CONFLICT(enfant, jour) DO UPDATE SET secondes = secondes + excluded.secondes""", (e["id"], jour, max(0, min(s, 86400))))
+        elif t == "recre":
+            c.execute("""INSERT INTO recre(enfant, jour, secondes) VALUES(?, ?, ?)
+                         ON CONFLICT(enfant, jour) DO UPDATE SET secondes = secondes + excluded.secondes""", (e["id"], jour, max(0, min(s, 86400))))
+        else:
+            s = max(-36000, min(s, 36000))
+            c.execute("""INSERT INTO temps(enfant, jour, bonus) VALUES(?, ?, MAX(0, ?))
+                         ON CONFLICT(enfant, jour) DO UPDATE SET bonus = MAX(0, bonus + ?)""", (e["id"], jour, s, s))
+    elif t == "fond":
+        f = str(ev.get("fond", ""))
+        if f in resume(c, e)["fonds_debloques"]:
+            c.execute("INSERT INTO fond(enfant,fond) VALUES(?,?) ON CONFLICT(enfant) DO UPDATE SET fond=excluded.fond", (e["id"], f))
+    elif t == "avatar":
+        a = str(ev.get("avatar", ""))
+        if a in resume(c, e)["avatars_debloques"]:
+            c.execute("INSERT INTO profil(enfant,avatar) VALUES(?,?) ON CONFLICT(enfant) DO UPDATE SET avatar=excluded.avatar", (e["id"], a))
+
+@app.post("/api/sync/envoyer")
+def sync_envoyer(j: Journal, request: Request):
+    """Le journal de l'appareil : chaque événement n'est appliqué qu'une fois (identifiant gardé), même si l'envoi est refait."""
+    ap = _appareil(request); recus = []; maintenant = dt.datetime.now()
+    with db() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS sync_vu (id TEXT PRIMARY KEY, appareil TEXT, ts TEXT DEFAULT (datetime('now','localtime')))")
+        for e in joueurs(): _recre(c, e)   # crée les tables au besoin
+        for ev in j.evenements[:500]:
+            ident = str(ev.get("id", ""))[:40]
+            if not ident: continue
+            if not c.execute("SELECT 1 FROM sync_vu WHERE id=?", (ident,)).fetchone():
+                try: _appliquer(c, ev, maintenant)
+                except (HTTPException, ValueError, TypeError, KeyError): pass   # enfant retiré entre-temps, valeur abîmée : ignoré
+                c.execute("INSERT INTO sync_vu(id, appareil) VALUES(?, ?)", (ident, ap["id"]))
+            recus.append(ident)
+    _vu_synchro(ap["id"]); return {"recus": recus}
+
+@app.get("/sw.js")
+def service_worker():
+    """Appareils hors ligne : l'appli est gardée sur l'appareil. Réseau d'abord (le serveur reste la référence), copie gardée sinon."""
+    ici = os.path.dirname(__file__)
+    urls = ["/", "/parents", "/installer", "/manifest.webmanifest"]
+    for nom in ("index.html", "parents.html"):
+        urls += [u for u in re.findall(r'(?:src|href)="(/[^"]+)"', open(os.path.join(ici, "static", nom), encoding="utf-8").read())
+                 if not u.startswith(("/api/", "/parents", "/installer"))]
+    urls += ["/static/" + f for f in sorted(os.listdir(os.path.join(ici, "static")))
+             if not re.search(r"\.(bak|avant)|\.html$", f) and os.path.isfile(os.path.join(ici, "static", f))]
+    urls = list(dict.fromkeys(urls))
+    js = f"""// Révisions {VERSION} : appli gardée sur l'appareil (mode hors ligne)
+const C = "revisions-serveur-{VERSION}", F = {json.dumps(urls)};
+self.addEventListener("install", e => {{ e.waitUntil(caches.open(C).then(c => Promise.all(F.map(u => c.add(new Request(u, {{ cache: "reload" }})).catch(() => {{}}))))); self.skipWaiting(); }});
+self.addEventListener("activate", e => {{ e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith("revisions-serveur-") && k !== C).map(k => caches.delete(k))))); self.clients.claim(); }});
+self.addEventListener("fetch", e => {{
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/api/") || u.pathname === "/sw.js") return;
+  if (u.pathname.startsWith("/photos/")) {{
+    e.respondWith(caches.open(C).then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => {{ if (n.ok) c.put(e.request, n.clone()); return n; }}))));
+    return;
+  }}
+  e.respondWith((async () => {{
+    const c = await caches.open(C);
+    try {{
+      const n = await Promise.race([fetch(e.request), new Promise((_, ko) => setTimeout(() => ko(new Error("délai")), 6000))]);
+      if (n.ok) c.put(e.request, n.clone());
+      return n;
+    }} catch (x) {{
+      return (await c.match(e.request, {{ ignoreSearch: true }})) || (e.request.mode === "navigate" ? await c.match("/") : Response.error());
+    }}
+  }})());
+}});
+"""
+    return Response(js, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
 # version tablette (autonome/), assemblée au build Docker : à essayer sur /tablette, ou à installer sur une tablette

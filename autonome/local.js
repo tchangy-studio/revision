@@ -4,7 +4,14 @@
 (() => {
   "use strict";
   const VERSION = "__VERSION__";
-  window.AUTONOME = true;
+  // Mode « relais » (0.8) : sur un appareil inscrit (espace parents → Réglages → HTTPS et hors ligne), la version serveur
+  // charge aussi ce fichier. Avec le réseau de la maison, tout passe par le serveur ; sans réseau, ce moteur prend le relais
+  // avec les mêmes règles, note ce qui s'est passé et l'envoie au serveur au retour.
+  const RELAIS = !!window.REVISIONS_RELAIS;
+  const lireLS0 = k => { try { return localStorage.getItem(k); } catch (x) { return null; } };
+  const APPAREIL = RELAIS ? lireLS0("revisions_appareil") : null;
+  if (RELAIS && (!APPAREIL || location.protocol !== "https:" || !window.indexedDB)) return;   // appareil non inscrit : version serveur normale
+  if (!RELAIS) window.AUTONOME = true;
 
   // ---------- SHA-256 / HMAC (sans dépendance, marche aussi hors HTTPS) ----------
   const K = new Uint32Array([0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -39,7 +46,7 @@
   const aleatoire = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 
   // ---------- stockage (IndexedDB : état + photos) ----------
-  const ouvrir = () => new Promise((ok, ko) => { const r = indexedDB.open("revisions", 1); r.onupgradeneeded = () => { r.result.createObjectStore("kv"); r.result.createObjectStore("photos"); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const ouvrir = () => new Promise((ok, ko) => { const r = indexedDB.open(RELAIS ? "revisions-relais" : "revisions", 1); r.onupgradeneeded = () => { r.result.createObjectStore("kv"); r.result.createObjectStore("photos"); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
   const req = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
   let BASE; const st = (nom, mode = "readonly") => BASE.transaction(nom, mode).objectStore(nom);
   const lire = (nom, k) => req(st(nom).get(k)), ecrire = (nom, k, v) => req(st(nom, "readwrite").put(v, k));
@@ -89,6 +96,20 @@
   }
   const getEnfant = id => { const e = joueurs().find(x => x.id === id); if (!e) throw new Err(404, "enfant inconnu"); return e; };
   const ajouterXp = (enfant, delta, cents, type, raison, detail = null) => E.xp.push({ id: ++E.seq, enfant, delta, cents, type, raison, detail, ts: maintenant() });
+  // relais : ce qui se passe hors ligne est noté pour le serveur (les compteurs d'un même jour sont regroupés, sauf s'ils sont en cours d'envoi)
+  function noter(ev) {
+    if (!RELAIS) return;
+    const j = E.journal = E.journal || [], d = j[j.length - 1];
+    if (["temps", "recre", "bonus_temps"].includes(ev.t) && d && d.t === ev.t && d.enfant === ev.enfant && d.jour === ev.jour && !d.envoi) { d.s += ev.s; return; }
+    j.push({ id: aleatoire(8), ts: maintenant(), ...ev });
+  }
+  let derniereSynchro = 0, enLigne = null;
+  function etatSynchro() {
+    if (!RELAIS) return { bloque: false };
+    if (!derniereSynchro) return { bloque: true, message: "Ouvre Révisions une fois avec le Wi-Fi de la maison pour l'avoir hors ligne." };
+    const jours = Math.floor((Date.now() - derniereSynchro) / 86400e3);
+    return Date.now() - derniereSynchro > 7 * 86400e3 ? { bloque: true, jours, message: `Dernière synchro il y a ${jours} jours : repasse par le Wi-Fi de la maison pour rejouer.` } : { bloque: false, jours };
+  }
   function mouvement(e, xp, pieces, typ, raison, plafonner = true) {
     const r = resume(e);
     if (pieces > 0 && plafonner) pieces = Math.max(0, Math.min(pieces, R().pieces_max_jour - r.gagne_jour));
@@ -141,7 +162,7 @@
   // ---------- photos : stockées dans l'appareil, montrées via des adresses blob: (avec #nom pour garder l'extension) ----------
   const URLS = {};
   const versBlob = nom => URLS[nom] ? `${URLS[nom]}#${nom}` : "";
-  const sortie = v => typeof v === "string" ? (v.startsWith("/photos/") ? versBlob(v.slice(8)) : v) : Array.isArray(v) ? v.map(sortie) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, sortie(x)])) : v;
+  const sortie = v => typeof v === "string" ? (v.startsWith("/photos/") && !RELAIS ? versBlob(v.slice(8)) : v) : Array.isArray(v) ? v.map(sortie) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, sortie(x)])) : v;
   const entree = v => typeof v === "string" ? v.replace(/^blob:.*#([0-9a-f]{16}\.(jpg|png|webp|gif|mp4|webm))$/, "/photos/$1") : Array.isArray(v) ? v.map(entree) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, entree(x)])) : v;
   const TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm" };
   const b64 = { de: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), vers: async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); } };
@@ -150,8 +171,8 @@
   const ROUTES = [
     ["GET", /^\/api\/config$/, () => { const g = R(); return { chrono: [g.chrono_eclair, g.chrono_rapide, g.chrono_lent], chrono_xp: CHRONO_XP, chrono_pieces: CHRONO_PIECES, images_code: IMAGES_CODE }; }],
     ["GET", /^\/api\/temps\/([^/]+)$/, m => tempsEtat(getEnfant(m[1]))],
-    ["POST", /^\/api\/temps\/([^/]+)\/tic$/, (m, t) => { const e = getEnfant(m[1]); if (!tempsEtat(e).bloque) tempsDe(e.id).s += Math.max(0, Math.min(+t.secondes || 0, 35)); return { ...tempsEtat(e), _sauver: true }; }],
-    ["POST", /^\/api\/parent\/temps\/([^/]+)\/bonus$/, (m, b) => { exigerParent(); const e = getEnfant(m[1]), t = tempsDe(e.id); t.bonus = Math.max(0, t.bonus + Math.max(-600, Math.min(+b.minutes || 0, 180)) * 60); return { ...tempsEtat(e), _sauver: true }; }],
+    ["POST", /^\/api\/temps\/([^/]+)\/tic$/, (m, t) => { const e = getEnfant(m[1]); if (!tempsEtat(e).bloque) { const s = Math.max(0, Math.min(+t.secondes || 0, 35)); tempsDe(e.id).s += s; noter({ t: "temps", enfant: e.id, jour: ajd(), s }); } return { ...tempsEtat(e), _sauver: true }; }],
+    ["POST", /^\/api\/parent\/temps\/([^/]+)\/bonus$/, (m, b) => { exigerParent(); const e = getEnfant(m[1]), t = tempsDe(e.id); const s = Math.max(-600, Math.min(+b.minutes || 0, 180)) * 60; t.bonus = Math.max(0, t.bonus + s); noter({ t: "bonus_temps", enfant: e.id, jour: ajd(), s }); return { ...tempsEtat(e), _sauver: true }; }],
     ["POST", /^\/api\/profil\/ouvrir$/, (m, p) => {
       const e = getEnfant(p.enfant); if (!e.code) return { ok: true };
       const s = ESSAIS_CODE[e.id] = ESSAIS_CODE[e.id] || { n: 0, bloque: 0 };
@@ -176,18 +197,18 @@
       const repetition = avant.dernier_jeu === r.jeu ? "meme" : g.parties_max_jeu && (avant.parties_jeu[r.jeu] || 0) >= g.parties_max_jeu ? "max" : null;
       if (repetition && !entrainement) xp = cts = 0;
       const xpOk = Math.max(0, Math.min(xp, plafond - avant.xp_quiz_jour)), ctsOk = entrainement ? 0 : Math.max(0, Math.min(cts, g.pieces_max_jour - avant.gagne_jour));
-      if (xpOk || ctsOk) ajouterXp(e.id, xpOk, ctsOk, "quiz", String(r.jeu).slice(0, 60), `${r.bonnes}/${r.total}`);
+      if (xpOk || ctsOk) { ajouterXp(e.id, xpOk, ctsOk, "quiz", String(r.jeu).slice(0, 60), `${r.bonnes}/${r.total}`); noter({ t: "quiz", enfant: e.id, xp: xpOk, cents: ctsOk, raison: String(r.jeu).slice(0, 60), detail: `${r.bonnes}/${r.total}` }); }
       return { xp: xpOk, cents: ctsOk, plafond_atteint: ctsOk < cts && !entrainement, entrainement, repetition, xp_fini: !entrainement && xpOk < xp, enfant: resume(e), _sauver: true };
     }],
     ["GET", /^\/api\/recre\/([^/]+)$/, m => recreEtat(getEnfant(m[1]))],
-    ["POST", /^\/api\/recre\/([^/]+)\/tic$/, (m, t) => { const e = getEnfant(m[1]), etat = recreEtat(e); if (etat.debloquee) { const k = `${e.id}|${ajd()}`; E.recre[k] = (E.recre[k] || 0) + Math.max(0, Math.min(+t.secondes || 0, 30)); } return { ...recreEtat(e), _sauver: true }; }],
+    ["POST", /^\/api\/recre\/([^/]+)\/tic$/, (m, t) => { const e = getEnfant(m[1]), etat = recreEtat(e); if (etat.debloquee) { const k = `${e.id}|${ajd()}`; const s = Math.max(0, Math.min(+t.secondes || 0, 30)); E.recre[k] = (E.recre[k] || 0) + s; noter({ t: "recre", enfant: e.id, jour: ajd(), s }); } return { ...recreEtat(e), _sauver: true }; }],
     ["POST", /^\/api\/comportement$/, (m, b) => {
       exigerParent(); const e = getEnfant(b.enfant), comp = R().comportements.find(x => x.code === b.code); if (!comp) throw new Err(400, "code inconnu");
       const delta = +comp.xp, p = mouvement(e, delta, Math.trunc(delta * R().ratio_comportement), "comportement", comp.nom); return { delta, cents: p, raison: comp.nom, enfant: resume(e), _sauver: true };
     }],
-    ["POST", /^\/api\/fond$/, (m, f) => { const e = getEnfant(f.enfant); if (!resume(e).fonds_debloques.includes(f.fond)) throw new Err(400, "fond pas encore débloqué"); E.fond[e.id] = f.fond; return { ...resume(e), _sauver: true }; }],
-    ["POST", /^\/api\/avatar$/, (m, a) => { const e = getEnfant(a.enfant); if (!resume(e).avatars_debloques.includes(a.avatar)) throw new Err(400, "avatar pas encore débloqué"); E.profil[e.id] = a.avatar; return { ...resume(e), _sauver: true }; }],
-    ["GET", /^\/api\/historique$/, (m, b, q) => { getEnfant(q.get("enfant")); return E.xp.filter(x => x.enfant === q.get("enfant")).slice(-(+q.get("n") || 30)).reverse().map(({ delta, cents, type, raison, detail, ts }) => ({ delta, cents, type, raison, detail, ts })); }],
+    ["POST", /^\/api\/fond$/, (m, f) => { const e = getEnfant(f.enfant); if (!resume(e).fonds_debloques.includes(f.fond)) throw new Err(400, "fond pas encore débloqué"); E.fond[e.id] = f.fond; noter({ t: "fond", enfant: e.id, fond: f.fond }); return { ...resume(e), _sauver: true }; }],
+    ["POST", /^\/api\/avatar$/, (m, a) => { const e = getEnfant(a.enfant); if (!resume(e).avatars_debloques.includes(a.avatar)) throw new Err(400, "avatar pas encore débloqué"); E.profil[e.id] = a.avatar; noter({ t: "avatar", enfant: e.id, avatar: a.avatar }); return { ...resume(e), _sauver: true }; }],
+    ["GET", /^\/api\/historique$/, (m, b, q) => { getEnfant(q.get("enfant")); return E.xp.filter(x => x.enfant === q.get("enfant") && x.type !== "report").slice(-(+q.get("n") || 30)).reverse().map(({ delta, cents, type, raison, detail, ts }) => ({ delta, cents, type, raison, detail, ts })); }],
     ["GET", /^\/api\/comportements$/, () => R().comportements],
     ["GET", /^\/api\/boutique$/, (m, b, q) => boutique(q.get("enfant"))],
     ["POST", /^\/api\/acheter$/, (m, a) => {
@@ -218,7 +239,7 @@
       const hist = E.xp.filter(x => x.type !== "quiz").slice(-30).reverse().map(({ enfant, delta, cents, type, raison, ts }) => ({ enfant, delta, cents, type, raison, ts }));
       return { reglages: R(), catalogue: catalogue(true), achats, enfants: joueurs().map(e => ({ ...resume(e), profil_bloque_s: Math.max(0, Math.ceil(((ESSAIS_CODE[e.id] || {}).bloque - Date.now()) / 1000) || 0) })), historique: hist, joueurs: joueurs(true), niveaux: NIVEAUX, fonds_perso: E.fonds_perso };
     }],
-    ["GET", /^\/api\/parent\/version$/, () => { exigerParent(); return { actuelle: VERSION + " (tablette)", configure: false, derniere: null, maj: false, nouveautes: [], erreur: null, alteree: ALTEREE }; }],
+    ["GET", /^\/api\/parent\/version$/, () => { exigerParent(); return { actuelle: VERSION + (RELAIS ? " (hors ligne)" : " (tablette)"), configure: false, derniere: null, maj: false, nouveautes: [], erreur: null, alteree: ALTEREE }; }],
     ["POST", /^\/api\/parent\/fonds$/, (m, liste) => {
       exigerParent(); const ids = new Set(E.joueurs.map(j => j.id));
       E.fonds_perso = liste.filter(x => String(x.image || "").startsWith("/photos/")).map(x => ({ id: String(x.id || "p_" + aleatoire(4)).slice(0, 20), nom: String(x.nom || "Mon fond").slice(0, 30), image: x.image,
@@ -264,7 +285,7 @@
         else if (k === "comportements") r[k] = v.filter(x => String(x.nom || "").trim()).map(x => ({ code: x.code || "c_" + aleatoire(3), nom: String(x.nom).trim().slice(0, 40), xp: Math.max(-100, Math.min(100, parseInt(x.xp) || 0)) }));
         else r[k] = k === "ratio_comportement" ? Math.max(0, parseFloat(v) || 0) : Math.max(0, parseInt(v) || 0);
       }
-      E.reglages = r; return { ...r, _sauver: true };
+      E.reglages = r; noter({ t: "reglages", val }); return { ...r, _sauver: true };
     }],
     ["POST", /^\/api\/parent\/catalogue$/, (m, lots) => {
       exigerParent();
@@ -300,18 +321,21 @@
     CLE = await lire("kv", "cle"); if (!CLE) { CLE = aleatoire(32); await ecrire("kv", "cle", CLE); }
     const t = await lire("kv", "etat");
     if (t) { E = { ...VIDE(), ...JSON.parse(t) }; ALTEREE = hmac(CLE, t) !== await lire("kv", "sig"); }
+    if (RELAIS) derniereSynchro = +(await lire("kv", "synchro")) || 0;
     if (E.joueurs.some(j => !j.classe_depuis)) { E.joueurs = E.joueurs.map(j => ({ ...j, classe_depuis: j.classe_depuis || ajd() })); if (!ALTEREE) await sauver(); }
     for (const nom of await req(st("photos").getAllKeys())) URLS[nom] = URL.createObjectURL(await lire("photos", nom));
   })();
 
   const vraiFetch = window.fetch.bind(window);
-  window.fetch = async (entreeReq, init = {}) => {
-    const url = new URL(typeof entreeReq === "string" ? entreeReq : entreeReq.url, location.href);
-    if (!url.pathname.startsWith("/api/")) return vraiFetch(entreeReq, init);
-    const methode = (init.method || "GET").toUpperCase();
-    const reponse = (code, corps) => new Response(JSON.stringify(corps), { status: code, headers: { "Content-Type": "application/json" } });
+  const reponse = (code, corps) => new Response(JSON.stringify(corps), { status: code, headers: { "Content-Type": "application/json" } });
+  // relais : sans le réseau de la maison, la boutique, les bonus/malus et ce qui touche aux comptes attendent le retour
+  const EN_LIGNE_SEULEMENT = /^\/api\/(acheter|comportement|achat\/|parent\/(ajuster|catalogue|joueurs|joueur\/|fonds|photo|export|import|rentree|jeton_ha|ha_signature|maj|https|appareil))/;
+  const BLOQUABLE = /^\/api\/(resultat|temps\/[^/]+\/tic|recre\/[^/]+\/tic|fond|avatar)$/;
+  async function traiterLocal(url, methode, init) {
     try {
       await pret;
+      if (RELAIS && methode !== "GET" && EN_LIGNE_SEULEMENT.test(url.pathname)) throw new Err(503, "Seulement avec le réseau de la maison : ce sera possible au retour.");
+      if (RELAIS && BLOQUABLE.test(url.pathname) && etatSynchro().bloque) throw new Err(423, etatSynchro().message);
       for (const [mth, re, f] of ROUTES) {
         const m = url.pathname.match(re); if (!m || mth !== methode) continue;
         const corps = init.body ? entree(JSON.parse(init.body)) : null;
@@ -321,7 +345,91 @@
       }
       return reponse(404, { detail: "introuvable" });
     } catch (x) { return reponse(x.status || 500, { detail: x.message || "erreur" }); }
-  };
+  }
+
+  if (!RELAIS) {
+    window.fetch = async (entreeReq, init = {}) => {
+      const url = new URL(typeof entreeReq === "string" ? entreeReq : entreeReq.url, location.href);
+      if (!url.pathname.startsWith("/api/")) return vraiFetch(entreeReq, init);
+      return traiterLocal(url, (init.method || "GET").toUpperCase(), init);
+    };
+  } else {
+    // ---------- relais : le serveur d'abord, le moteur local quand il ne répond pas ----------
+    const ENTETES = { "X-Appareil": APPAREIL };
+    let pause = 0, enCours = null, minuterie = null;
+    const oublierAppareil = () => { try { localStorage.removeItem("revisions_appareil"); localStorage.removeItem("revisions_appareil_id"); } catch (x) {} location.reload(); };
+    function synchroniser() {
+      if (enCours) return enCours;
+      enCours = (async () => {
+        await pret;
+        const lot = (E.journal || []).slice(0, 300); lot.forEach(x => { x.envoi = true; });
+        if (lot.length) {
+          const r = await vraiFetch("/api/sync/envoyer", { method: "POST", headers: { ...ENTETES, "Content-Type": "application/json" }, body: JSON.stringify({ evenements: lot }) });
+          if (r.status === 401) return oublierAppareil();
+          if (!r.ok) throw new Error(`envoi ${r.status}`);
+          const recus = new Set((await r.json()).recus || []);
+          E.journal = (E.journal || []).filter(x => !recus.has(x.id)); await sauver();
+        }
+        const r = await vraiFetch("/api/sync/etat", { headers: ENTETES, cache: "no-store" });
+        if (r.status === 401) return oublierAppareil();
+        if (!r.ok) throw new Error(`état ${r.status}`);
+        const s = await r.json();
+        E = { ...VIDE(), ...s.etat, journal: E.journal || [] }; ALTEREE = false;
+        derniereSynchro = Date.now(); await ecrire("kv", "synchro", derniereSynchro); await sauver();
+        enLigne = true; pause = 0;
+      })().catch(() => { enLigne = false; }).finally(() => { enCours = null; (E.journal || []).forEach(x => { delete x.envoi; }); bandeau(); });
+      return enCours;
+    }
+    const planifier = () => { clearTimeout(minuterie); minuterie = setTimeout(synchroniser, 4000); };
+    window.fetch = async (entreeReq, init = {}) => {
+      const url = new URL(typeof entreeReq === "string" ? entreeReq : entreeReq.url, location.href);
+      if (url.origin !== location.origin || !url.pathname.startsWith("/api/") || url.pathname.startsWith("/api/sync/")) return vraiFetch(entreeReq, init);
+      const methode = (init.method || (typeof entreeReq === "object" && entreeReq.method) || "GET").toUpperCase();
+      if (Date.now() >= pause) {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+        try {
+          const r = await vraiFetch(entreeReq, { ...init, signal: ctl.signal });
+          if (![502, 503, 504].includes(r.status)) {
+            if (enLigne !== true) { enLigne = true; synchroniser(); } else if (methode !== "GET") planifier();
+            bandeau(); return r;
+          }
+        } catch (x) {
+          // un envoi parti mais sans réponse a peut-être été enregistré : on ne le rejoue pas en local
+          if (x.name === "AbortError" && methode !== "GET") return reponse(504, { detail: "Le serveur ne répond pas : réessaie dans un instant." });
+        } finally { clearTimeout(t); }
+        enLigne = false; pause = Date.now() + 30000; bandeau();
+      }
+      const rep = await traiterLocal(url, methode, init); bandeau(); return rep;
+    };
+    function bandeau() {
+      if (!document.body) return;
+      const s = etatSynchro(), n = (E.journal || []).length;
+      let b = document.getElementById("relais-bandeau"), voile = document.getElementById("relais-voile");
+      if (enLigne !== false) { if (b) b.remove(); if (voile) voile.remove(); return; }
+      if (!b) {
+        b = document.createElement("div"); b.id = "relais-bandeau";
+        b.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:9998;color:#fff;padding:6px 12px;border-radius:12px;font:600 14px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.3);max-width:calc(100vw - 20px)";
+        b.onclick = () => { pause = 0; synchroniser(); };
+        document.body.appendChild(b);
+      }
+      b.style.background = s.bloque ? "#b3261e" : "#37306b";
+      b.textContent = s.bloque ? `📶 ${s.message}` : `📴 Hors ligne${n ? ` · ${n} en attente d'envoi` : ""}`;
+      if (s.bloque && location.pathname === "/") {
+        if (!voile) {
+          voile = document.createElement("div"); voile.id = "relais-voile";
+          voile.style.cssText = "position:fixed;inset:0;z-index:9997;background:rgba(20,18,40,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font:600 20px system-ui,sans-serif";
+          document.body.appendChild(voile);
+        }
+        voile.innerHTML = `<div style="font-size:56px">📶</div><div>${s.message}</div><button style="font:600 18px system-ui;padding:10px 20px;border-radius:12px;border:0">Réessayer</button><a href="/parents" style="color:#c9c2ff;font-size:16px">🔒 Parents</a>`;
+        voile.querySelector("button").onclick = () => { pause = 0; synchroniser(); };
+      } else if (voile) voile.remove();
+    }
+    pret.then(() => synchroniser());
+    window.addEventListener("online", () => { pause = 0; synchroniser(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") synchroniser(); });
+    setInterval(() => { if (document.visibilityState === "visible") synchroniser(); }, 120000);
+    window.addEventListener("load", bandeau);
+  }
 
   // ---------- hors ligne : l'appli est gardée dans l'appareil, et une nouvelle version s'installe toute seule ----------
   // Le navigateur regarde s'il y a une nouvelle version (au lancement, au retour sur l'appli, toutes les heures si

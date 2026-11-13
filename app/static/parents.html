@@ -62,6 +62,7 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.8.0"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
 <script>
@@ -730,8 +731,44 @@ async function rMaj(forcer) {
 function suivreMaj() { clearTimeout(suiviMaj); suiviMaj = setTimeout(() => { if (onglet === "reglages" && sous === "maj") rMaj(); }, 3000); }
 
 // ---------- la voix : c'est la synthèse vocale de l'appareil qui parle ; le choix est gardé sur cet appareil ----------
+function blocHorsLigne() {
+  const ici = (() => { try { return localStorage.getItem("revisions_appareil"); } catch (x) { return null; } })();
+  if (location.protocol !== "https:") return `<div class="carte"><h2>📴 Hors ligne sur un téléphone</h2><p class="doux">Ouvre Révisions avec son adresse <b>https://</b> sur le téléphone, puis reviens ici pour l'activer.</p></div>`;
+  return `<div class="carte"><h2>📴 Hors ligne sur cet appareil</h2>
+    <p class="doux">Sans le réseau de la maison (voiture, vacances), les enfants continuent à jouer : parties, XP, récré, temps d'écran et réglages parents.
+    La boutique et les bonus/malus attendent le retour. Tout part au serveur dès que l'appareil revient sur le Wi-Fi de la maison ;
+    après <b>7 jours</b> sans y repasser, les jeux se bloquent jusqu'à la prochaine synchro.</p>
+    ${ici ? `<p>✅ Activé sur cet appareil.</p><p><button class="b" id="hl-off">Désactiver sur cet appareil</button></p>`
+      : `<div class="ligne"><label style="flex:2">Nom de l'appareil <input id="hl-nom" placeholder="Téléphone de …"></label></div><p><button class="b p" id="hl-on">Activer sur cet appareil</button></p>`}
+    <div id="hl-liste"></div></div>`;
+}
+async function brancherHorsLigne() {
+  const on = $("#hl-on"), off = $("#hl-off");
+  if (on) on.onclick = async () => {
+    on.disabled = true;
+    try {
+      const r = await api("/api/parent/appareil", { nom: $("#hl-nom").value });
+      localStorage.setItem("revisions_appareil", r.jeton); localStorage.setItem("revisions_appareil_id", r.id);
+      toast("Hors ligne activé ✅"); setTimeout(() => location.reload(), 700);
+    } catch (x) { toast(x.message); on.disabled = false; }
+  };
+  if (off) off.onclick = async () => {
+    const id = localStorage.getItem("revisions_appareil_id");
+    try { if (id) await api(`/api/parent/appareil/${id}/retirer`, {}); } catch (x) { /* hors ligne : désactivé ici quand même */ }
+    localStorage.removeItem("revisions_appareil"); localStorage.removeItem("revisions_appareil_id");
+    try { for (const r of await navigator.serviceWorker.getRegistrations()) if (new URL(r.scope).pathname === "/") await r.unregister(); indexedDB.deleteDatabase("revisions-relais"); } catch (x) {}
+    toast("Hors ligne désactivé"); setTimeout(() => location.reload(), 700);
+  };
+  const z = $("#hl-liste"); if (!z) return;
+  try {
+    const l = await api("/api/parent/appareils");
+    z.innerHTML = l.length ? `<p class="doux">Appareils hors ligne :</p>` + l.map(a => `<div class="ligne"><span style="flex:1">${esc(a.nom)} <span class="doux">· synchro ${a.synchro ? esc(a.synchro.replace("T", " ").slice(0, 16)) : "pas encore"}</span></span><button class="b" data-retirer="${esc(a.id)}">Retirer</button></div>`).join("") : "";
+    z.querySelectorAll("[data-retirer]").forEach(b => b.onclick = async () => { try { await api(`/api/parent/appareil/${b.dataset.retirer}/retirer`, {}); } catch (x) { toast(x.message); } brancherHorsLigne(); });
+  } catch (x) { /* hors ligne : la liste attendra */ }
+}
+
 async function rHttps() {
-  const e = await api("/api/https");
+  let e; try { e = await api("/api/https"); } catch (x) { e = { actif: false }; }
   const suggestion = e.actif ? e.adresses.join(", ") : location.hostname;
   m.innerHTML = `<div class="carte"><h2>🔒 HTTPS et hors ligne</h2>
     <p class="doux">En HTTPS, Révisions s'installe sur les téléphones et marche <b>sans réseau</b>. Pas de nom de domaine à acheter :
@@ -746,7 +783,8 @@ async function rHttps() {
     <p class="doux">Le nom ou l'IP que vous tapez pour ouvrir Révisions (plusieurs possibles, séparés par des virgules). Port : 8443
       si Révisions est ouvert directement, 443 s'il passe par un proxy (Caddy, nginx…) qui utilise son certificat.</p>
     ${e.actif ? `<p class="doux">⚠️ Changer les adresses crée une <b>nouvelle autorité</b> : il faudra la réinstaller sur chaque téléphone.</p>` : ""}
-    <p><button class="b p" id="h-ok">${e.actif ? "Mettre à jour" : "Activer le HTTPS"}</button></p><div id="h-retour"></div></div>`;
+    <p><button class="b p" id="h-ok">${e.actif ? "Mettre à jour" : "Activer le HTTPS"}</button></p><div id="h-retour"></div></div>${blocHorsLigne()}`;
+  brancherHorsLigne();
   if (e.actif) api("/api/parent/https/verifier").then(v => {
     const z = $("#h-verif"); if (!z) return;
     z.innerHTML = v.resultats.map(r => `<p>${r.ok ? "✅" : "⚠️"} ${esc(r.message)}</p>`).join("");
@@ -811,6 +849,22 @@ function rCode() {
 }
 
 demarrer().catch(e => m.textContent = "Erreur : " + e.message);
+
+// 0.8 : ouvert en http:// alors qu'une adresse https:// existe → bandeau pour y passer (hors ligne, installation sur les téléphones)
+(async () => {
+  if (location.protocol !== "http:" || window.AUTONOME) return;
+  let url = null;
+  try {
+    const ctl = new AbortController(); setTimeout(() => ctl.abort(), 3000);
+    await fetch(`https://${location.hostname}/api/https`, { mode: "no-cors", signal: ctl.signal }); url = `https://${location.hostname}/parents`;
+  } catch (x) {
+    try { const e = await (await fetch("/api/https")).json(); if (e.actif) url = "/installer"; } catch (y) { /* rien à proposer */ }
+  }
+  if (!url) return;
+  const d = document.createElement("div"); d.className = "carte bandeau-maj";
+  d.innerHTML = `<b>🔒 Révisions existe en HTTPS</b> : plus sûr, et utilisable sans réseau sur les téléphones. <a href="${url}">${url.startsWith("https") ? "Ouvrir en HTTPS" : "Installer sur les téléphones"}</a>`;
+  $("#maj").before(d);
+})();
 </script>
 </body>
 </html>

@@ -9,7 +9,7 @@ import { minify } from "terser";
 const ICI = dirname(fileURLToPath(import.meta.url)), RACINE = join(ICI, ".."), SRC = join(RACINE, "app", "static"), OUT = join(ICI, "www");
 const VERSION = readFileSync(join(RACINE, "VERSION"), "utf8").trim();
 const BANNIERE = `/* Révisions ${VERSION} — licence PolyForm Noncommercial 1.0.0 : libre pour les familles et les écoles, pas d'usage commercial. */\n`;
-const lire = f => readFileSync(join(SRC, f), "utf8");
+const lire = f => readFileSync(join(SRC, f), "utf8").replace(/<!--relais-->[\s\S]*?<!--\/relais-->\n?/g, "");   // le relais ne sert qu'à la version serveur
 const remplace = (s, a, b) => { if (!s.includes(a)) throw new Error(`motif introuvable : ${a}`); return s.split(a).join(b); };
 const mini = async code => BANNIERE + (await minify(code, { compress: { passes: 2 }, mangle: true, format: { comments: false } })).code;
 

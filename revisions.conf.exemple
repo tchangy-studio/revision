@@ -7,6 +7,8 @@
 
 # Port de l'appli sur la machine (http://<ip-de-la-machine>:PORT)
 PORT=8010
+# Port HTTPS (https://<ip-ou-nom>:HTTPS_PORT), actif une fois l'adresse choisie dans l'espace parents → Réglages → HTTPS
+# HTTPS_PORT=8443
 
 # Fuseau horaire au format POSIX (l'image Docker n'a pas la base des fuseaux)
 # France : CET-1CEST,M3.5.0,M10.5.0/3

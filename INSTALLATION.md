@@ -45,6 +45,22 @@ Pas de serveur ? La **version tablette** (plus bas) fait tourner les mêmes jeux
 - Les modèles 3D et photos de la boutique ne sont pas fournis : chacun met ses propres lots
   (attention aux licences des fichiers téléchargés).
 
+## HTTPS et hors ligne (téléphones)
+
+Espace parents → Réglages → 🔒 **HTTPS et hors ligne**.
+
+1. **Adresse** : celle qu'on tape pour ouvrir Révisions (`revisions.maison`, `192.168.1.20`… plusieurs possibles). Révisions crée
+   l'autorité de la maison, **limitée à ces adresses** : installée sur un téléphone, elle ne peut rien certifier d'autre.
+   Le HTTPS répond sur le port 8443 (`HTTPS_PORT` dans revisions.conf). Rien à acheter, pas de nom de domaine.
+2. **Installer l'autorité** sur chaque appareil : page `/installer` (QR code, étapes Android, iPhone/iPad, Windows, Mac).
+3. **Hors ligne** : sur le téléphone, ouvrir l'adresse en https://, puis dans ce même réglage « Activer sur cet appareil ».
+   Sans le réseau de la maison, parties, XP, récré, temps d'écran et réglages parents continuent ; boutique et bonus/malus
+   attendent le retour. Tout est envoyé au retour sur le Wi-Fi de la maison. Après 7 jours sans synchro, les jeux se bloquent.
+
+Révisions derrière un proxy (Caddy, nginx) qui fait déjà son propre HTTPS : rien à régler ici, ouvrir l'adresse https://
+du proxy (c'est alors le certificat du proxy qu'on installe sur les téléphones) ; le hors ligne s'active pareil.
+Le réglage vérifie l'adresse et explique ce cas.
+
 ## Home Assistant (facultatif)
 
 1. Dans `revisions.conf`, mettre l'adresse IP de Home Assistant dans `HA_IPS`, puis `docker compose up -d`.
