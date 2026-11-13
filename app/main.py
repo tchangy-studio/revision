@@ -135,7 +135,7 @@ def resume(c, e):
     fonds_ok = [f for f, n in FONDS if niveau >= n] + [f["id"] for f in perso if niveau >= int(f.get("niveau", 1))]
     rf = c.execute("SELECT fond FROM fond WHERE enfant=?", (e["id"],)).fetchone()
     fond_choisi = rf[0] if rf and rf[0] in fonds_ok else "nuit"
-    jeux_jour = [r[0] for r in c.execute("SELECT raison FROM xp WHERE enfant=? AND type='quiz' AND date(ts)=date('now','localtime') ORDER BY id", (e["id"],))]
+    jeux_jour = [r[0] for r in c.execute("SELECT raison FROM xp WHERE enfant=? AND type='quiz' AND date(ts)=date('now','localtime') ORDER BY ts, id", (e["id"],))]
     parties_jeu = {j: jeux_jour.count(j) for j in set(jeux_jour)}
     gains = q("SELECT SUM(cents) FROM xp WHERE enfant=?")
     depenses = q("SELECT SUM(prix) FROM achat WHERE enfant=?")
