@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.8.1
+- **Tablettes Family Link** : Android y interdit d'installer l'autorité HTTPS. Le hors ligne marche maintenant aussi en
+  `http://`, si Chrome considère l'adresse comme sûre : `chrome://flags` → *Insecure origins treated as secure* →
+  `http://revisions.home` → *Enabled* → Relaunch, puis ouvrir `http://revisions.home/installer`.
+
 ## 0.8.0 — 13/11/2026
 - **HTTPS sans rien acheter** : espace parents → Réglages → 🔒 HTTPS et hors ligne. On choisit l'adresse qu'on tape pour ouvrir Révisions (nom ou IP) ; Révisions crée l'autorité de la maison, limitée à cette adresse (elle ne peut rien certifier d'autre), et un certificat renouvelé tout seul. HTTPS sur le port 8443 ; l'adresse en http:// continue de marcher.
 - **Page d'installation** `/installer` avec un QR code et les étapes pour Android, iPhone/iPad, Windows et Mac (profil iPhone fourni).

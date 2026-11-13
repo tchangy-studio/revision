@@ -10,7 +10,7 @@
   const RELAIS = !!window.REVISIONS_RELAIS;
   const lireLS0 = k => { try { return localStorage.getItem(k); } catch (x) { return null; } };
   const APPAREIL = RELAIS ? lireLS0("revisions_appareil") : null;
-  if (RELAIS && (!APPAREIL || location.protocol !== "https:" || !window.indexedDB)) return;   // appareil non inscrit : version serveur normale
+  if (RELAIS && (!APPAREIL || !window.isSecureContext || !window.indexedDB)) return;   // appareil non inscrit : version serveur normale
   if (!RELAIS) window.AUTONOME = true;
 
   // ---------- SHA-256 / HMAC (sans dépendance, marche aussi hors HTTPS) ----------
@@ -451,7 +451,7 @@
     }
     ecrireLS(VUE, VERSION);
   });
-  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  if ("serviceWorker" in navigator && window.isSecureContext) {   // https://, localhost, ou adresse autorisée dans Chrome
     const dejaInstallee = !!navigator.serviceWorker.controller;
     let nouvelle = false;
     navigator.serviceWorker.register("sw.js").then(reg => {

@@ -739,7 +739,7 @@ function suivreMaj() { clearTimeout(suiviMaj); suiviMaj = setTimeout(() => { if 
 // ---------- la voix : c'est la synthèse vocale de l'appareil qui parle ; le choix est gardé sur cet appareil ----------
 function blocHorsLigne() {
   const ici = (() => { try { return localStorage.getItem("revisions_appareil"); } catch (x) { return null; } })();
-  if (location.protocol !== "https:") return `<div class="carte"><h2>📴 Hors ligne sur un téléphone</h2><p class="doux">Ouvre Révisions avec son adresse <b>https://</b> sur le téléphone, puis reviens ici pour l'activer.</p></div>`;
+  if (!window.isSecureContext) return `<div class="carte"><h2>📴 Hors ligne sur un téléphone</h2><p class="doux">Ouvre Révisions avec son adresse <b>https://</b> sur le téléphone, puis reviens ici pour l'activer.</p></div>`;
   return `<div class="carte"><h2>📴 Hors ligne sur cet appareil</h2>
     <p class="doux">Sans le réseau de la maison (voiture, vacances), les enfants continuent à jouer : parties, XP, récré, temps d'écran et réglages parents.
     La boutique et les bonus/malus attendent le retour. Tout part au serveur dès que l'appareil revient sur le Wi-Fi de la maison ;
@@ -858,7 +858,7 @@ demarrer().catch(e => m.textContent = "Erreur : " + e.message);
 
 // 0.8 : ouvert en http:// alors qu'une adresse https:// existe → bandeau pour y passer (hors ligne, installation sur les téléphones)
 (async () => {
-  if (location.protocol !== "http:" || window.AUTONOME) return;
+  if (window.isSecureContext || window.AUTONOME) return;   // http:// autorisé dans Chrome : pas de bandeau
   let url = null;
   try {
     const ctl = new AbortController(); setTimeout(() => ctl.abort(), 3000);

@@ -71,10 +71,10 @@ async function demarrer() {
       <b>espace parents → Réglages → 🔒 HTTPS et hors ligne</b>.</p></div>`;
     return;
   }
-  const deja = location.protocol === "https:";
+  const deja = window.isSecureContext;   // https:// avec l'autorité, ou http:// autorisé dans Chrome (tablette Family Link)
   const ici = location.href.split("#")[0];
   $("#contenu").innerHTML = `
-    ${deja ? `<div class="carte"><p class="ok">✅ Cet appareil ouvre déjà Révisions en HTTPS : l'autorité est installée.</p>
+    ${deja ? `<div class="carte"><p class="ok">✅ Cet appareil ouvre déjà Révisions de façon sécurisée : rien à installer.</p>
       <p><a class="bouton" href="/">Ouvrir Révisions</a></p></div>` : ""}
     <div class="carte"><h2>Sur un autre appareil ?</h2><div class="qr"><img src="/qr.svg?texte=${encodeURIComponent(ici)}" alt="QR code de cette page">
       <p class="doux">Scanne ce code avec le téléphone à installer : il ouvre cette page.<br><code>${esc(ici)}</code></p></div></div>
