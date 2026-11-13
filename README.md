@@ -22,27 +22,40 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas besoin d'Interne
 - **Récré** : des mini-jeux quand l'objectif du jour est atteint, et une **récré bonus** quand les révisions du jour sont finies.
 - **Pièces** à dépenser dans une **boutique** remplie par les parents (temps d'écran, objets, tirage au sort…).
 - Un jeu ne rapporte plus de points s'il est refait juste après lui-même ni au-delà de quelques parties par jour (réglable).
+- **Temps d'utilisation** : une limite par jour et par enfant (1 h au départ), comptée sur le serveur même quand les enfants
+  se partagent la tablette ; l'appli prévient 5 minutes avant la fin et laisse finir la partie en cours.
+- **Heures d'ouverture** (8 h – 19 h 30 au départ) : en dehors, l'appli dit que ce n'est pas l'heure de jouer.
+- **Code secret en images** (facultatif) : l'enfant ouvre son profil en touchant ses deux images ; après 3 erreurs, le profil
+  est bloqué 5 minutes (un parent peut le rouvrir tout de suite).
+- Chaque jeu commence par sa règle, affichée et lue ; en jeu, l'appli passe en plein écran et l'écran ne se met pas en veille.
 
 **Pour les parents** (espace protégé par un code PIN, redemandé dès qu'on quitte la page ou après 10 min sans rien faire)
+- Quatre onglets : **📅 Aujourd'hui** (lots à préparer, temps de chaque enfant avec +15 min d'un toucher, bonus / malus,
+  profils bloqués), **👧 Enfants**, **🛍️ Boutique**, **⚙️ Réglages**.
 - Joueurs (classe, compte de test, suppression avec archive), boutique (prix, photos), fonds d'écran perso, barème, comportements
-  (bonus / malus comme « Met la table » ou « N'écoute pas »).
-- Achats à préparer, historique.
+  (bonus / malus comme « Met la table » ou « N'écoute pas »), historique.
+- **Voix** : choisir la voix française de l'appareil, l'écouter, et les étapes pour en installer une plus naturelle.
 - **Rentrée** : à partir du 1er septembre, l'appli propose de passer chaque enfant dans la classe au-dessus.
-- Bandeau quand une **nouvelle version** est disponible, avec les nouveautés.
+- **Mise à jour en un clic**, avec un bandeau et les nouveautés quand une version sort.
 
-**Deux façons de l'utiliser**
+**Trois façons de l'utiliser**
 - **Avec un serveur** (Docker) : les données sont sur le serveur, plusieurs tablettes peuvent jouer.
+- **Hors ligne sur les téléphones** (avec un serveur) : ouvert en `https://` (HTTPS « maison » créé par l'appli, rien à
+  acheter, page `/installer` avec QR code), on l'active appareil par appareil. En voiture ou en vacances, les enfants jouent
+  quand même ; tout est renvoyé au serveur au retour sur le Wi-Fi de la maison, chaque partie comptée une seule fois, avec
+  les plafonds du jour où elle a été jouée.
 - **Version tablette** : les mêmes jeux sans serveur, tout est gardé dans l'appareil, avec un onglet Sauvegarde.
   À ouvrir sur https://tchangy-studio.github.io/revisions-tablette/ (elle se met à jour toute seule), ou sur `/tablette` d'un serveur pour l'essayer.
 
-**Home Assistant** (facultatif) : tirelire, révisions du jour, récré et niveau de chaque enfant, un bouton par bonus / malus,
-les lots à préparer et une notification quand un enfant achète. Avec l'intégration
+**Home Assistant** (facultatif) : tirelire, révisions du jour, récré et niveau de chaque enfant, temps utilisé et restant
+(avec la limite réglable et du temps à donner en plus), un bouton par bonus / malus, « Débloquer le profil », les lots à
+préparer, une notification quand un enfant achète, et la mise à jour dans Paramètres → Mises à jour. Avec l'intégration
 [revisions-ha](https://github.com/tchangy-studio/revisions-ha) (installable depuis HACS / Marketplace).
 L'accès de Home Assistant est protégé par son adresse IP **et** un jeton (voir [INSTALLATION.md](INSTALLATION.md#home-assistant-facultatif)).
 
 Aucune dépendance côté navigateur, aucun service extérieur : un conteneur Docker (FastAPI + SQLite) et un navigateur avec une voix française.
 
-👉 Installation : [INSTALLATION.md](INSTALLATION.md) · Nouveautés : [NOUVEAUTES.md](NOUVEAUTES.md)
+👉 Installation : [INSTALLATION.md](INSTALLATION.md) (HTTPS et hors ligne : [ici](INSTALLATION.md#https-et-hors-ligne-téléphones)) · Nouveautés : [NOUVEAUTES.md](NOUVEAUTES.md)
 
 ## Mettre à jour
 
