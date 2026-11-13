@@ -80,6 +80,7 @@ async function api(u, body) {
 
 // ---------- le code est redemandé dès qu'on quitte l'espace parents (ou après 1 min dans une autre appli) ----------
 function oublierSession() {   // en quittant la page : rien d'asynchrone possible, d'où sendBeacon
+  try { if (sessionStorage.getItem("revisions_garder_session")) return; } catch (e) {}   // rechargement demandé par un réglage (hors ligne)
   if (window.AUTONOME) { try { sessionStorage.removeItem("parent_jusqu"); } catch (e) {} }
   else navigator.sendBeacon("/api/parent/logout");
 }
@@ -93,8 +94,13 @@ document.addEventListener("visibilitychange", () => {
 });
 
 async function demarrer() {
+  let rouvrir = null; try { rouvrir = sessionStorage.getItem("revisions_garder_session"); sessionStorage.removeItem("revisions_garder_session"); } catch (x) {}
   const e = await api("/api/parent/etat");
-  if (e.connecte) { $("#nav").hidden = false; return charger(); }
+  if (e.connecte) {
+    $("#nav").hidden = false;
+    if (!rouvrir) return charger();
+    await charger(); document.querySelector('#nav button[data-t="reglages"]').click(); return ouvrirSous(rouvrir);
+  }
   $("#nav").hidden = true;
   let pin = "";
   m.innerHTML = `<div id="login" class="carte"><h2>${e.pin_defini ? "Code parent" : "Choisis un code parent"}</h2>
@@ -749,7 +755,7 @@ async function brancherHorsLigne() {
     try {
       const r = await api("/api/parent/appareil", { nom: $("#hl-nom").value });
       localStorage.setItem("revisions_appareil", r.jeton); localStorage.setItem("revisions_appareil_id", r.id);
-      toast("Hors ligne activé ✅"); setTimeout(() => location.reload(), 700);
+      toast("Hors ligne activé ✅"); sessionStorage.setItem("revisions_garder_session", "https"); setTimeout(() => location.reload(), 700);
     } catch (x) { toast(x.message); on.disabled = false; }
   };
   if (off) off.onclick = async () => {
@@ -757,7 +763,7 @@ async function brancherHorsLigne() {
     try { if (id) await api(`/api/parent/appareil/${id}/retirer`, {}); } catch (x) { /* hors ligne : désactivé ici quand même */ }
     localStorage.removeItem("revisions_appareil"); localStorage.removeItem("revisions_appareil_id");
     try { for (const r of await navigator.serviceWorker.getRegistrations()) if (new URL(r.scope).pathname === "/") await r.unregister(); indexedDB.deleteDatabase("revisions-relais"); } catch (x) {}
-    toast("Hors ligne désactivé"); setTimeout(() => location.reload(), 700);
+    toast("Hors ligne désactivé"); sessionStorage.setItem("revisions_garder_session", "https"); setTimeout(() => location.reload(), 700);
   };
   const z = $("#hl-liste"); if (!z) return;
   try {
