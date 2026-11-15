@@ -13,6 +13,8 @@ const MINIS = {
     regle: "Aide la tortue 🐢 à trouver la pizza 🍕 ! Touche les flèches pour la faire avancer. Elle ne peut pas traverser les murs : cherche le bon chemin." },
   taquin: { nom: "Taquin", ico: "🧩", jeu: miniTaquin,
     regle: "Il y a une case vide. Touche une case juste à côté du trou pour la faire glisser. Remets toutes les cases dans l'ordre : 1, 2, 3… jusqu'à 8." },
+  chemin: { nom: "Chemin des nombres", ico: "🐍", jeu: miniChemin,
+    regle: "Pose ton doigt sur le 1 et glisse pour tracer un chemin : passe par le 2, puis le 3… jusqu'au dernier nombre. Le chemin doit passer par toutes les cases, une seule fois chacune ! Pour corriger, reviens en arrière avec ton doigt." },
 };
 let RECRE = null, recreTimer = null;
 const grand = () => enfant && !["PS", "MS", "GS"].includes(enfant.niveau_scolaire);   // un peu plus dur pour les grands
@@ -171,5 +173,69 @@ function miniTaquin(zone) {
     });
   };
   zone.innerHTML = `<p class="centre">Remets les cases dans l'ordre de 1 à 8 ! <span id="tq-coups">0</span> coups</p><div class="taquin"></div>`;
+  dessin();
+}
+
+// ---------- Chemin des nombres ----------
+// Un chemin unique passe par toutes les cases ; on le fabrique au hasard (serpentin puis « backbite »),
+// puis on pose quelques numéros dessus. L'enfant trace du 1 au dernier numéro en remplissant toute la grille.
+function miniChemin(zone) {
+  const niv = enfant ? enfant.niveau_scolaire : "CE2";
+  const N = ["PS", "MS", "GS"].includes(niv) ? 4 : ["CP", "CE1"].includes(niv) ? 5 : 6;
+  const K = N === 4 ? 4 : N === 5 ? 6 : 8;                       // nombre de numéros posés
+  const id = (y, x) => y * N + x, yx = c => [Math.floor(c / N), c % N];
+  const voisins = c => { const [y, x] = yx(c); return [[y - 1, x], [y + 1, x], [y, x - 1], [y, x + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N).map(([a, b]) => id(a, b)); };
+  // 1) chemin hamiltonien au hasard
+  let ch = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) ch.push(id(y, y % 2 ? N - 1 - x : x));
+  for (let k = 0; k < 30 * N * N; k++) {
+    if (Math.random() < .5) ch.reverse();
+    const v = pick(voisins(ch[0])), i = ch.indexOf(v);
+    if (i > 1) ch = ch.slice(0, i).reverse().concat(ch.slice(i));
+  }
+  // 2) numéros : début, fin, et des étapes à peu près régulières
+  const nums = {}; const pas = (ch.length - 1) / (K - 1);
+  for (let n = 0; n < K; n++) nums[ch[Math.round(n * pas)]] = n + 1;
+  // 3) jeu
+  let trace = [], debut = null;
+  zone.innerHTML = `<p class="centre">Relie les nombres de 1 à ${K} en passant par <b>toutes</b> les cases !</p>
+    <div class="chemin"><svg id="ch-svg" viewBox="0 0 ${N} ${N}"></svg></div>
+    <p class="centre"><button id="ch-annule">↩️ Annuler</button> <button id="ch-raz">🧽 Effacer</button></p>`;
+  const svg = $("#ch-svg");
+  const centre = c => { const [y, x] = yx(c); return `${x + .5},${y + .5}`; };
+  const attendu = () => { let n = 1; trace.forEach(c => { if (nums[c] === n) n++; }); return n; };
+  const dessin = () => {
+    let s = "";
+    for (let c = 0; c < N * N; c++) { const [y, x] = yx(c); s += `<rect x="${x + .03}" y="${y + .03}" width=".94" height=".94" rx=".12" class="${trace.includes(c) ? "ch-on" : "ch-off"}"/>`; }
+    if (trace.length) s += `<polyline points="${trace.map(centre).join(" ")}" class="ch-ligne"/>`;
+    if (trace.length === 1) { const [y, x] = yx(trace[0]); s += `<circle cx="${x + .5}" cy="${y + .5}" r=".2" fill="var(--vert)"/>`; }
+    for (const [c, n] of Object.entries(nums)) { const [y, x] = yx(+c); s += `<circle cx="${x + .5}" cy="${y + .5}" r=".34" class="ch-num ${trace.includes(+c) ? "fait" : ""}"/><text x="${x + .5}" y="${y + .62}" class="ch-txt">${n}</text>`; }
+    svg.innerHTML = s;
+  };
+  const gagne = () => trace.length === N * N && attendu() === K + 1;
+  const ajoute = c => {
+    const fin = trace[trace.length - 1];
+    if (c === fin) return;
+    if (trace.length > 1 && c === trace[trace.length - 2]) { trace.pop(); return dessin(); }     // on revient en arrière
+    const i = trace.indexOf(c); if (i >= 0) { trace = trace.slice(0, i + 1); return dessin(); }   // on retouche le chemin : on coupe là
+    if (!voisins(fin).includes(c)) return;
+    if (nums[c] && nums[c] !== attendu()) return;            // pas le bon numéro
+    if (attendu() > K) return;                                // le dernier numéro est déjà atteint
+    trace.push(c); dessin();
+    if (!debut) debut = Date.now();
+    if (gagne()) { suivre = false; const s = Math.round((Date.now() - debut) / 1000); bravoMini(zone, `Bravo, grille remplie en ${s} secondes !`, () => miniChemin(zone)); }
+    else if (attendu() > K) dire("Il reste des cases vides ! Reviens en arrière et passe partout.");
+  };
+  const caseSous = e => { const r = svg.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * N), y = Math.floor((e.clientY - r.top) / r.height * N); return x >= 0 && y >= 0 && x < N && y < N ? id(y, x) : null; };
+  let suivre = false;
+  svg.onpointerdown = e => {
+    const c = caseSous(e); if (c === null || gagne()) return;
+    if (!trace.length) { if (nums[c] !== 1) return dire("Commence sur le 1 !"); trace = [c]; dessin(); }
+    else ajoute(c);
+    suivre = true; svg.setPointerCapture(e.pointerId);
+  };
+  svg.onpointermove = e => { if (!suivre) return; const c = caseSous(e); if (c !== null) ajoute(c); };
+  svg.onpointerup = svg.onpointercancel = () => suivre = false;
+  $("#ch-annule").onclick = () => { if (!gagne()) { trace.pop(); dessin(); } };
+  $("#ch-raz").onclick = () => { if (!gagne()) { trace = []; dessin(); } };
   dessin();
 }

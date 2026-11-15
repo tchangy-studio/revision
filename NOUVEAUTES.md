@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.9.2 — 15/11/2026
+- **Nouveau mini-jeu de récré : le Chemin des nombres 🐍.** Avec le doigt, on trace un chemin du 1 jusqu'au dernier
+  nombre, dans l'ordre, en passant par toutes les cases. La grille est différente à chaque partie, et sa taille dépend
+  de la classe : 4 × 4 en maternelle, 5 × 5 en CP et CE1, 6 × 6 à partir du CE2. Le temps mis est affiché à la fin.
+
 ## 0.9.1 — 15/11/2026
 - **Jeux de lettres** : la voix dit maintenant le vrai nom de chaque lettre (« i grec », « double vé », « ache », « ixe »,
   « zède »…). Avant, une lettre seule était lue comme un son : le Y était lu « i ».
