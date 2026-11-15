@@ -6,6 +6,10 @@ Versions 0.x : en construction, tout peut encore bouger.
 - **Nouveau mini-jeu de récré : le Chemin des nombres 🐍.** Avec le doigt, on trace un chemin du 1 jusqu'au dernier
   nombre, dans l'ordre, en passant par toutes les cases. La grille est différente à chaque partie, et sa taille dépend
   de la classe : 4 × 4 en maternelle, 5 × 5 en CP et CE1, 6 × 6 à partir du CE2. Le temps mis est affiché à la fin.
+- **Classement de la récré** : chaque partie de mini-jeu rapporte de 0 à 3 ⭐ selon la réussite, avec des barèmes adaptés
+  à la difficulté de chacun (les grands ont des grilles plus grandes). Le menu de la récré affiche le classement de la semaine
+  entre frères et sœurs (remis à zéro le lundi) et le champion de la semaine dernière. Chaque jeu garde aussi ton record
+  perso (« 🏅 Nouveau record ! »). Les comptes de test ne sont pas classés.
 - **Comptes de test : la récré est toujours ouverte**, sans minimum d'XP ni chrono, pour pouvoir essayer les mini-jeux.
 
 ## 0.9.1 — 15/11/2026

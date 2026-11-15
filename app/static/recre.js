@@ -24,13 +24,15 @@ async function pageRecre() {
   RECRE = await api(`/api/recre/${enfant.id}`);
   if (!RECRE.debloquee) {
     ecran.innerHTML = `<div class="fin carte"><div class="gros">🔒</div><h2>La récré n'est pas encore ouverte</h2>
-      <p>Encore <b>${RECRE.objectif - RECRE.xp_quiz_jour} XP</b> de révisions aujourd'hui pour l'ouvrir !</p></div>`;
-    return;
+      <p>Encore <b>${RECRE.objectif - RECRE.xp_quiz_jour} XP</b> de révisions aujourd'hui pour l'ouvrir !</p></div><div class="carte classement" id="mini-classement"></div>`;
+    return majClassement();
   }
   if (RECRE.secondes_restantes <= 0) return recreFinie();
   ecran.innerHTML = `<div class="carte recre-tete">${RECRE.libre ? "♾️ Récré illimitée (compte de test)" : `⏱️ Récré : <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b> restantes aujourd'hui`}</div>
-    <div class="grille jeux">${Object.entries(MINIS).map(([k, m]) => `<button class="carte jeu" data-m="${k}"><span class="ico">${m.ico}</span>${m.nom}</button>`).join("")}</div>`;
+    <div class="grille jeux">${Object.entries(MINIS).map(([k, m]) => `<button class="carte jeu" data-m="${k}"><span class="ico">${m.ico}</span>${m.nom}</button>`).join("")}</div>
+    <div class="carte classement" id="mini-classement"></div>`;
   ecran.querySelectorAll("[data-m]").forEach(b => b.onclick = () => nav(() => lancerMini(b.dataset.m), MINIS[b.dataset.m].nom));
+  majClassement();
 }
 
 function lancerMini(k, sansRegle) {
@@ -73,6 +75,32 @@ function recreFinie() {
     <p>Tu as bien travaillé et bien joué. Maintenant, va jouer pour de vrai, et reviens demain !</p></div>`;
   dire("La récré est finie pour aujourd'hui ! Reviens demain !");
 }
+// ---------- étoiles et classement de la semaine (entre frères et sœurs ; les comptes de test n'y sont pas) ----------
+const ETOILES = n => "⭐".repeat(n) + "☆".repeat(3 - n);
+const UNITE = { memory: "coups", simon: "points", etoiles: "étoiles attrapées", labyrinthe: "secondes", taquin: "coups", chemin: "secondes" };
+async function majClassement() {
+  const el = $("#mini-classement"); if (!el) return;
+  let r; try { r = await api(`/api/mini/${enfant.id}`); } catch (e) { return el.remove(); }
+  if (!r.classement.length) return el.remove();
+  const med = ["🥇", "🥈", "🥉"];
+  el.innerHTML = `<h3>🏆 Classement de la semaine</h3>` + r.classement.map(x => {
+    const rang = r.classement.filter(y => y.etoiles > x.etoiles).length;
+    return `<div class="cl-ligne ${x.id === enfant.id ? "moi" : ""}"><span>${x.etoiles ? med[rang] || "" : ""} ${x.avatar} ${x.nom}</span><b>${x.etoiles} ⭐</b></div>`;
+  }).join("") + (r.champion ? `<p class="cl-info">👑 Champion de la semaine dernière : <b>${r.champion.avatar} ${r.champion.nom}</b> (${r.champion.etoiles} ⭐)</p>` : "")
+    + `<p class="cl-info">Gagne jusqu'à 3 ⭐ à chaque partie. Le classement repart à zéro le lundi.</p>`;
+}
+// fin d'une partie : étoiles gagnées, record perso (chaque taille de grille a son propre record)
+async function finMini(zone, jeu, variante, etoiles, valeur, texte, rejouer) {
+  zone.querySelectorAll(".mini-res").forEach(x => x.remove());
+  const p = document.createElement("p"); p.className = "centre mini-res"; p.innerHTML = `<span class="mini-et">${ETOILES(etoiles)}</span>`;
+  zone.appendChild(p);
+  if (rejouer) bravoMini(zone, texte, rejouer); else if (texte) dire(texte);
+  try {
+    const r = await api(`/api/mini/${enfant.id}`, { jeu, variante: String(variante), etoiles, valeur });
+    p.innerHTML += r.record ? `<br>🏅 <b>Nouveau record !</b> ${valeur} ${UNITE[jeu]}` : r.premier ? "" : `<br><small>Ton record : ${r.meilleur} ${UNITE[jeu]}</small>`;
+    if (r.record) setTimeout(() => dire("Nouveau record !"), 2500);
+  } catch (e) {}
+}
 const bravoMini = (zone, texte, rejouer) => {
   pluie(["⭐", "🎉", "✨"], 14); dire(texte);
   const p = document.createElement("p"); p.className = "centre";
@@ -91,7 +119,7 @@ function miniMemory(zone) {
     if (ouvertes.length < 2) return;
     coups++; $("#mm-coups").textContent = coups;
     const [a, c] = ouvertes; ouvertes = [];
-    if (cartes[a.dataset.i] === cartes[c.dataset.i]) { a.classList.add("ok"); c.classList.add("ok"); if (++trouvees === n) bravoMini(zone, `Bravo, en ${coups} coups !`, () => miniMemory(zone)); }
+    if (cartes[a.dataset.i] === cartes[c.dataset.i]) { a.classList.add("ok"); c.classList.add("ok"); if (++trouvees === n) finMini(zone, "memory", n, coups <= 1.6 * n ? 3 : coups <= 2.3 * n ? 2 : 1, coups, `Bravo, en ${coups} coups !`, () => miniMemory(zone)); }
     else { bloque = true; setTimeout(() => { a.classList.remove("ouverte"); c.classList.remove("ouverte"); bloque = false; }, 800); }
   });
 }
@@ -110,7 +138,7 @@ function miniSimon(zone) {
   $("#sm-go").onclick = () => { $("#sm-go").hidden = true; suite = []; $("#sm-score").textContent = 0; tour(); };
   zone.querySelectorAll(".sm").forEach(b => b.onclick = () => {
     if (!ecoute) return; const i = +b.dataset.i; allume(i);
-    if (i !== suite[pos]) { ecoute = false; const sc = suite.length - 1; dire(`Perdu ! Ton score : ${sc}`); $("#sm-go").hidden = false; $("#sm-go").textContent = "🔁 Rejouer"; if (sc >= 5) pluie(["⭐"], 8); return; }
+    if (i !== suite[pos]) { ecoute = false; const sc = suite.length - 1, g = grand(); finMini(zone, "simon", g ? "g" : "p", sc >= (g ? 8 : 6) ? 3 : sc >= (g ? 5 : 4) ? 2 : sc >= (g ? 2 : 1) ? 1 : 0, sc, `Perdu ! Ton score : ${sc}`); $("#sm-go").hidden = false; $("#sm-go").textContent = "🔁 Rejouer"; if (sc >= 5) pluie(["⭐"], 8); return; }
     if (++pos === suite.length) { $("#sm-score").textContent = suite.length; ecoute = false; setTimeout(tour, 700); }
   });
 }
@@ -120,7 +148,7 @@ function miniEtoiles(zone) {
   let score = 0, fin = false, temps = 30;
   zone.innerHTML = `<p class="centre">Touche les étoiles ⭐, évite les nuages 🌧️ ! Score <b id="et-score">0</b> · <b id="et-t">30</b> s</p><div class="ciel" id="ciel"></div>`;
   const ciel = $("#ciel");
-  const chrono = setInterval(() => { if (!document.body.contains(ciel)) return clearInterval(chrono); temps--; $("#et-t").textContent = temps; if (temps <= 0) { clearInterval(chrono); fin = true; ciel.innerHTML = ""; bravoMini(zone, `Fini ! ${score} étoiles attrapées !`, () => miniEtoiles(zone)); } }, 1000);
+  const chrono = setInterval(() => { if (!document.body.contains(ciel)) return clearInterval(chrono); temps--; $("#et-t").textContent = temps; if (temps <= 0) { clearInterval(chrono); fin = true; ciel.innerHTML = ""; const g = grand(); finMini(zone, "etoiles", g ? "g" : "p", score >= (g ? 25 : 18) ? 3 : score >= (g ? 15 : 10) ? 2 : score >= (g ? 5 : 3) ? 1 : 0, score, `Fini ! ${score} étoiles attrapées !`, () => miniEtoiles(zone)); } }, 1000);
   const tombe = () => {
     if (fin || !document.body.contains(ciel)) return;
     const mauvais = Math.random() < 0.2, d = document.createElement("button");
@@ -143,7 +171,7 @@ function miniLabyrinthe(zone) {
     if (!v.length) { pile.pop(); continue; }
     const [dy, dx, m, o] = v[0], a = y + dy, b = x + dx; mur[y][x][m] = 0; mur[a][b][o] = 0; vu[a][b] = true; pile.push([a, b]);
   }
-  let py = 0, px = 0;
+  let py = 0, px = 0; const t0 = Date.now();
   const dessin = () => {
     zone.querySelector(".laby").innerHTML = mur.map((l, y) => l.map((m, x) => `<div class="case" style="border-width:${m.map(w => w ? "3px" : "0").join(" ")}">${y === py && x === px ? "🐢" : y === N - 1 && x === N - 1 ? "🍕" : ""}</div>`).join("")).join("");
   };
@@ -151,7 +179,7 @@ function miniLabyrinthe(zone) {
     <div class="fleches"><span></span><button data-d="0">⬆️</button><span></span><button data-d="3">⬅️</button><button data-d="2">⬇️</button><button data-d="1">➡️</button></div>`;
   const bouge = d => {
     if (mur[py][px][d]) return; py += D[d][0]; px += D[d][1]; dessin();
-    if (py === N - 1 && px === N - 1) bravoMini(zone, "Miam, la tortue a trouvé la pizza !", () => miniLabyrinthe(zone));
+    if (py === N - 1 && px === N - 1) { const s = Math.round((Date.now() - t0) / 1000); finMini(zone, "labyrinthe", N, s <= N * 4 ? 3 : s <= N * 8 ? 2 : 1, s, `Miam, la tortue a trouvé la pizza en ${s} secondes !`, () => miniLabyrinthe(zone)); }
   };
   zone.querySelectorAll("[data-d]").forEach(b => b.onclick = () => bouge(+b.dataset.d));
   const touches = e => { if (!document.body.contains(zone)) return document.removeEventListener("keydown", touches); const d = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key]; if (d !== undefined) { e.preventDefault(); bouge(d); } };
@@ -170,7 +198,7 @@ function miniTaquin(zone) {
     zone.querySelectorAll(".tq").forEach(b => b.onclick = () => {
       const i = +b.dataset.i; if (!voisins(vide).includes(i)) return;
       [g[vide], g[i]] = [g[i], g[vide]]; vide = i; coups++; $("#tq-coups").textContent = coups; dessin();
-      if (g.every((v, k) => v === but[k])) bravoMini(zone, `Bravo, rangé en ${coups} coups !`, () => miniTaquin(zone));
+      if (g.every((v, k) => v === but[k])) { const gr = grand(); finMini(zone, "taquin", gr ? "g" : "p", coups <= (gr ? 60 : 40) ? 3 : coups <= (gr ? 150 : 90) ? 2 : 1, coups, `Bravo, rangé en ${coups} coups !`, () => miniTaquin(zone)); }
     });
   };
   zone.innerHTML = `<p class="centre">Remets les cases dans l'ordre de 1 à 8 ! <span id="tq-coups">0</span> coups</p><div class="taquin"></div>`;
@@ -223,7 +251,7 @@ function miniChemin(zone) {
     if (attendu() > K) return;                                // le dernier numéro est déjà atteint
     trace.push(c); dessin();
     if (!debut) debut = Date.now();
-    if (gagne()) { suivre = false; const s = Math.round((Date.now() - debut) / 1000); bravoMini(zone, `Bravo, grille remplie en ${s} secondes !`, () => miniChemin(zone)); }
+    if (gagne()) { suivre = false; const s = Math.round((Date.now() - debut) / 1000); finMini(zone, "chemin", N, s <= 1.5 * N * N ? 3 : s <= 3 * N * N ? 2 : 1, s, `Bravo, grille remplie en ${s} secondes !`, () => miniChemin(zone)); }
     else if (attendu() > K) dire("Il reste des cases vides ! Reviens en arrière et passe partout.");
   };
   const caseSous = e => { const r = svg.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * N), y = Math.floor((e.clientY - r.top) / r.height * N); return x >= 0 && y >= 0 && x < N && y < N ? id(y, x) : null; };

@@ -228,6 +228,53 @@ def recre_tic(eid: str, t: Tic):
                          ON CONFLICT(enfant, jour) DO UPDATE SET secondes = secondes + excluded.secondes""", (e["id"], s))
         return _recre(c, e)
 
+# ---------------- mini-jeux : étoiles (0 à 3 par partie, selon la difficulté de chacun), classement de la semaine, records ----------------
+MINI_SENS = {"memory": "petit", "simon": "grand", "etoiles": "grand", "labyrinthe": "petit", "taquin": "petit", "chemin": "petit"}   # le meilleur score est le plus petit ou le plus grand
+
+def _mini_table(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS mini (id INTEGER PRIMARY KEY, enfant TEXT, jeu TEXT, variante TEXT, etoiles INTEGER, valeur REAL,
+                 ts TEXT DEFAULT (datetime('now','localtime')))""")
+
+def _mini_record(c, eid, jeu, variante):
+    f = "MIN" if MINI_SENS[jeu] == "petit" else "MAX"
+    return c.execute(f"SELECT {f}(valeur) FROM mini WHERE enfant=? AND jeu=? AND variante=?", (eid, jeu, variante)).fetchone()[0]
+
+def _mini_etat(c, e):
+    _mini_table(c)
+    ds = debut_semaine(); dp = (dt.date.fromisoformat(ds) - dt.timedelta(days=7)).isoformat()
+    vrais = [j for j in joueurs() if not j.get("test") and j.get("niveau_scolaire") != "TOUS"]
+    def somme(debut, fin):
+        return {r[0]: (r[1] or 0, r[2]) for r in c.execute("SELECT enfant, SUM(etoiles), COUNT(*) FROM mini WHERE date(ts) >= ? AND date(ts) < ? GROUP BY enfant", (debut, fin))}
+    cette, avant = somme(ds, "9999-12-31"), somme(dp, ds)
+    av = {j["id"]: resume(c, j)["avatar"] for j in vrais}
+    classement = sorted(({"id": j["id"], "nom": j["nom"], "avatar": av[j["id"]], "etoiles": cette.get(j["id"], (0, 0))[0], "parties": cette.get(j["id"], (0, 0))[1]} for j in vrais),
+                        key=lambda x: (-x["etoiles"], x["nom"]))
+    champion = max(vrais, key=lambda j: avant.get(j["id"], (0, 0))[0], default=None)
+    champion = {"nom": champion["nom"], "avatar": av[champion["id"]], "etoiles": avant[champion["id"]][0]} if champion and avant.get(champion["id"], (0, 0))[0] > 0 else None
+    return {"classement": classement, "champion": champion}
+
+class MiniRes(BaseModel):
+    jeu: str
+    variante: str = ""
+    etoiles: int
+    valeur: float
+
+@app.get("/api/mini/{eid}")
+def mini_etat(eid: str):
+    e = get_enfant(eid)
+    with db() as c: return _mini_etat(c, e)
+
+@app.post("/api/mini/{eid}")
+def mini_resultat(eid: str, m: MiniRes):
+    e = get_enfant(eid)
+    if m.jeu not in MINI_SENS: raise HTTPException(400, "mini-jeu inconnu")
+    with db() as c:
+        _mini_table(c); v = str(m.variante)[:10]
+        avant = _mini_record(c, e["id"], m.jeu, v)
+        c.execute("INSERT INTO mini(enfant, jeu, variante, etoiles, valeur) VALUES(?,?,?,?,?)", (e["id"], m.jeu, v, max(0, min(int(m.etoiles), 3)), float(m.valeur)))
+        record = avant is not None and (m.valeur < avant if MINI_SENS[m.jeu] == "petit" else m.valeur > avant)
+        return {"record": record, "meilleur": avant if avant is not None and not record else m.valeur, "premier": avant is None, **_mini_etat(c, e)}
+
 # ---------------- temps d'utilisation (compté sur le serveur : la tablette est partagée) ----------------
 def _hm(t):
     try: h, mn = str(t).split(":"); return int(h) * 60 + int(mn)
@@ -643,7 +690,7 @@ def parent_raz(jid: str, request: Request):
     if not j or not j.get("test"): raise HTTPException(400, "remise à zéro possible seulement pour un compte de test")
     with db() as c:
         c.execute("DELETE FROM xp WHERE enfant=?", (jid,)); c.execute("DELETE FROM achat WHERE enfant=?", (jid,))
-        c.execute("DELETE FROM profil WHERE enfant=?", (jid,))
+        c.execute("DELETE FROM profil WHERE enfant=?", (jid,)); _mini_table(c); c.execute("DELETE FROM mini WHERE enfant=?", (jid,))
     return {"ok": True}
 
 @app.post("/api/parent/joueur/{jid}/supprimer")
@@ -651,7 +698,7 @@ def parent_supprimer(jid: str, request: Request):
     exiger_parent(request)
     tous = joueurs(tous=True); j = next((x for x in tous if x["id"] == jid), None)
     if not j: raise HTTPException(404, "joueur inconnu")
-    tables = ["xp", "achat", "profil", "fond", "recre", "temps"]
+    tables = ["xp", "achat", "profil", "fond", "recre", "temps", "mini"]
     with db() as c:
         existe = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         archive = {"joueur": j, "supprime_le": dt.datetime.now().isoformat(timespec="seconds"),
@@ -915,12 +962,17 @@ def sync_etat(request: Request):
         fond = {r[0]: r[1] for r in c.execute("SELECT enfant, fond FROM fond")}
         recre = {f"{r[0]}|{r[1]}": r[2] or 0 for r in c.execute("SELECT enfant, jour, secondes FROM recre WHERE jour = date('now','localtime')")}
         temps = {f"{r[0]}|{r[1]}": {"s": r[2] or 0, "bonus": r[3] or 0} for r in c.execute("SELECT enfant, jour, secondes, bonus FROM temps WHERE jour = date('now','localtime')")}
+        _mini_table(c)
+        mini = [dict(r) for r in c.execute("SELECT enfant, jeu, variante, etoiles, valeur, ts FROM mini WHERE date(ts) >= date('now','localtime','-15 day') ORDER BY id")]
+        for r in c.execute("SELECT enfant, jeu, variante, MIN(valeur) mn, MAX(valeur) mx FROM mini GROUP BY enfant, jeu, variante"):
+            if r["jeu"] in MINI_SENS:
+                mini.insert(0, {"enfant": r["enfant"], "jeu": r["jeu"], "variante": r["variante"], "etoiles": 0, "valeur": r["mn"] if MINI_SENS[r["jeu"]] == "petit" else r["mx"], "ts": "2000-01-01 00:00:00"})
         seq = max([0] + [r[0] or 0 for r in c.execute("SELECT MAX(id) FROM xp UNION ALL SELECT MAX(id) FROM achat")])
     p, rt = _parent(), _rentree()
     _vu_synchro(ap["id"])
     return {"version": VERSION, "etat": {"format": 1, "joueurs": joueurs(True), "catalogue": catalogue(True), "reglages": R(), "fonds_perso": fonds_perso(),
             "parent": {"sel": p["sel"], "hash": p["hash"]} if p.get("hash") else {}, "xp": xp, "achat": achats, "profil": profil, "fond": fond,
-            "recre": recre, "temps": temps, "seq": seq, "rentree": rt["annee"] if not rt["passages"] else None}}
+            "recre": recre, "temps": temps, "mini": mini, "seq": seq, "rentree": rt["annee"] if not rt["passages"] else None}}
 
 class Journal(BaseModel):
     evenements: list[dict]
@@ -957,6 +1009,13 @@ def _appliquer(c, ev, maintenant):
             s = max(-36000, min(s, 36000))
             c.execute("""INSERT INTO temps(enfant, jour, bonus) VALUES(?, ?, MAX(0, ?))
                          ON CONFLICT(enfant, jour) DO UPDATE SET bonus = MAX(0, bonus + ?)""", (e["id"], jour, s, s))
+    elif t == "mini":
+        ts = str(ev.get("ts", ""))
+        if not _TS.fullmatch(ts) or ts > (maintenant + dt.timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S"): ts = maintenant.strftime("%Y-%m-%d %H:%M:%S")
+        if ev.get("jeu") in MINI_SENS:
+            _mini_table(c)
+            c.execute("INSERT INTO mini(enfant, jeu, variante, etoiles, valeur, ts) VALUES(?,?,?,?,?,?)",
+                      (e["id"], ev["jeu"], str(ev.get("variante", ""))[:10], max(0, min(int(ev.get("etoiles", 0)), 3)), float(ev.get("valeur", 0)), ts))
     elif t == "fond":
         f = str(ev.get("fond", ""))
         if f in resume(c, e)["fonds_debloques"]:

@@ -122,3 +122,5 @@ td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 .chemin{max-width:min(92vw,440px);margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}.chemin svg{width:100%;display:block;touch-action:none}
 .ch-off{fill:#ffffff18}.ch-on{fill:#3ddc8455}.ch-ligne{fill:none;stroke:var(--vert);stroke-width:.42;stroke-linecap:round;stroke-linejoin:round}
 .ch-num{fill:#111;stroke:#fff;stroke-width:.05}.ch-num.fait{fill:#1b7f4b}.ch-txt{fill:#fff;font-size:.38px;font-weight:800;text-anchor:middle;pointer-events:none}
+.classement h3{margin:.2rem 0 .6rem}.cl-ligne{display:flex;justify-content:space-between;align-items:center;padding:.45rem .7rem;border-radius:12px;font-size:1.15rem}
+.cl-ligne.moi{background:#ffd23f22;outline:2px solid var(--jaune)}.cl-info{font-size:.9rem;opacity:.85;margin:.5rem 0 0}.mini-et{font-size:2rem;letter-spacing:.2rem}

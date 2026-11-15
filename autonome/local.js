@@ -62,7 +62,7 @@
   const FONDS = [["nuit", 1], ["ocean", 2], ["jungle", 3], ["bonbons", 4], ["orage", 5], ["espace", 6], ["champignons", 7], ["coucher", 8], ["cubes", 9], ["neige", 10], ["sorciers", 11], ["lave", 12],
     ["concert", 13], ["arcenciel", 14], ["tambours", 15], ["ninja", 16], ["vaisseaux", 17], ["galaxie", 18], ["royal", 20]];
   const AVATARS = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑"];
-  const VIDE = () => ({ format: 1, joueurs: [], catalogue: CATALOGUE_DEFAUT, reglages: {}, fonds_perso: [], parent: {}, xp: [], achat: [], profil: {}, fond: {}, recre: {}, temps: {}, seq: 0 });
+  const VIDE = () => ({ format: 1, joueurs: [], catalogue: CATALOGUE_DEFAUT, reglages: {}, fonds_perso: [], parent: {}, xp: [], achat: [], profil: {}, fond: {}, recre: {}, temps: {}, mini: [], seq: 0 });
   const IMAGES_CODE = [["chien", "🐶", "chien"], ["chat", "🐱", "chat"], ["lion", "🦁", "lion"], ["grenouille", "🐸", "grenouille"], ["fraise", "🍓", "fraise"],
     ["banane", "🍌", "banane"], ["voiture", "🚗", "voiture"], ["fusee", "🚀", "fusée"], ["ballon", "⚽", "ballon"]], CODES_OK = new Set(IMAGES_CODE.map(x => x[0]));
   const ESSAIS_CODE = {}, CODE_ESSAIS = 3, CODE_BLOCAGE = 300;
@@ -180,6 +180,23 @@
   const TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm" };
   const b64 = { de: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), vers: async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); } };
 
+  // ---------- mini-jeux : étoiles, classement de la semaine, records (mêmes règles que le serveur) ----------
+  const MINI_SENS = { memory: "petit", simon: "grand", etoiles: "grand", labyrinthe: "petit", taquin: "petit", chemin: "petit" };
+  function miniRecord(eid, jeu, variante) {
+    const v = (E.mini || []).filter(x => x.enfant === eid && x.jeu === jeu && x.variante === variante).map(x => +x.valeur);
+    return v.length ? (MINI_SENS[jeu] === "petit" ? Math.min(...v) : Math.max(...v)) : null;
+  }
+  function miniEtat() {
+    const ds = debutSemaine(), d = new Date(ds + "T12:00:00"); d.setDate(d.getDate() - 7); const dp = jourDe(d);
+    const vrais = joueurs().filter(j => !j.test && j.niveau_scolaire !== "TOUS");
+    const somme = (a, b, id) => (E.mini || []).filter(x => x.enfant === id && x.ts.slice(0, 10) >= a && x.ts.slice(0, 10) < b);
+    const classement = vrais.map(j => { const l = somme(ds, "9999", j.id); return { id: j.id, nom: j.nom, avatar: resume(j).avatar, etoiles: l.reduce((s, x) => s + x.etoiles, 0), parties: l.length }; })
+      .sort((a, b) => b.etoiles - a.etoiles || a.nom.localeCompare(b.nom));
+    let champion = null;
+    for (const j of vrais) { const n = somme(dp, ds, j.id).reduce((s, x) => s + x.etoiles, 0); if (n > 0 && (!champion || n > champion.etoiles)) champion = { nom: j.nom, avatar: resume(j).avatar, etoiles: n }; }
+    return { classement, champion };
+  }
+
   // ---------- les routes (mêmes adresses que le serveur) ----------
   const ROUTES = [
     ["GET", /^\/api\/config$/, () => { const g = R(); return { chrono: [g.chrono_eclair, g.chrono_rapide, g.chrono_lent], chrono_xp: CHRONO_XP, chrono_pieces: CHRONO_PIECES, images_code: IMAGES_CODE }; }],
@@ -214,6 +231,14 @@
       return { xp: xpOk, cents: ctsOk, plafond_atteint: ctsOk < cts && !entrainement, entrainement, repetition, xp_fini: !entrainement && xpOk < xp, enfant: resume(e), _sauver: true };
     }],
     ["GET", /^\/api\/recre\/([^/]+)$/, m => recreEtat(getEnfant(m[1]))],
+    ["GET", /^\/api\/mini\/([^/]+)$/, m => { getEnfant(m[1]); return miniEtat(); }],
+    ["POST", /^\/api\/mini\/([^/]+)$/, (m, r) => {
+      const e = getEnfant(m[1]); if (!(r.jeu in MINI_SENS)) throw new Err(400, "mini-jeu inconnu");
+      const v = String(r.variante || "").slice(0, 10), avant = miniRecord(e.id, r.jeu, v), ev = { enfant: e.id, jeu: r.jeu, variante: v, etoiles: Math.max(0, Math.min(+r.etoiles | 0, 3)), valeur: +r.valeur || 0, ts: maintenant() };
+      (E.mini = E.mini || []).push(ev); noter({ t: "mini", ...ev });
+      const record = avant !== null && (MINI_SENS[r.jeu] === "petit" ? ev.valeur < avant : ev.valeur > avant);
+      return { record, meilleur: avant !== null && !record ? avant : ev.valeur, premier: avant === null, ...miniEtat(), _sauver: true };
+    }],
     ["POST", /^\/api\/recre\/([^/]+)\/tic$/, (m, t) => { const e = getEnfant(m[1]), etat = recreEtat(e); if (etat.debloquee && !etat.libre) { const k = `${e.id}|${ajd()}`; const s = Math.max(0, Math.min(+t.secondes || 0, 30)); E.recre[k] = (E.recre[k] || 0) + s; noter({ t: "recre", enfant: e.id, jour: ajd(), s }); } return { ...recreEtat(e), _sauver: true }; }],
     ["POST", /^\/api\/comportement$/, (m, b) => {
       exigerParent(); const e = getEnfant(b.enfant), comp = R().comportements.find(x => x.code === b.code); if (!comp) throw new Err(400, "code inconnu");
@@ -284,11 +309,11 @@
     }],
     ["POST", /^\/api\/parent\/joueur\/([^/]+)\/raz$/, m => {
       exigerParent(); const j = E.joueurs.find(x => x.id === m[1]); if (!j || !j.test) throw new Err(400, "remise à zéro possible seulement pour un compte de test");
-      E.xp = E.xp.filter(x => x.enfant !== j.id); E.achat = E.achat.filter(x => x.enfant !== j.id); delete E.profil[j.id]; return { ok: true, _sauver: true };
+      E.xp = E.xp.filter(x => x.enfant !== j.id); E.achat = E.achat.filter(x => x.enfant !== j.id); E.mini = (E.mini || []).filter(x => x.enfant !== j.id); delete E.profil[j.id]; return { ok: true, _sauver: true };
     }],
     ["POST", /^\/api\/parent\/joueur\/([^/]+)\/supprimer$/, m => {
       exigerParent(); const id = m[1]; if (!E.joueurs.some(x => x.id === id)) throw new Err(404, "joueur inconnu");
-      E.joueurs = E.joueurs.filter(x => x.id !== id); E.xp = E.xp.filter(x => x.enfant !== id); E.achat = E.achat.filter(x => x.enfant !== id);
+      E.joueurs = E.joueurs.filter(x => x.id !== id); E.xp = E.xp.filter(x => x.enfant !== id); E.achat = E.achat.filter(x => x.enfant !== id); E.mini = (E.mini || []).filter(x => x.enfant !== id);
       delete E.profil[id]; delete E.fond[id]; Object.keys(E.recre).filter(k => k.startsWith(id + "|")).forEach(k => delete E.recre[k]);
       Object.keys(E.temps || {}).filter(k => k.startsWith(id + "|")).forEach(k => delete E.temps[k]);
       E.fonds_perso = E.fonds_perso.map(f => f.enfant === id ? { ...f, enfant: null } : f); return { ok: true, _sauver: true };
@@ -346,7 +371,7 @@
   const reponse = (code, corps) => new Response(JSON.stringify(corps), { status: code, headers: { "Content-Type": "application/json" } });
   // relais : sans le réseau de la maison, la boutique, les bonus/malus et ce qui touche aux comptes attendent le retour
   const EN_LIGNE_SEULEMENT = /^\/api\/(acheter|comportement|achat\/|parent\/(ajuster|catalogue|joueurs|joueur\/|fonds|photo|export|import|rentree|jeton_ha|ha_signature|maj|https|appareil))/;
-  const BLOQUABLE = /^\/api\/(resultat|temps\/[^/]+\/tic|recre\/[^/]+\/tic|fond|avatar)$/;
+  const BLOQUABLE = /^\/api\/(resultat|temps\/[^/]+\/tic|recre\/[^/]+\/tic|mini\/[^/]+|fond|avatar)$/;
   async function traiterLocal(url, methode, init) {
     try {
       await pret;
