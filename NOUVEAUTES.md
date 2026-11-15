@@ -5,6 +5,8 @@ Versions 0.x : en construction, tout peut encore bouger.
 ## 0.9.1 — 15/11/2026
 - **Jeux de lettres** : la voix dit maintenant le vrai nom de chaque lettre (« i grec », « double vé », « ache », « ixe »,
   « zède »…). Avant, une lettre seule était lue comme un son : le Y était lu « i ».
+- **Plus jamais deux fois la même question dans une partie** (c'était possible dans les jeux à petit choix, comme
+  les dialogues d'anglais). On évitait seulement la même réponse que lors des deux questions d'avant.
 
 ## 0.9.0 — 15/11/2026
 - **Délai entre deux achats du même lot** : espace parents → 🛍️ Boutique, colonne ⏳ (en jours, 0 = pas de limite ;

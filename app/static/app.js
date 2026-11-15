@@ -248,14 +248,20 @@ function jauge() {
 async function jouer(k, sansRegle) {
   enJeu = true;
   try { CONFIG = await api("/api/config"); } catch (e) {}
-  const jeu = JEUX[k], N = jeu.n, res = [], vit = [], bonus = { defis: 0, defis_rates: 0, ops: 0 }, recentes = [];
+  const jeu = JEUX[k], N = jeu.n, res = [], vit = [], bonus = { defis: 0, defis_rates: 0, ops: 0 }, recentes = [], vues = new Set();   // vues : questions déjà posées dans la partie
   const entrainement = enfant.xp_quiz_jour >= enfant.xp_max_jour;
   let i = 0, verrou = false, sel = null, t0 = null, anim = null;
   const etape = () => {
     const estDefi = !!jeu.defi && i > 0 && Math.random() < 0.2;   // ~1 question sur 5 : notion simple de la classe au-dessus
-    let q;   // pas la même réponse que lors des deux questions d'avant (même couleur, même nombre…)
-    for (let essai = 0; essai < 20; essai++) { q = estDefi ? jeu.defi() : jeu.gen(); if (!recentes.includes(String(q.bonne))) break; }
-    recentes.push(String(q.bonne)); if (recentes.length > 2) recentes.shift();
+    let q;   // jamais deux fois la même question dans une partie, et pas la même réponse que lors des deux questions d'avant
+    const cle = x => `${x.consigne}|${x.dire}|${x.bonne}`;
+    for (let essai = 0; essai < 60; essai++) {
+      q = estDefi ? jeu.defi() : jeu.gen();
+      if (vues.has(cle(q))) continue;                                  // déjà posée : on en tire une autre
+      if (essai < 30 && recentes.includes(String(q.bonne))) continue;  // même réponse que juste avant : on évite si possible
+      break;
+    }
+    vues.add(cle(q)); recentes.push(String(q.bonne)); if (recentes.length > 2) recentes.shift();
     sel = null; verrou = false; t0 = null; cancelAnimationFrame(anim);
     const dit = (estDefi ? "Question défi ! " : "") + q.dire;
     const prog = `<div class="progression">${Array.from({ length: N }, (_, j) => `<span class="${j < i ? (res[j] ? "ok" : "ko") : j === i ? "cur" : ""}"></span>`).join("")}</div>${entrainement ? `<div class="entr">🏋️ Entraînement : sans points</div>` : ""}${estDefi ? `<div class="defi">⭐ Question défi !</div>` : ""}`;
