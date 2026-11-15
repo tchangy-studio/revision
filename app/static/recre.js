@@ -28,7 +28,7 @@ async function pageRecre() {
     return;
   }
   if (RECRE.secondes_restantes <= 0) return recreFinie();
-  ecran.innerHTML = `<div class="carte recre-tete">⏱️ Récré : <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b> restantes aujourd'hui</div>
+  ecran.innerHTML = `<div class="carte recre-tete">${RECRE.libre ? "♾️ Récré illimitée (compte de test)" : `⏱️ Récré : <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b> restantes aujourd'hui`}</div>
     <div class="grille jeux">${Object.entries(MINIS).map(([k, m]) => `<button class="carte jeu" data-m="${k}"><span class="ico">${m.ico}</span>${m.nom}</button>`).join("")}</div>`;
   ecran.querySelectorAll("[data-m]").forEach(b => b.onclick = () => nav(() => lancerMini(b.dataset.m), MINIS[b.dataset.m].nom));
 }
@@ -45,8 +45,9 @@ function lancerMini(k, sansRegle) {
     $("#go").onclick = () => { speechSynthesis.cancel(); lancerMini(k, true); };
     return;
   }
-  ecran.innerHTML = `<div class="recre-barre">⏱️ <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b></div><div id="recre-zone"></div>`;
+  ecran.innerHTML = `<div class="recre-barre">${RECRE.libre ? "♾️" : `⏱️ <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b>`}</div><div id="recre-zone"></div>`;
   clearInterval(recreTimer);
+  if (RECRE.libre) return MINIS[k].jeu($("#recre-zone"));   // compte de test : pas de chrono
   let accu = 0;
   recreTimer = setInterval(async () => {
     if (!document.getElementById("recre-zone")) { clearInterval(recreTimer); if (accu) api(`/api/recre/${enfant.id}/tic`, { secondes: accu }).catch(() => {}); return; }

@@ -141,7 +141,7 @@ def resume(c, e):
     depenses = q("SELECT SUM(prix) FROM achat WHERE enfant=?")
     cts_jour = q("SELECT SUM(cents) FROM xp WHERE enfant=? AND cents>0 AND date(ts)=date('now','localtime')")
     pub = {k: v for k, v in e.items() if k != "code"}
-    return {**pub, "code_actif": bool(e.get("code")), "temps": _temps(c, e), "tirelire": gains - depenses, "gagne_jour": cts_jour, "max_jour": R()["pieces_max_jour"], "xp_max_jour": R()["xp_max_jour"], "xp_objectif_jour": R()["xp_objectif_jour"], "recre_minutes": R()["recre_minutes"], "recre_bonus_minutes": R()["recre_bonus_minutes"], "fonds_animes": R()["fonds_animes"], "switch": bool(e.get("switch")),
+    return {**pub, "code_actif": bool(e.get("code")), "temps": _temps(c, e), "tirelire": gains - depenses, "gagne_jour": cts_jour, "max_jour": R()["pieces_max_jour"], "xp_max_jour": R()["xp_max_jour"], "xp_objectif_jour": R()["xp_objectif_jour"], "recre_minutes": R()["recre_minutes"], "recre_bonus_minutes": R()["recre_bonus_minutes"], "recre_libre": bool(e.get("test")) or e.get("niveau_scolaire") == "TOUS", "fonds_animes": R()["fonds_animes"], "switch": bool(e.get("switch")),
             "xp_total": total, "xp_jour": jour, "xp_semaine": semaine, "xp_quiz_jour": quiz_jour,
             "niveau": niveau, "xp_niveau_suivant": niveau * 100 - max(0, gagne),
             "avatar": avatar, "avatars_debloques": debloques, "fond": fond_choisi, "fonds_debloques": fonds_ok,
@@ -204,8 +204,10 @@ def _recre(c, e):
     # 2e palier : révisions du jour finies → récré bonus
     objectif_bonus = min(XP_QUIZ_MAX_JOUR, g["xp_max_jour"]); bonus = g["recre_bonus_minutes"] > 0 and r["xp_quiz_jour"] >= objectif_bonus
     total = int(g["recre_minutes"] * 60) + (int(g["recre_bonus_minutes"] * 60) if bonus else 0)
-    return {"debloquee": r["xp_quiz_jour"] >= g["xp_objectif_jour"], "objectif": g["xp_objectif_jour"], "xp_quiz_jour": r["xp_quiz_jour"],
-            "secondes_restantes": max(0, total - utilise), "bonus_debloque": bonus, "bonus_minutes": g["recre_bonus_minutes"], "objectif_bonus": objectif_bonus}
+    libre = bool(e.get("test")) or e.get("niveau_scolaire") == "TOUS"      # comptes de test : récré toujours ouverte, sans limite
+    return {"debloquee": libre or r["xp_quiz_jour"] >= g["xp_objectif_jour"], "objectif": g["xp_objectif_jour"], "xp_quiz_jour": r["xp_quiz_jour"],
+            "secondes_restantes": 3600 if libre else max(0, total - utilise), "libre": libre,
+            "bonus_debloque": bonus, "bonus_minutes": g["recre_bonus_minutes"], "objectif_bonus": objectif_bonus}
 
 @app.get("/api/recre/{eid}")
 def recre(eid: str):
@@ -220,7 +222,7 @@ def recre_tic(eid: str, t: Tic):
     e = get_enfant(eid)
     with db() as c:
         etat = _recre(c, e)
-        if etat["debloquee"]:
+        if etat["debloquee"] and not etat["libre"]:
             s = max(0, min(t.secondes, 30))
             c.execute("""INSERT INTO recre(enfant, jour, secondes) VALUES(?, date('now','localtime'), ?)
                          ON CONFLICT(enfant, jour) DO UPDATE SET secondes = secondes + excluded.secondes""", (e["id"], s))

@@ -180,7 +180,8 @@ function pageEnfant() {
       <div class="barre"><div style="width:${Math.min(100, 100 * enfant.gagne_jour / enfant.max_jour)}%"></div></div>
       <div class="info" style="margin-top:8px">Révisions du jour : ${Math.min(enfant.xp_quiz_jour, enfant.xp_max_jour)} / ${enfant.xp_max_jour} XP · 🎮 récré à ${enfant.xp_objectif_jour} XP</div>
       <div class="barre repere" style="--obj:${100 * enfant.xp_objectif_jour / enfant.xp_max_jour}%"><div style="width:${Math.min(100, 100 * enfant.xp_quiz_jour / enfant.xp_max_jour)}%;background:linear-gradient(90deg,var(--bleu),var(--vert))"></div></div></div></div>
-    <button class="carte recre ${enfant.xp_quiz_jour >= enfant.xp_objectif_jour ? "ouverte" : ""}" id="b-recre">${enfant.xp_quiz_jour >= enfant.xp_objectif_jour
+    <button class="carte recre ${enfant.recre_libre || enfant.xp_quiz_jour >= enfant.xp_objectif_jour ? "ouverte" : ""}" id="b-recre">${enfant.recre_libre ? "🎮 <b>Récré illimitée</b> <small>· compte de test</small>"
+      : enfant.xp_quiz_jour >= enfant.xp_objectif_jour
       ? (enfant.recre_bonus_minutes && enfant.xp_quiz_jour >= enfant.xp_max_jour
         ? `🎮 <b>Super récré !</b> Tu as gagné ${enfant.recre_bonus_minutes} minutes de mini-jeux en plus`
         : `🎮 <b>La récré est ouverte !</b> Mini-jeux pendant ${enfant.recre_minutes || 10} minutes${enfant.recre_bonus_minutes ? ` <small>· +${enfant.recre_bonus_minutes} min si tu vas jusqu'à ${enfant.xp_max_jour} XP</small>` : ""}`)
@@ -211,7 +212,7 @@ function pageEnfant() {
 
 // la carte de la récré dit combien de temps il reste (ou que c'est fini pour aujourd'hui)
 async function majCarteRecre() {
-  if (!enfant || enfant.xp_quiz_jour < enfant.xp_objectif_jour) return;
+  if (!enfant || enfant.recre_libre || enfant.xp_quiz_jour < enfant.xp_objectif_jour) return;
   const id = enfant.id; let r; try { r = await api(`/api/recre/${id}`); } catch (e) { return; }
   const b = $("#b-recre"); if (!b || !enfant || enfant.id !== id || !r.debloquee) return;
   if (r.secondes_restantes <= 0) {

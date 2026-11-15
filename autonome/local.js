@@ -89,7 +89,7 @@
     const jeuxJour = quiz.map(x => x.raison), partiesJeu = {}; jeuxJour.forEach(k => partiesJeu[k] = (partiesJeu[k] || 0) + 1);
     const gains = s(mes, x => x.cents), depenses = s(E.achat.filter(a => a.enfant === e.id), a => a.prix), ctsJour = s(mes.filter(x => x.cents > 0 && x.ts.slice(0, 10) === j), x => x.cents);
     const g = R(), { code, ...pub } = e;
-    return { ...pub, code_actif: !!code, temps: tempsEtat(e), tirelire: gains - depenses, gagne_jour: ctsJour, max_jour: g.pieces_max_jour, xp_max_jour: g.xp_max_jour, xp_objectif_jour: g.xp_objectif_jour, recre_minutes: g.recre_minutes, recre_bonus_minutes: g.recre_bonus_minutes,
+    return { ...pub, code_actif: !!code, temps: tempsEtat(e), tirelire: gains - depenses, gagne_jour: ctsJour, max_jour: g.pieces_max_jour, xp_max_jour: g.xp_max_jour, xp_objectif_jour: g.xp_objectif_jour, recre_minutes: g.recre_minutes, recre_bonus_minutes: g.recre_bonus_minutes, recre_libre: !!e.test || e.niveau_scolaire === "TOUS",
       fonds_animes: g.fonds_animes, switch: !!e.switch, xp_total: total, xp_jour: jour, xp_semaine: semaine, xp_quiz_jour: quizJour, niveau, xp_niveau_suivant: niveau * 100 - Math.max(0, gagne),
       avatar, avatars_debloques: debloques, fond: fondsOk.includes(E.fond[e.id]) ? E.fond[e.id] : "nuit", fonds_debloques: fondsOk, fonds_niveaux: Object.fromEntries(FONDS), fonds_perso: perso,
       dernier_jeu: jeuxJour.length ? jeuxJour[jeuxJour.length - 1] : null, parties_jeu: partiesJeu, parties_max_jeu: g.parties_max_jeu };
@@ -167,7 +167,8 @@
     const g = R(), r = resume(e), utilise = E.recre[`${e.id}|${ajd()}`] || 0;
     const objectifBonus = Math.min(XP_QUIZ_MAX_JOUR, g.xp_max_jour), bonus = g.recre_bonus_minutes > 0 && r.xp_quiz_jour >= objectifBonus;
     const total = Math.floor(g.recre_minutes * 60) + (bonus ? Math.floor(g.recre_bonus_minutes * 60) : 0);
-    return { debloquee: r.xp_quiz_jour >= g.xp_objectif_jour, objectif: g.xp_objectif_jour, xp_quiz_jour: r.xp_quiz_jour, secondes_restantes: Math.max(0, total - utilise),
+    const libre = !!e.test || e.niveau_scolaire === "TOUS";   // comptes de test : récré toujours ouverte, sans limite
+    return { debloquee: libre || r.xp_quiz_jour >= g.xp_objectif_jour, objectif: g.xp_objectif_jour, xp_quiz_jour: r.xp_quiz_jour, secondes_restantes: libre ? 3600 : Math.max(0, total - utilise), libre,
       bonus_debloque: bonus, bonus_minutes: g.recre_bonus_minutes, objectif_bonus: objectifBonus };
   }
 
@@ -213,7 +214,7 @@
       return { xp: xpOk, cents: ctsOk, plafond_atteint: ctsOk < cts && !entrainement, entrainement, repetition, xp_fini: !entrainement && xpOk < xp, enfant: resume(e), _sauver: true };
     }],
     ["GET", /^\/api\/recre\/([^/]+)$/, m => recreEtat(getEnfant(m[1]))],
-    ["POST", /^\/api\/recre\/([^/]+)\/tic$/, (m, t) => { const e = getEnfant(m[1]), etat = recreEtat(e); if (etat.debloquee) { const k = `${e.id}|${ajd()}`; const s = Math.max(0, Math.min(+t.secondes || 0, 30)); E.recre[k] = (E.recre[k] || 0) + s; noter({ t: "recre", enfant: e.id, jour: ajd(), s }); } return { ...recreEtat(e), _sauver: true }; }],
+    ["POST", /^\/api\/recre\/([^/]+)\/tic$/, (m, t) => { const e = getEnfant(m[1]), etat = recreEtat(e); if (etat.debloquee && !etat.libre) { const k = `${e.id}|${ajd()}`; const s = Math.max(0, Math.min(+t.secondes || 0, 30)); E.recre[k] = (E.recre[k] || 0) + s; noter({ t: "recre", enfant: e.id, jour: ajd(), s }); } return { ...recreEtat(e), _sauver: true }; }],
     ["POST", /^\/api\/comportement$/, (m, b) => {
       exigerParent(); const e = getEnfant(b.enfant), comp = R().comportements.find(x => x.code === b.code); if (!comp) throw new Err(400, "code inconnu");
       const delta = +comp.xp, p = mouvement(e, delta, Math.trunc(delta * R().ratio_comportement), "comportement", comp.nom); return { delta, cents: p, raison: comp.nom, enfant: resume(e), _sauver: true };
