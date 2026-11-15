@@ -2,6 +2,12 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.9.0 — 15/11/2026
+- **Délai entre deux achats du même lot** : espace parents → 🛍️ Boutique, colonne ⏳ (en jours, 0 = pas de limite ;
+  90 ≈ 3 mois). Une fois le lot acheté (ou gagné au tirage surprise), l'enfant voit « ⏳ De nouveau le JJ/MM » et ne peut
+  pas le reprendre avant ; le tirage surprise ne le fait plus sortir pour lui pendant ce temps. Marche aussi sur la
+  version tablette.
+
 ## 0.8.1
 - **Tablettes Family Link** : Android y interdit d'installer l'autorité HTTPS. Le hors ligne marche maintenant aussi en
   `http://`, si Chrome considère l'adresse comme sûre : `chrome://flags` → *Insecure origins treated as secure* →

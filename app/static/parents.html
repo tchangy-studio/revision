@@ -506,7 +506,7 @@ function boutique() {
   const L = D.catalogue.map(x => ({ ...x }));
   const dessin = () => {
     m.innerHTML = `<div class="carte"><h2>Lots de la boutique</h2>
-      <p class="doux">Règle conseillée : 1 pièce ≈ 1 g de filament (un peu plus pour les impressions très longues). ⭐ = mis en avant en haut de la boutique. Décoché = retiré de la vente (rien n'est effacé).</p>
+      <p class="doux">Règle conseillée : 1 pièce ≈ 1 g de filament (un peu plus pour les impressions très longues). ⭐ = mis en avant en haut de la boutique. ⏳ = jours à attendre avant de pouvoir racheter le même lot (90 ≈ 3 mois). Décoché = retiré de la vente (rien n'est effacé).</p>
       ${L.map((x, i) => `<div class="ligne">
         <input type="checkbox" data-i="${i}" data-k="actif" ${x.actif !== false ? "checked" : ""} title="En vente">
         <label class="vignette" title="Photo de l'impression">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : "📷"}<input type="file" accept="image/*" data-photo="${i}" hidden></label>
@@ -515,6 +515,7 @@ function boutique() {
         <input class="nom" data-i="${i}" data-k="nom" value="${esc(x.nom)}">
         <label class="doux">prix <input type="number" min="1" data-i="${i}" data-k="prix" value="${x.prix}"></label>
         <label class="doux">g <input type="number" min="0" data-i="${i}" data-k="grammes" value="${x.grammes || 0}"></label>
+        <label class="doux" title="Après un achat (ou un gain au tirage), l'enfant doit attendre ce nombre de jours avant de pouvoir le reprendre (0 = pas de limite ; 90 ≈ 3 mois)">⏳ <input type="number" min="0" max="3650" data-i="${i}" data-k="delai_jours" value="${x.delai_jours || 0}" style="width:4.5em"> j</label>
         <label title="Vedette"><input type="checkbox" data-i="${i}" data-k="vedette" ${x.vedette ? "checked" : ""}>⭐</label>
         ${x.prix <= D.reglages.tirage_max_prix ? `<span class="doux">🎁 tirage</span>` : ""}
       </div>`).join("")}

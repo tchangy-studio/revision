@@ -405,13 +405,27 @@ def boutique(enfant: str):
         items.append({"id": "switch30", "nom": f"{g['switch_minutes']} min de {ECRAN_NOM}", "ico": "🎮", "prix": g["switch_prix"], "type": "switch"})
     if g["tirage_prix"] > 0 and any(x["prix"] <= g["tirage_max_prix"] for x in cat):
         items.append({"id": "tirage", "nom": "Tirage surprise : un petit jouet au hasard", "ico": "🎁", "prix": g["tirage_prix"], "type": "tirage"})
-    jouets = [{**a, "type": "jouet"} for a in cat]
-    jouets.sort(key=lambda a: (not a.get("vedette"), a["prix"]))
-    items += jouets
     with db() as c:
+        bloques = lots_bloques(c, e["id"], cat)
+        jouets = [{**a, "type": "jouet", **({"prochain": bloques[a["id"]]} if a["id"] in bloques else {})} for a in cat]
+        jouets.sort(key=lambda a: (not a.get("vedette"), a["prix"]))
+        items += jouets
         r = resume(c, e)
         mes = [dict(a) for a in c.execute("SELECT id,nom,ico,prix,type,statut,ts FROM achat WHERE enfant=? ORDER BY id DESC LIMIT 30", (e["id"],))]
     return {"tirelire": r["tirelire"], "articles": items, "achats": mes}
+
+def lots_bloques(c, enfant, cat):
+    """Lots avec un délai (delai_jours) déjà obtenus par cet enfant (achat ou tirage) trop récemment :
+    id du lot -> date (AAAA-MM-JJ) à partir de laquelle il redevient disponible."""
+    out = {}
+    for a in cat:
+        d = int(a.get("delai_jours") or 0)
+        if d <= 0: continue
+        r = c.execute("SELECT MAX(ts) FROM achat WHERE enfant=? AND article=?", (enfant, a["id"])).fetchone()[0]
+        if not r: continue
+        dispo = dt.datetime.fromisoformat(r[:19]).date() + dt.timedelta(days=d)
+        if dispo > dt.date.today(): out[a["id"]] = dispo.isoformat()
+    return out
 
 class Achat(BaseModel):
     enfant: str; article: str
@@ -422,10 +436,13 @@ def acheter(a: Achat):
     e = get_enfant(a.enfant)
     b = boutique(e["id"]); art = next((x for x in b["articles"] if x["id"] == a.article), None)
     if not art: raise HTTPException(404, "article inconnu")
+    if art.get("prochain"): raise HTTPException(400, f"déjà obtenu : de nouveau disponible le {art['prochain'][8:10]}/{art['prochain'][5:7]}")
     if b["tirelire"] < art["prix"]: raise HTTPException(400, "pas assez dans la tirelire")
     obtenu = art
     if art["type"] == "tirage":
-        pool = [x for x in catalogue() if x["prix"] <= R()["tirage_max_prix"]]; poids = [1000 / max(10, x["prix"]) for x in pool]   # petits et moyens jouets seulement
+        bloques = {x["id"] for x in b["articles"] if x.get("prochain")}
+        pool = [x for x in catalogue() if x["prix"] <= R()["tirage_max_prix"] and x["id"] not in bloques]
+        if not pool: raise HTTPException(400, "plus rien à gagner au tirage pour le moment"); poids = [1000 / max(10, x["prix"]) for x in pool]   # petits et moyens jouets seulement
         obtenu = {**random.choices(pool, weights=poids)[0], "type": "tirage"}
     with db() as c:
         c.execute("INSERT INTO achat(enfant,article,nom,ico,prix,type) VALUES(?,?,?,?,?,?)",
@@ -744,6 +761,7 @@ def parent_catalogue(lots: list[dict], request: Request):
         ok.append({"id": x.get("id") or "lot_" + secrets.token_hex(3), "nom": nom, "ico": str(x.get("ico") or "🎁")[:4],
                    "prix": max(1, int(x.get("prix", 10))), "grammes": max(0, int(x.get("grammes", 0) or 0)),
                    "actif": bool(x.get("actif", True)), "vedette": bool(x.get("vedette", False)),
+                   "delai_jours": max(0, min(3650, int(x.get("delai_jours", 0) or 0))),
                    "fichier": str(x.get("fichier", "") or "")[:200],
                    "photo": p if (p := str(x.get("photo", "") or "")).startswith("/photos/") and len(p) < 80 else ""})
     _ecrire("catalogue.json", ok); return ok

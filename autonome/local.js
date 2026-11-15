@@ -124,11 +124,23 @@
   const exigerParent = () => { if (!parentOk()) throw new Err(403, "réservé aux parents"); };
   const ouvrirSession = () => sessionStorage.setItem("parent_jusqu", Date.now() + SESSION_MIN * 60000);
 
+  // lots avec un délai (delai_jours) obtenus trop récemment par cet enfant : id -> date de retour (AAAA-MM-JJ)
+  function lotsBloques(enfant, cat) {
+    const out = {};
+    for (const a of cat) {
+      const d = parseInt(a.delai_jours) || 0; if (d <= 0) continue;
+      const der = E.achat.filter(x => x.enfant === enfant && x.article === a.id).map(x => x.ts).sort().pop(); if (!der) continue;
+      const t = new Date(der.slice(0, 10) + "T12:00:00"); t.setDate(t.getDate() + d);
+      const dispo = jourDe(t); if (dispo > jourDe(new Date())) out[a.id] = dispo;
+    }
+    return out;
+  }
   function boutique(enfant) {
     const e = getEnfant(enfant), g = R(), cat = catalogue(), items = [];
     if (e.switch && g.switch_prix > 0) items.push({ id: "switch30", nom: `${g.switch_minutes} min de ${ECRAN_NOM}`, ico: "🎮", prix: g.switch_prix, type: "switch" });
     if (g.tirage_prix > 0 && cat.some(x => x.prix <= g.tirage_max_prix)) items.push({ id: "tirage", nom: "Tirage surprise : un petit jouet au hasard", ico: "🎁", prix: g.tirage_prix, type: "tirage" });
-    items.push(...cat.map(a => ({ ...a, type: "jouet" })).sort((a, b) => (!a.vedette - !b.vedette) || a.prix - b.prix));
+    const bl = lotsBloques(e.id, cat);
+    items.push(...cat.map(a => ({ ...a, type: "jouet", ...(bl[a.id] ? { prochain: bl[a.id] } : {}) })).sort((a, b) => (!a.vedette - !b.vedette) || a.prix - b.prix));
     const mes = E.achat.filter(a => a.enfant === e.id).slice(-30).reverse().map(({ id, nom, ico, prix, type, statut, ts }) => ({ id, nom, ico, prix, type, statut, ts }));
     return { tirelire: resume(e).tirelire, articles: items, achats: mes };
   }
@@ -213,9 +225,12 @@
     ["GET", /^\/api\/boutique$/, (m, b, q) => boutique(q.get("enfant"))],
     ["POST", /^\/api\/acheter$/, (m, a) => {
       const e = getEnfant(a.enfant), b = boutique(e.id), art = b.articles.find(x => x.id === a.article);
-      if (!art) throw new Err(404, "article inconnu"); if (b.tirelire < art.prix) throw new Err(400, "pas assez dans la tirelire");
+      if (!art) throw new Err(404, "article inconnu");
+      if (art.prochain) throw new Err(400, `déjà obtenu : de nouveau disponible le ${art.prochain.slice(8, 10)}/${art.prochain.slice(5, 7)}`);
+      if (b.tirelire < art.prix) throw new Err(400, "pas assez dans la tirelire");
       let obtenu = art;
-      if (art.type === "tirage") { const pool = catalogue().filter(x => x.prix <= R().tirage_max_prix), poids = pool.map(x => 1000 / Math.max(10, x.prix)); let t = Math.random() * poids.reduce((s, p) => s + p, 0), i = 0; while ((t -= poids[i]) > 0) i++; obtenu = { ...pool[i], type: "tirage" }; }
+      if (art.type === "tirage") { const bl = new Set(b.articles.filter(x => x.prochain).map(x => x.id)), pool = catalogue().filter(x => x.prix <= R().tirage_max_prix && !bl.has(x.id));
+        if (!pool.length) throw new Err(400, "plus rien à gagner au tirage pour le moment"); poids = pool.map(x => 1000 / Math.max(10, x.prix)); let t = Math.random() * poids.reduce((s, p) => s + p, 0), i = 0; while ((t -= poids[i]) > 0) i++; obtenu = { ...pool[i], type: "tirage" }; }
       E.achat.push({ id: ++E.seq, enfant: e.id, article: obtenu.id, nom: obtenu.nom, ico: obtenu.ico, prix: art.prix, type: art.type, statut: "en_attente", ts: maintenant() });
       return { obtenu, enfant: resume(e), _sauver: true };
     }],
@@ -290,7 +305,7 @@
     ["POST", /^\/api\/parent\/catalogue$/, (m, lots) => {
       exigerParent();
       E.catalogue = lots.filter(x => String(x.nom || "").trim()).map(x => ({ id: x.id || "lot_" + aleatoire(3), nom: String(x.nom).trim().slice(0, 50), ico: String(x.ico || "🎁").slice(0, 4), prix: Math.max(1, parseInt(x.prix) || 10),
-        grammes: Math.max(0, parseInt(x.grammes) || 0), actif: x.actif !== false, vedette: !!x.vedette, fichier: String(x.fichier || "").slice(0, 200), photo: String(x.photo || "").startsWith("/photos/") ? x.photo : "" }));
+        grammes: Math.max(0, parseInt(x.grammes) || 0), actif: x.actif !== false, vedette: !!x.vedette, delai_jours: Math.max(0, Math.min(3650, parseInt(x.delai_jours) || 0)), fichier: String(x.fichier || "").slice(0, 200), photo: String(x.photo || "").startsWith("/photos/") ? x.photo : "" }));
       return Object.assign(E.catalogue.slice(), { _sauver: true });
     }],
     ["POST", /^\/api\/parent\/ajuster$/, (m, a) => { exigerParent(); const e = getEnfant(a.enfant), p = mouvement(e, parseInt(a.xp) || 0, parseInt(a.pieces) || 0, "parent", String(a.raison || "Ajustement parent").slice(0, 60), false); return { pieces: p, enfant: resume(e), _sauver: true }; }],

@@ -465,6 +465,9 @@ async function classement() {
     <p style="text-align:center;opacity:.8">Classement de la semaine (remis à zéro chaque lundi)</p>`;
 }
 
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const jourMois = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const jourMoisDit = d => `${+d.slice(8, 10)} ${MOIS[+d.slice(5, 7) - 1]}`;
 const visuel = a => a.photo ? `<img class="photo" src="${a.photo}" alt="" loading="lazy">` : `<span class="ico">${a.ico}</span>`;
 const grandVisuel = a => a.photo ? `<img class="grande-photo" src="${a.photo}" alt="">` : `<div class="gros">${a.ico}</div>`;
 async function boutique() {
@@ -472,13 +475,14 @@ async function boutique() {
   ecran.innerHTML = `<div class="carte tirelire"><span class="ico">🐷</span><div><b>Mes pièces de platine : ${eur(b.tirelire)}</b>
       <div class="info">Économise pour t'offrir ce que tu veux !</div></div></div>
     <div class="grille" style="margin-top:16px">${b.articles.map(a => {
-      const ok = b.tirelire >= a.prix, manque = a.prix - b.tirelire;
+      const ok = b.tirelire >= a.prix && !a.prochain, manque = a.prix - b.tirelire;
       return `<button class="carte jeu article ${ok ? "" : "cher"}" data-id="${a.id}">${visuel(a)}${a.nom}
-        <div class="prix">${eur(a.prix)}</div>${ok ? "" : `<div class="info">Encore ${eur(manque)} à économiser</div>`}</button>`; }).join("")}</div>
+        <div class="prix">${eur(a.prix)}</div>${a.prochain ? `<div class="info">⏳ De nouveau le ${jourMois(a.prochain)}</div>` : ok ? "" : `<div class="info">Encore ${eur(manque)} à économiser</div>`}</button>`; }).join("")}</div>
     <p class="section">Mes achats :</p>
     <div class="carte" style="text-align:left"><table>${b.achats.map(x => `<tr><td>${x.ico} ${x.nom}</td><td>${eur(x.prix)}</td><td>${x.statut === "fait" ? "✅ reçu" : "⏳ en préparation"}</td></tr>`).join("") || "<tr><td>Pas encore d'achat</td></tr>"}</table></div>`;
   ecran.querySelectorAll(".article").forEach(btn => btn.onclick = () => {
     const a = b.articles.find(x => x.id === btn.dataset.id);
+    if (a.prochain) { dire(`Tu l'as déjà eu. Tu pourras le reprendre le ${jourMoisDit(a.prochain)}.`); btn.classList.add("secoue"); setTimeout(() => btn.classList.remove("secoue"), 400); return; }
     if (b.tirelire < a.prix) { dire(`Il te manque ${eurDit(a.prix - b.tirelire)}. Continue à jouer !`); btn.classList.add("secoue"); setTimeout(() => btn.classList.remove("secoue"), 400); return; }
     confirmer(a, b.tirelire);
   });
