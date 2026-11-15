@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.9.1 — 15/11/2026
+- **Jeux de lettres** : la voix dit maintenant le vrai nom de chaque lettre (« i grec », « double vé », « ache », « ixe »,
+  « zède »…). Avant, une lettre seule était lue comme un son : le Y était lu « i ».
+
 ## 0.9.0 — 15/11/2026
 - **Délai entre deux achats du même lot** : espace parents → 🛍️ Boutique, colonne ⏳ (en jours, 0 = pas de limite ;
   90 ≈ 3 mois). Une fois le lot acheté (ou gagné au tirage surprise), l'enfant voit « ⏳ De nouveau le JJ/MM » et ne peut

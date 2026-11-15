@@ -16,7 +16,10 @@ function choisirVoix() {
   voixEn = e.find(x => /en-GB/i.test(x.lang)) || e.find(x => /en-US/i.test(x.lang)) || e[0] || null;   // pour les jeux d'anglais
 }
 if ("speechSynthesis" in window) { choisirVoix(); speechSynthesis.onvoiceschanged = choisirVoix; }
-const NOM_LETTRE = new Proxy({ A: "ah" }, { get: (o, k) => o[k] || k });
+// nom des lettres tel qu'on veut l'entendre : une lettre seule est souvent mal lue par la voix (Y lu « i », W, H, X…)
+const NOM_LETTRE = new Proxy({ A: "ah", B: "bé", C: "cé", D: "dé", E: "eu", F: "effe", G: "gé", H: "ache", I: "i", J: "ji", K: "ka",
+  L: "elle", M: "ème", N: "ène", O: "o", P: "pé", Q: "ku", R: "erre", S: "esse", T: "té", U: "u", V: "vé", W: "double vé", X: "ixe",
+  Y: "i grec", Z: "zède" }, { get: (o, k) => o[String(k).toUpperCase()] || k });
 // à l'oral : + − × ÷ = < dits en mots, sans émojis ni balises ; [[…]] est lu avec la voix anglaise
 const pourOral = t => String(t).replace(/<[^>]+>/g, " ").replace(/ \+ /g, " plus ").replace(/ − /g, " moins ").replace(/ × /g, " fois ").replace(/ ÷ /g, " divisé par ")
   .replace(/ = /g, " égale ").replace(/ [<↔] /g, ", ").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, "");
