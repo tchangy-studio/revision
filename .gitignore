@@ -11,3 +11,5 @@ __pycache__/
 autonome/www/
 node_modules/
 package*.json
+# écran À propos (généré au build par autonome/a_propos.mjs)
+app/static/a_propos.js

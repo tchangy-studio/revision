@@ -37,6 +37,7 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas besoin d'Interne
 - **Voix** : choisir la voix française de l'appareil, l'écouter, et les étapes pour en installer une plus naturelle.
 - **Rentrée** : à partir du 1er septembre, l'appli propose de passer chaque enfant dans la classe au-dessus.
 - **Mise à jour en un clic**, avec un bandeau et les nouveautés quand une version sort.
+- **À propos** : version, licence, toutes les nouveautés, et un bouton pour signaler un bug ou proposer une idée.
 
 **Trois façons de l'utiliser**
 - **Avec un serveur** (Docker) : les données sont sur le serveur, plusieurs tablettes peuvent jouer.

@@ -2,6 +2,13 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.9.3 — 16/11/2026
+- **Nouvel écran « ℹ️ À propos »** (espace parents → ⚙️ Réglages) : la version installée et son type (serveur, tablette,
+  hors ligne), le copyright et la licence, ce que fait l'appli, et toutes les nouveautés version par version.
+- **Signaler un bug ou proposer une idée** depuis ce même écran : tu décris le problème, la version et le type d'appareil
+  sont ajoutés au message, puis tu l'envoies par e-mail (ou tu le copies, ou tu ouvres un ticket GitHub).
+  Rien n'est envoyé automatiquement.
+
 ## 0.9.2 — 15/11/2026
 - **Nouveau mini-jeu de récré : le Chemin des nombres 🐍.** Avec le doigt, on trace un chemin du 1 jusqu'au dernier
   nombre, dans l'ordre, en passant par toutes les cases. La grille est différente à chaque partie, et sa taille dépend

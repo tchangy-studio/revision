@@ -62,9 +62,10 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.9.2"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.9.3"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
+<script src="/static/a_propos.js?v=0.9.3"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
 let D = null, onglet = "aujourdhui", sous = null;
@@ -179,13 +180,13 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 const SOUS = [["temps", "⏱️ Temps d'écran et horaires", "limite par jour, heures d'ouverture"], ["gains", "🪙 Gains, récré et boutique", "pièces, XP, récré, chrono, prix"],
   ["comport", "⚖️ Bonus et malus", "la liste des comportements"], ["fonds", "🖼️ Fonds d'écran", "tes images et vidéos"],
   ["ha", "🏠 Home Assistant", "intégration, jeton"], ["maj", "⬆️ Mise à jour", "nouvelle version en un clic"], ["sauvegarde", "💾 Sauvegarde", "fichier à garder"], ["voix", "🔊 Voix", "choisir et tester la voix de cet appareil"], ["https", "🔒 HTTPS et hors ligne", "adresse, installer sur les téléphones"],
-  ["code", "🔑 Code parent", "changer le code, se déconnecter"]];
+  ["code", "🔑 Code parent", "changer le code, se déconnecter"], ["apropos", "ℹ️ À propos", "version, nouveautés, signaler un bug"]];
 const sousVisible = ([k]) => k === "ha" || k === "maj" || k === "https" ? !window.AUTONOME : k === "sauvegarde" ? !!window.AUTONOME : true;
 function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
 $("#sous-retour").onclick = () => { sous = null; rendre(); };
 function rendre() {
   $("#sous-barre").hidden = !(onglet === "reglages" && sous);
-  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix, https: rHttps })[sous](); }
+  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix, https: rHttps, apropos: rApropos })[sous](); }
   ({ aujourdhui, joueurs, boutique, reglages })[onglet]();
 }
 
@@ -646,6 +647,55 @@ function reduire(f, max = 800) {
 }
 
 // ---------- réglages ----------
+// ---------- À propos : version, présentation, copyright, nouveautés, signaler un bug (contenu généré au build : a_propos.js)
+function md(t) {
+  const enLigne = s => s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*([^*]+)\*/g, "<i>$1</i>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+  const blocs = [];
+  for (const l of esc(t).split("\n")) {
+    const p = l.match(/^(\s*)- (.*)$/);
+    if (p) blocs.push({ niv: p[1].length >= 2 ? 1 : 0, txt: p[2] });
+    else if (!l.trim()) blocs.push(null);
+    else if (/^\s/.test(l) && blocs.length && blocs[blocs.length - 1]) blocs[blocs.length - 1].txt += " " + l.trim();
+    else blocs.push({ niv: -1, txt: l.trim() });
+  }
+  let h = ""; const ouvert = [];
+  const fermer = n => { while (ouvert.length > n) { h += "</li></ul>"; ouvert.pop(); } };
+  for (const b of blocs) {
+    if (!b || b.niv < 0) { fermer(0); if (b) h += `<p>${enLigne(b.txt)}</p>`; continue; }
+    if (ouvert.length <= b.niv) { while (ouvert.length <= b.niv) { h += "<ul><li>"; ouvert.push(1); } h += enLigne(b.txt); }
+    else { fermer(b.niv + 1); h += `</li><li>${enLigne(b.txt)}`; }
+  }
+  fermer(0);
+  return h;
+}
+const BUG_EMAIL = "tchangystudio@gmail.com", BUG_GITHUB = "https://github.com/tchangy-studio/revisions-tablette/issues";
+function rApropos() {
+  const a = window.A_PROPOS;
+  if (!a) { m.innerHTML = `<div class="carte"><p class="doux">Informations indisponibles sur cet appareil.</p></div>`; return; }
+  const mode = !window.AUTONOME ? "serveur" : window.REVISIONS_RELAIS ? "hors ligne" : "tablette";
+  const lienLic = a.lien_licence ? `<a href="${esc(a.lien_licence)}" target="_blank" rel="noopener">${esc(a.licence)}</a>` : esc(a.licence);
+  m.innerHTML = `<style>.md ul{margin:.3em 0 .3em 1.2em;padding:0}.md li{margin:.2em 0}.md p{margin:.5em 0}.md code{font-size:.9em}
+    #apropos details{margin:.5em 0;border-top:1px solid rgba(127,127,127,.25);padding-top:.4em}#apropos summary{cursor:pointer}#bug-texte{width:100%;min-height:90px;box-sizing:border-box}</style>
+  <div id="apropos">
+  <div class="carte"><h2>📚 Révisions ${esc(a.version)}</h2>
+    <p class="doux">Version ${esc(mode)}${a.version.startsWith("0.") ? " · 🚧 en construction : tout peut encore bouger" : ""}</p>
+    <p>${esc(a.copyright)}${a.lien ? ` · <a href="${esc(a.lien)}" target="_blank" rel="noopener">${esc(a.lien.replace(/^https?:\/\//, ""))}</a>` : ""}<br>
+    <span class="doux">Licence ${lienLic} : libre pour les familles et les écoles, pas d'usage commercial. Pas de compte, pas de publicité, rien n'est envoyé nulle part.</span></p></div>
+  <div class="carte"><h2>🐞 Signaler un bug ou proposer une idée</h2>
+    <p class="doux">Décris ce qui s'est passé (quel enfant, quel jeu, ce que tu attendais). La version et le type d'appareil sont ajoutés au message ; rien n'est envoyé tant que tu ne l'envoies pas toi-même.</p>
+    <textarea id="bug-texte" placeholder="Ex. : en CE1, jeu des tables, la voix lit 7 × 8 mais la question affiche 7 × 9…"></textarea>
+    <p><button class="b p" id="bug-mail">✉️ Envoyer par e-mail</button> <button class="b" id="bug-copier">📋 Copier</button>
+    <a class="b" href="${BUG_GITHUB}" target="_blank" rel="noopener">GitHub</a></p>
+    <p class="doux">Par e-mail : ${BUG_EMAIL}. Avec un compte GitHub, tu peux aussi ouvrir un ticket (bouton GitHub).</p></div>
+  <div class="carte"><h2>Ce que fait l'appli</h2><div class="md">${md(a.presentation)}</div></div>
+  <div class="carte"><h2>📝 Nouveautés</h2>${a.nouveautes.map((n, i) => `<details${i === 0 ? " open" : ""}><summary><b>${esc(n.version)}</b>${n.date ? ` <span class="doux">— ${esc(n.date)}</span>` : ""}${n.version === a.version ? " · <span class=\"doux\">installée</span>" : ""}</summary><div class="md">${md(n.texte)}</div></details>`).join("")}</div>
+  </div>`;
+  const message = () => `${$("#bug-texte").value.trim() || "(décris le problème ici)"}\n\n---\nRévisions ${a.version} (${mode})\nAppareil : ${navigator.userAgent}\nÉcran : ${screen.width}×${screen.height}`;
+  $("#bug-mail").onclick = () => { location.href = `mailto:${BUG_EMAIL}?subject=${encodeURIComponent(`Révisions ${a.version} : bug ou idée`)}&body=${encodeURIComponent(message())}`; };
+  $("#bug-copier").onclick = async () => { try { await navigator.clipboard.writeText(message()); toast("Copié ✅ : colle-le dans un message"); } catch (x) { toast("Copie impossible sur cet appareil"); } };
+}
+
 function reglages() {
   m.innerHTML = `<div class="carte menu">${SOUS.filter(sousVisible).map(([k, t, aide]) => `<button class="entree" data-s="${k}"><span>${t}<small>${aide}</small></span><span class="fl">›</span></button>`).join("")}</div>`;
   m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ouvrirSous(b.dataset.s));
