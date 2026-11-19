@@ -1042,6 +1042,123 @@ def sync_envoyer(j: Journal, request: Request):
             recus.append(ident)
     _vu_synchro(ap["id"]); return {"recus": recus}
 
+# ---------------- sauvegarde de la version tablette → serveur : fusion enfant par enfant ----------------
+_TS = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
+def _ent(v, mini=-100000, maxi=100000):
+    try: return max(mini, min(maxi, int(v)))
+    except (TypeError, ValueError): return 0
+
+@app.post("/api/parent/import")
+def parent_import(s: dict, request: Request):
+    """Fusionne une sauvegarde de la version tablette. choix = [{source, cible}] : cible = id d'un joueur d'ici, ou vide pour le créer.
+    Rien n'est remplacé : points, pièces, achats, records et temps s'ajoutent à ce qu'il y a déjà. La boutique, les réglages et le
+    code parent du serveur ne bougent pas. Réimporter une sauvegarde plus récente n'ajoute que le nouveau (table import_vu)."""
+    import unicodedata
+    exiger_parent(request)
+    etat = s.get("etat")
+    if s.get("format") != "revisions-sauvegarde" or not isinstance(etat, dict) or not isinstance(etat.get("joueurs"), list):
+        raise HTTPException(400, "ce fichier n'est pas une sauvegarde de Révisions")
+    src = {str(j["id"]): j for j in etat["joueurs"] if isinstance(j, dict) and j.get("id")}
+    choix = [(str(x.get("source")), str(x.get("cible") or "")) for x in (s.get("choix") or []) if isinstance(x, dict) and str(x.get("source")) in src]
+    if not choix: raise HTTPException(400, "aucun enfant choisi")
+    if len({a for a, _ in choix}) != len(choix): raise HTTPException(400, "un enfant de la sauvegarde est choisi deux fois")
+    tous = joueurs(tous=True); connus = {j["id"] for j in tous}; cibles = [b for _, b in choix if b]
+    if len(set(cibles)) != len(cibles): raise HTTPException(400, "deux enfants de la sauvegarde vont vers le même joueur")
+    if any(b not in connus for b in cibles): raise HTTPException(404, "joueur inconnu sur ce serveur")
+    # copie de sécurité avant de toucher à quoi que ce soit (data/archives)
+    horo = f"{dt.datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(2)}"; dossier = os.path.join(DATA, "archives"); os.makedirs(dossier, exist_ok=True)
+    a = sqlite3.connect(DB); b = sqlite3.connect(os.path.join(dossier, f"avant-import-{horo}.db"))
+    try: a.backup(b)
+    finally: a.close(); b.close()
+    with open(os.path.join(dossier, f"avant-import-{horo}-joueurs.json"), "w", encoding="utf-8") as f: json.dump(tous, f, ensure_ascii=False, indent=1)
+    auj = dt.date.today().isoformat(); bilan = []; crees = []
+    g = R(); plafond_xp = min(XP_QUIZ_MAX_JOUR, _ent(g["xp_max_jour"], 0)); plafond_pieces = _ent(g["pieces_max_jour"], 0)
+    liste = lambda cle: [x for x in (etat.get(cle) or []) if isinstance(x, dict)]
+    with db() as c:
+        c.execute("CREATE TABLE IF NOT EXISTS import_vu (cle TEXT PRIMARY KEY, val INTEGER DEFAULT 0)")
+        c.execute("CREATE TABLE IF NOT EXISTS fond (enfant TEXT PRIMARY KEY, fond TEXT)")
+        c.execute("CREATE TABLE IF NOT EXISTS recre (enfant TEXT, jour TEXT, secondes INTEGER, PRIMARY KEY(enfant, jour))")
+        c.execute("CREATE TABLE IF NOT EXISTS temps (enfant TEXT, jour TEXT, secondes INTEGER DEFAULT 0, bonus INTEGER DEFAULT 0, PRIMARY KEY(enfant, jour))")
+        _mini_table(c)
+        nouveau = lambda cle: c.execute("INSERT OR IGNORE INTO import_vu(cle) VALUES(?)", (cle,)).rowcount > 0
+        for sid, cid in choix:
+            j = src[sid]; cree = not cid
+            if cree:
+                nom = str(j.get("nom") or "").strip()[:20] or "Joueur"
+                base = re.sub(r"[^a-z0-9]+", "", unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().lower()) or "joueur"
+                cid, k = base, 2
+                while cid in connus: cid = f"{base}{k}"; k += 1
+                connus.add(cid)
+                code = [str(v) for v in j["code"]] if isinstance(j.get("code"), list) else None
+                if not code or len(code) != 2 or any(v not in CODES_OK for v in code): code = None
+                tmax = j.get("temps_max_minutes"); tmax = None if tmax in (None, "") else _ent(tmax, 0, 600)
+                crees.append({"id": cid, "nom": nom, "niveau_scolaire": j.get("niveau_scolaire") if j.get("niveau_scolaire") in NIVEAUX else "GS",
+                              "switch": bool(j.get("switch")), "actif": j.get("actif") is not False, "test": bool(j.get("test")), "code": code,
+                              "temps_max_minutes": tmax, "classe_depuis": str(j.get("classe_depuis") or auj)[:10]})
+            n = {"lignes": 0, "xp": 0, "pieces": 0, "achats": 0, "depense": 0, "records": 0, "xp_tronques": 0, "pieces_tronquees": 0}
+            # plafonds du jour (réglages de CE serveur) : ce qui a été gagné ici ce jour-là compte, le surplus de la tablette est tronqué
+            deja_xp, deja_pieces = {}, {}
+            for x in sorted(liste("xp"), key=lambda v: str(v.get("ts") or "")):
+                ts = str(x.get("ts") or "")
+                if str(x.get("enfant")) != sid or not _TS.match(ts): continue
+                delta, cents = _ent(x.get("delta")), _ent(x.get("cents"))
+                if not nouveau(f"xp|{cid}|{x.get('id')}|{ts}|{delta}|{cents}"): continue
+                jour = ts[:10]
+                if jour not in deja_xp:
+                    deja_xp[jour] = c.execute("SELECT COALESCE(SUM(delta),0) FROM xp WHERE enfant=? AND type='quiz' AND substr(ts,1,10)=?", (cid, jour)).fetchone()[0]
+                    deja_pieces[jour] = c.execute("SELECT COALESCE(SUM(cents),0) FROM xp WHERE enfant=? AND cents>0 AND substr(ts,1,10)=?", (cid, jour)).fetchone()[0]
+                if x.get("type") == "quiz" and delta > 0:
+                    ok = max(0, min(delta, plafond_xp - deja_xp[jour])); n["xp_tronques"] += delta - ok; delta = ok
+                if cents > 0:
+                    ok = max(0, min(cents, plafond_pieces - deja_pieces[jour])); n["pieces_tronquees"] += cents - ok; cents = ok
+                if x.get("type") == "quiz":
+                    deja_xp[jour] += delta
+                    if not delta and not cents: continue   # tout était au-dessus du plafond : rien à noter
+                if cents > 0: deja_pieces[jour] += cents
+                detail = x.get("detail")
+                if detail is not None and not isinstance(detail, str): detail = json.dumps(detail, ensure_ascii=False)
+                c.execute("INSERT INTO xp(enfant,delta,type,raison,detail,ts,cents) VALUES(?,?,?,?,?,?,?)",
+                          (cid, delta, str(x.get("type") or "")[:30], str(x.get("raison") or "")[:80], detail, ts, cents))
+                n["lignes"] += 1; n["xp"] += delta; n["pieces"] += cents
+            for x in liste("achat"):
+                ts = str(x.get("ts") or "")
+                if str(x.get("enfant")) != sid or not _TS.match(ts): continue
+                prix = _ent(x.get("prix"), 0)
+                if not nouveau(f"achat|{cid}|{x.get('id')}|{ts}|{prix}"): continue
+                c.execute("INSERT INTO achat(enfant,article,nom,ico,prix,type,statut,ts) VALUES(?,?,?,?,?,?,?,?)",
+                          (cid, str(x.get("article") or "")[:40], str(x.get("nom") or "")[:60], str(x.get("ico") or "")[:300], prix,
+                           str(x.get("type") or "")[:20], "fait" if x.get("statut") == "fait" else "en_attente", ts))
+                n["achats"] += 1; n["depense"] += prix
+            for x in liste("mini"):
+                ts = str(x.get("ts") or ""); jeu = str(x.get("jeu") or "")
+                if str(x.get("enfant")) != sid or not _TS.match(ts) or jeu not in MINI_SENS: continue
+                var = str(x.get("variante") or "")[:10]
+                try: val = float(x.get("valeur") or 0)
+                except (TypeError, ValueError): continue
+                if not nouveau(f"mini|{cid}|{jeu}|{var}|{ts}|{val}"): continue
+                c.execute("INSERT INTO mini(enfant,jeu,variante,etoiles,valeur,ts) VALUES(?,?,?,?,?,?)", (cid, jeu, var, _ent(x.get("etoiles"), 0, 3), val, ts))
+                n["records"] += 1
+            # temps d'écran et récré : compteurs par jour, on n'ajoute que ce qui n'a pas déjà été importé
+            for table, source, lire in (("temps", etat.get("temps"), lambda v: v.get("s") if isinstance(v, dict) else 0), ("recre", etat.get("recre"), lambda v: v)):
+                for k, v in (source.items() if isinstance(source, dict) else []):
+                    e, _, jour = str(k).partition("|")
+                    if e != sid or not re.match(r"^\d{4}-\d{2}-\d{2}$", jour): continue
+                    sec = _ent(lire(v), 0, 86400); cle = f"{table}|{cid}|{sid}|{jour}"
+                    deja = c.execute("SELECT val FROM import_vu WHERE cle=?", (cle,)).fetchone()
+                    plus = sec - (deja["val"] if deja else 0)
+                    if plus <= 0: continue
+                    c.execute(f"INSERT INTO {table}(enfant,jour,secondes) VALUES(?,?,?) ON CONFLICT(enfant,jour) DO UPDATE SET secondes=secondes+excluded.secondes", (cid, jour, plus))
+                    c.execute("INSERT INTO import_vu(cle,val) VALUES(?,?) ON CONFLICT(cle) DO UPDATE SET val=excluded.val", (cle, sec))
+            # avatar et fond d'écran : seulement si le joueur d'ici n'en a pas encore choisi
+            av = (etat.get("profil") or {}).get(sid) if isinstance(etat.get("profil"), dict) else None
+            if av in AVATARS: c.execute("INSERT OR IGNORE INTO profil(enfant,avatar) VALUES(?,?)", (cid, av))
+            fd = (etat.get("fond") or {}).get(sid) if isinstance(etat.get("fond"), dict) else None
+            if isinstance(fd, str) and fd in dict(FONDS): c.execute("INSERT OR IGNORE INTO fond(enfant,fond) VALUES(?,?)", (cid, fd))
+            bilan.append({"source": str(j.get("nom") or sid), "cible": cid, "cree": cree, **n})
+        if crees: _ecrire("joueurs.json", tous + crees)   # dans la même transaction : si l'écriture échoue, rien n'est importé
+    noms = {x["id"]: x["nom"] for x in tous + crees}
+    return {"ok": True, "copie": f"archives/avant-import-{horo}.db", "bilan": [{**x, "cible_nom": noms.get(x["cible"], x["cible"])} for x in bilan]}
+
 @app.get("/sw.js")
 def service_worker():
     """Appareils hors ligne : l'appli est gardée sur l'appareil. Réseau d'abord (le serveur reste la référence), copie gardée sinon."""

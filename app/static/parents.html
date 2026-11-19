@@ -62,10 +62,10 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.9.3"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.9.4"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
-<script src="/static/a_propos.js?v=0.9.3"></script>
+<script src="/static/a_propos.js?v=0.9.4"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
 let D = null, onglet = "aujourdhui", sous = null;
@@ -179,9 +179,9 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 // Réglages : un menu, chaque entrée ouvre sa page (avec « ‹ Réglages » pour revenir)
 const SOUS = [["temps", "⏱️ Temps d'écran et horaires", "limite par jour, heures d'ouverture"], ["gains", "🪙 Gains, récré et boutique", "pièces, XP, récré, chrono, prix"],
   ["comport", "⚖️ Bonus et malus", "la liste des comportements"], ["fonds", "🖼️ Fonds d'écran", "tes images et vidéos"],
-  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["maj", "⬆️ Mise à jour", "nouvelle version en un clic"], ["sauvegarde", "💾 Sauvegarde", "fichier à garder"], ["voix", "🔊 Voix", "choisir et tester la voix de cet appareil"], ["https", "🔒 HTTPS et hors ligne", "adresse, installer sur les téléphones"],
+  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["maj", "⬆️ Mise à jour", "nouvelle version en un clic"], ["sauvegarde", "💾 Sauvegarde", window.AUTONOME ? "fichier à garder" : "importer une sauvegarde tablette"], ["voix", "🔊 Voix", "choisir et tester la voix de cet appareil"], ["https", "🔒 HTTPS et hors ligne", "adresse, installer sur les téléphones"],
   ["code", "🔑 Code parent", "changer le code, se déconnecter"], ["apropos", "ℹ️ À propos", "version, nouveautés, signaler un bug"]];
-const sousVisible = ([k]) => k === "ha" || k === "maj" || k === "https" ? !window.AUTONOME : k === "sauvegarde" ? !!window.AUTONOME : true;
+const sousVisible = ([k]) => k === "ha" || k === "maj" || k === "https" ? !window.AUTONOME : true;
 function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
 $("#sous-retour").onclick = () => { sous = null; rendre(); };
 function rendre() {
@@ -434,6 +434,7 @@ function ha() {
 
 // ---------- version tablette : tout est dans l'appareil, la sauvegarde est un fichier ----------
 function sauvegarde() {
+  if (!window.AUTONOME) return importTablette();
   m.innerHTML = `<div class="carte"><h2>Sauvegarde</h2>
     <p class="doux">Sur cette version, tout est enregistré dans cet appareil : joueurs, points, boutique, photos. Si l'appareil est réinitialisé ou perdu, tout disparaît.
     Fais une sauvegarde de temps en temps (par exemple dans ton Google Drive) : elle sert aussi à passer sur un autre appareil.</p>
@@ -453,6 +454,50 @@ function sauvegarde() {
     const n = (s.etat && s.etat.joueurs || []).length;
     e.target.parentElement.insertAdjacentHTML("afterend", ` <button class="b moins" id="confirmer">Remplacer tout par la sauvegarde du ${esc(String(s.date || "?").slice(0, 10))} (${n} joueur${n > 1 ? "s" : ""}) ?</button>`);
     $("#confirmer").onclick = async () => { try { const r = await api("/api/parent/import", s); toast(`Sauvegarde restaurée : ${r.joueurs} joueur(s) ✅`); charger(); } catch (x) { toast("Erreur : " + x.message); } };
+  };
+}
+
+// ---------- version serveur : reprendre les enfants d'une sauvegarde de la version tablette (fusion, rien n'est effacé) ----------
+function importTablette() {
+  m.innerHTML = `<div class="carte"><h2>Importer une sauvegarde tablette</h2>
+    <p class="doux">Tu utilisais la version tablette et tu passes sur ce serveur ? Télécharge la sauvegarde sur la tablette
+    (espace parents → ⚙️ Réglages → 💾 Sauvegarde), puis choisis le fichier ici. Pour chaque enfant, tu décides s'il rejoint un joueur
+    d'ici ou s'il est créé.</p>
+    <p class="doux"><b>Rien n'est effacé ni remplacé</b> : ses points, pièces, achats et records s'ajoutent à ce qu'il a déjà ici.
+    Les plafonds du jour de ce serveur restent respectés : s'il a joué le même jour ici et sur la tablette, le surplus n'est pas compté.
+    La boutique, les réglages et le code parent de ce serveur ne changent pas. Une copie de sécurité est faite avant.</p>
+    <p><label class="b p">📂 Choisir un fichier de sauvegarde<input type="file" accept=".json,application/json" id="importer" hidden></label></p>
+    <div id="imp"></div></div>`;
+  $("#importer").onchange = async e => {
+    const f = e.target.files[0], z = $("#imp"); if (!f) return;
+    let s; try { s = JSON.parse(await f.text()); } catch (x) { return toast("Fichier illisible"); }
+    const et = s && s.etat;
+    if (!s || s.format !== "revisions-sauvegarde" || !et || !Array.isArray(et.joueurs)) return toast("Ce n'est pas une sauvegarde de Révisions");
+    const ici = D.joueurs || [], simple = t => String(t || "").trim().toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, ""), som = (l, g) => l.reduce((a, x) => a + (+g(x) || 0), 0);
+    const pris = new Set(), lignes = et.joueurs.filter(j => j && j.id).map(j => {
+      const xp = (et.xp || []).filter(x => x.enfant === j.id), ach = (et.achat || []).filter(x => x.enfant === j.id);
+      const pareil = ici.find(x => !pris.has(x.id) && (x.id === j.id || simple(x.nom) === simple(j.nom))); if (pareil) pris.add(pareil.id);
+      return { j, xp: som(xp, x => x.delta), pieces: som(xp, x => x.cents) - som(ach, x => x.prix), pareil };
+    });
+    if (!lignes.length) { z.innerHTML = `<p class="doux">Cette sauvegarde ne contient aucun enfant.</p>`; return; }
+    z.innerHTML = `<h2>Sauvegarde du ${esc(String(s.date || "?").slice(0, 10))}</h2>` + lignes.map((l, i) => `<div class="ligne"><div class="grow"><b>${esc(l.j.nom)}</b>
+        <div class="doux">${esc(l.j.niveau_scolaire || "")} · ${l.xp} XP · ${l.pieces} 🪙</div></div>
+      <select data-imp="${i}"><option value="-">Ne pas importer</option><option value="+"${l.pareil ? "" : " selected"}>➕ Créer ce joueur</option>
+        ${ici.map(x => `<option value="${esc(x.id)}"${l.pareil && l.pareil.id === x.id ? " selected" : ""}>Ajouter à ${esc(x.nom)}${x.actif === false ? " (inactif)" : ""}</option>`).join("")}</select></div>`).join("")
+      + `<p><button class="b p" id="imp-go">Importer</button></p><div id="imp-res"></div>`;
+    $("#imp-go").onclick = async () => {
+      const choix = []; document.querySelectorAll("[data-imp]").forEach(el => { if (el.value !== "-") choix.push({ source: lignes[+el.dataset.imp].j.id, cible: el.value === "+" ? "" : el.value }); });
+      if (!choix.length) return toast("Aucun enfant choisi");
+      const cibles = choix.map(c => c.cible).filter(Boolean); if (new Set(cibles).size !== cibles.length) return toast("Deux enfants vont vers le même joueur");
+      $("#imp-go").disabled = true;
+      try {   // les photos (boutique, fonds) ne sont pas envoyées : seuls les enfants et leur historique partent au serveur
+        const r = await api("/api/parent/import", { format: s.format, version: s.version, date: s.date, choix,
+          etat: { joueurs: et.joueurs, xp: et.xp, achat: et.achat, mini: et.mini, temps: et.temps, recre: et.recre, profil: et.profil, fond: et.fond } });
+        $("#imp-res").innerHTML = r.bilan.map(b => `<div class="ligne"><div class="grow"><b>${esc(b.source)}</b> → ${esc(b.cible_nom)}${b.cree ? " (créé)" : ""}
+          <div class="doux">${b.lignes || b.achats || b.records ? `${b.xp >= 0 ? "+" : ""}${b.xp} XP · ${b.pieces - b.depense >= 0 ? "+" : ""}${b.pieces - b.depense} 🪙 · ${b.achats} achat(s) · ${b.records} partie(s) de récré` : "rien de nouveau (déjà importé)"}${b.xp_tronques || b.pieces_tronquees ? `<br>Plafond du jour atteint : ${b.xp_tronques} XP et ${b.pieces_tronquees} 🪙 non comptés` : ""}</div></div><span class="pill ok">✅</span></div>`).join("");
+        toast("Import terminé ✅"); api("/api/parent/tout").then(d => { D = d; }).catch(() => {});
+      } catch (x) { toast("Erreur : " + x.message); $("#imp-go").disabled = false; }
+    };
   };
 }
 

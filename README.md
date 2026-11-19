@@ -46,6 +46,7 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas besoin d'Interne
   quand même ; tout est renvoyé au serveur au retour sur le Wi-Fi de la maison, chaque partie comptée une seule fois, avec
   les plafonds du jour où elle a été jouée.
 - **Version tablette** : les mêmes jeux sans serveur, tout est gardé dans l'appareil, avec un onglet Sauvegarde.
+  Cette sauvegarde peut ensuite être importée dans un serveur (fusion enfant par enfant) le jour où tu en installes un.
   À ouvrir sur https://tchangy-studio.github.io/revisions-tablette/ (elle se met à jour toute seule), ou sur `/tablette` d'un serveur pour l'essayer.
 
 **Home Assistant** (facultatif) : tirelire, révisions du jour, récré et niveau de chaque enfant, temps utilisé et restant

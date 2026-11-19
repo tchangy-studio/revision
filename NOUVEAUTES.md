@@ -2,6 +2,14 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.9.4 — 19/11/2026
+- **Passer de la tablette au serveur** : l'espace parents du serveur a maintenant un onglet 💾 Sauvegarde (⚙️ Réglages) pour
+  importer une sauvegarde de la version tablette. Pour chaque enfant, tu choisis de le créer ou de l'ajouter à un joueur déjà là.
+- C'est une fusion : rien n'est effacé, les points, pièces, achats, records de récré et temps d'écran s'ajoutent. La boutique,
+  les réglages et le code parent du serveur ne changent pas. Une copie de sécurité est faite avant (data/archives).
+- Les plafonds du jour du serveur restent respectés : si l'enfant a joué le même jour des deux côtés, le surplus n'est pas compté.
+- Réimporter une sauvegarde plus récente n'ajoute que ce qui est nouveau.
+
 ## 0.9.3 — 16/11/2026
 - **Nouvel écran « ℹ️ À propos »** (espace parents → ⚙️ Réglages) : la version installée et son type (serveur, tablette,
   hors ligne), le copyright et la licence, ce que fait l'appli, et toutes les nouveautés version par version.
