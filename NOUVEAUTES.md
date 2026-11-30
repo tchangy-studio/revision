@@ -2,6 +2,14 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.0 — 30/11/2026
+- **Statistiques** : nouvel onglet 📊 Stats dans l'espace parents. Pour chaque enfant, sur 7 jours, 30 jours ou depuis le début :
+  le nombre de parties et de jours joués, le taux de bonnes réponses, les XP gagnés, et le détail par jeu (parties, réussite,
+  meilleur score, sans-faute, dernière partie). Les jeux joués plusieurs fois avec moins de 60 % de réussite sont signalés « à revoir ».
+- Toutes les parties sont maintenant gardées, même celles qui ne rapportent plus de points (entraînement après le plafond du jour,
+  même jeu rejoué). Les parties d'avant cette version sont reprises des points gagnés.
+- Fonctionne aussi sur la version tablette ; avec le relais hors ligne, les parties remontent au serveur à la synchronisation.
+
 ## 0.9.4 — 19/11/2026
 - **Passer de la tablette au serveur** : l'espace parents du serveur a maintenant un onglet 💾 Sauvegarde (⚙️ Réglages) pour
   importer une sauvegarde de la version tablette. Pour chaque enfant, tu choisis de le créer ou de l'ajouter à un joueur déjà là.

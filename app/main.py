@@ -1,5 +1,7 @@
 """Révisions — révisions gamifiées des enfants (XP, niveaux, avatars, comportement) + API pour Home Assistant."""
-import os, sqlite3, datetime as dt
+import os
+from pathlib import Path
+import sqlite3, datetime as dt
 from contextlib import contextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -116,6 +118,27 @@ def init():
                      prix INTEGER, type TEXT, statut TEXT DEFAULT 'en_attente', ts TEXT DEFAULT (datetime('now','localtime')))""")
 init()
 
+def _init_parties(c):
+    """Statistiques (0.10) : chaque partie jouée, même sans points (entraînement, même jeu deux fois de suite).
+    Au premier lancement, les parties d'avant sont reprises des points gagnés (mode « ancien » : seules celles qui ont rapporté)."""
+    neuve = not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='partie'").fetchone()
+    c.execute("""CREATE TABLE IF NOT EXISTS partie (id INTEGER PRIMARY KEY, enfant TEXT, jeu TEXT, bonnes INTEGER, total INTEGER,
+                 defis INTEGER DEFAULT 0, defis_rates INTEGER DEFAULT 0, vitesses TEXT, xp INTEGER DEFAULT 0, cents INTEGER DEFAULT 0,
+                 mode TEXT, ts TEXT DEFAULT (datetime('now','localtime')))""")
+    c.execute("CREATE INDEX IF NOT EXISTS partie_enfant_ts ON partie(enfant, ts)")
+    if neuve:
+        for r in c.execute("SELECT enfant, raison, detail, delta, cents, ts FROM xp WHERE type='quiz'").fetchall():
+            m = re.fullmatch(r"(\d+)/(\d+)", r[2] or "")
+            if m: c.execute("INSERT INTO partie(enfant,jeu,bonnes,total,xp,cents,mode,ts) VALUES(?,?,?,?,?,?,?,?)",
+                            (r[0], r[1], int(m[1]), int(m[2]), r[3], r[4], "ancien", r[5]))
+
+def _noter_partie(c, enfant, jeu, bonnes, total, defis=0, defis_rates=0, vitesses=None, xp=0, cents=0, mode="normal", ts=None):
+    c.execute("INSERT INTO partie(enfant,jeu,bonnes,total,defis,defis_rates,vitesses,xp,cents,mode,ts) VALUES(?,?,?,?,?,?,?,?,?,?,COALESCE(?, datetime('now','localtime')))",
+              (enfant, str(jeu)[:60], int(bonnes), int(total), int(defis or 0), int(defis_rates or 0),
+               json.dumps(vitesses) if vitesses is not None else None, int(xp or 0), int(cents or 0), mode, ts))
+
+with db() as _c: _init_parties(_c)
+
 def debut_semaine():
     d = dt.date.today(); return (d - dt.timedelta(days=d.weekday())).isoformat()
 
@@ -193,6 +216,8 @@ def resultat(r: Resultat):
         if xp_ok or cts_ok:
             c.execute("INSERT INTO xp(enfant,delta,cents,type,raison,detail) VALUES(?,?,?,?,?,?)",
                       (e["id"], xp_ok, cts_ok, "quiz", r.jeu, f"{r.bonnes}/{r.total}"))
+        _noter_partie(c, e["id"], r.jeu, r.bonnes, r.total, r.defis, r.defis_rates, r.vitesses, xp_ok, cts_ok,
+                      "entrainement" if entrainement else ("repetition" if repetition else "normal"))
         return {"xp": xp_ok, "cents": cts_ok, "plafond_atteint": cts_ok < cts and not entrainement, "entrainement": entrainement, "repetition": repetition,
                 "xp_fini": not entrainement and xp_ok < xp, "enfant": resume(c, e)}
 
@@ -626,6 +651,47 @@ def parent_tout(request: Request):
     return {"reglages": R(), "catalogue": catalogue(tous=True), "achats": achats, "enfants": enf, "historique": hist,
             "joueurs": joueurs(tous=True), "niveaux": NIVEAUX, "fonds_perso": fonds_perso(), "ha_signature": _lire("ha.json", {}).get("signature")}
 
+# ---------------- statistiques : exercices joués et scores ----------------
+def _icones_jeux():
+    """nom affiché d'un jeu -> son émoji, lus dans les fichiers de jeux (le nom est ce qui est enregistré)"""
+    ico = {}
+    for f in sorted(Path(os.path.dirname(__file__), "static").glob("jeux*.js")):
+        for nom, i in re.findall(r'nom: "([^"]+)", ico: "([^"]+)"', f.read_text(encoding="utf-8")):
+            ico.setdefault(nom, i)
+    return ico
+_ICONES = None
+
+@app.get("/api/parent/stats/{jours}")
+def parent_stats(jours: int, request: Request):
+    """jours = 7, 30… ou 0 pour tout. Par enfant : totaux, détail par jeu, dernières parties."""
+    global _ICONES
+    exiger_parent(request)
+    if _ICONES is None: _ICONES = _icones_jeux()
+    depuis = (dt.date.today() - dt.timedelta(days=max(jours, 1) - 1)).isoformat() if jours > 0 else "0000"
+    out = []
+    with db() as c:
+        for e in joueurs():
+            ps = [dict(r) for r in c.execute("SELECT jeu,bonnes,total,defis,defis_rates,xp,cents,mode,ts FROM partie WHERE enfant=? AND ts>=? ORDER BY ts",
+                                             (e["id"], depuis))]
+            par = {}
+            for p in ps:
+                j = par.setdefault(p["jeu"], {"jeu": p["jeu"], "ico": _ICONES.get(p["jeu"], "🎮"), "parties": 0, "bonnes": 0, "total": 0, "meilleur": 0,
+                                             "sans_faute": 0, "dernier": None, "dernier_score": None, "scores": []})
+                pct = round(100 * p["bonnes"] / p["total"]) if p["total"] else 0
+                j["parties"] += 1; j["bonnes"] += p["bonnes"]; j["total"] += p["total"]; j["meilleur"] = max(j["meilleur"], pct)
+                j["sans_faute"] += p["total"] > 0 and p["bonnes"] == p["total"]
+                j["dernier"] = p["ts"]; j["dernier_score"] = f"{p['bonnes']}/{p['total']}"; j["scores"] = (j["scores"] + [pct])[-10:]
+            jeux = sorted(par.values(), key=lambda j: (-j["parties"], j["jeu"]))
+            for j in jeux: j["taux"] = round(100 * j["bonnes"] / j["total"]) if j["total"] else 0
+            jours_actifs = sorted({p["ts"][:10] for p in ps})
+            bon = sum(p["bonnes"] for p in ps); tot = sum(p["total"] for p in ps)
+            out.append({"id": e["id"], "nom": e["nom"], "parties": len(ps), "questions": tot, "bonnes": bon, "taux": round(100 * bon / tot) if tot else 0,
+                        "xp": sum(p["xp"] for p in ps), "jours_actifs": len(jours_actifs),
+                        "a_revoir": [j["jeu"] for j in jeux if j["parties"] >= 2 and j["taux"] < 60][:5],
+                        "jeux": jeux, "recentes": [{**p, "ico": _ICONES.get(p["jeu"], "🎮")} for p in ps[-40:][::-1]],
+                        "anciennes": any(p["mode"] == "ancien" for p in ps)})
+    return {"jours": jours, "enfants": out}
+
 # empreinte des joueurs et comportements au moment où la config Home Assistant a été générée (sert au rappel « à mettre à jour »)
 @app.get("/api/parent/jeton_ha")
 def parent_jeton_ha(request: Request):
@@ -996,6 +1062,13 @@ def _appliquer(c, ev, maintenant):
         if xp or cts:
             c.execute("INSERT INTO xp(enfant,delta,cents,type,raison,detail,ts) VALUES(?,?,?,?,?,?,?)",
                       (e["id"], xp, cts, "quiz", str(ev.get("raison", ""))[:60], str(ev.get("detail") or "")[:20], ts))
+    elif t == "partie":   # statistiques notées hors ligne (version tablette 0.10+)
+        ts = str(ev.get("ts", ""))
+        if not _TS.fullmatch(ts) or ts > (maintenant + dt.timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S"): ts = maintenant.strftime("%Y-%m-%d %H:%M:%S")
+        tot = max(0, min(int(ev.get("total", 0)), 30)); bon = max(0, min(int(ev.get("bonnes", 0)), tot))
+        mode = ev.get("mode") if ev.get("mode") in ("normal", "entrainement", "repetition") else "normal"
+        _noter_partie(c, e["id"], ev.get("jeu", ""), bon, tot, ev.get("defis", 0), ev.get("defis_rates", 0), None,
+                      max(0, int(ev.get("xp", 0))), max(0, int(ev.get("cents", 0))), mode, ts)
     elif t in ("temps", "recre", "bonus_temps"):
         jour, s = str(ev.get("jour", "")), int(ev.get("s", 0))
         if not _JOUR.fullmatch(jour) or jour > maintenant.date().isoformat(): return

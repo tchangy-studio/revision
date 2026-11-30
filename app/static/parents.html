@@ -57,15 +57,15 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 <body>
 <header><h1>👪 Révisions · Espace parents</h1><a class="retour-enfants" href="/" style="margin-left:auto;padding:8px 14px;border-radius:12px;background:#ffd54f;color:#2a1d00;font-weight:700;text-decoration:none;white-space:nowrap">👧 Retour aux enfants</a></header>
 <nav id="nav" hidden>
-  <button data-t="aujourdhui" class="on">📅 Aujourd'hui</button><button data-t="joueurs">👧 Enfants</button><button data-t="boutique">🛍️ Boutique</button><button data-t="reglages">⚙️ Réglages</button>
+  <button data-t="aujourdhui" class="on">📅 Aujourd'hui</button><button data-t="joueurs">👧 Enfants</button><button data-t="stats">📊 Stats</button><button data-t="boutique">🛍️ Boutique</button><button data-t="reglages">⚙️ Réglages</button>
 </nav>
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.9.4"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.0"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
-<script src="/static/a_propos.js?v=0.9.4"></script>
+<script src="/static/a_propos.js?v=0.10.0"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
 let D = null, onglet = "aujourdhui", sous = null;
@@ -187,7 +187,7 @@ $("#sous-retour").onclick = () => { sous = null; rendre(); };
 function rendre() {
   $("#sous-barre").hidden = !(onglet === "reglages" && sous);
   if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix, https: rHttps, apropos: rApropos })[sous](); }
-  ({ aujourdhui, joueurs, boutique, reglages })[onglet]();
+  ({ aujourdhui, joueurs, boutique, reglages, stats })[onglet]();
 }
 
 // copier : le presse-papiers moderne n'existe qu'en HTTPS ; en http://IP on passe par une zone de texte temporaire
@@ -545,6 +545,35 @@ function aujourdhui() {
     if (!p && !x) return;
     await api("/api/parent/ajuster", { enfant: id, pieces: p, xp: x, raison: $("#aj_r_" + id).value || "Ajustement parent" }); toast("Ajusté"); charger();
   });
+}
+
+// ---------- statistiques : exercices joués et scores ----------
+let periodeStats = 7;
+const couleurTaux = t => t >= 80 ? "var(--vert)" : t >= 60 ? "#f5a623" : "var(--rouge)";
+const barre = t => `<span style="display:inline-block;width:70px;height:8px;border-radius:4px;background:#0002;vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${t}%;background:${couleurTaux(t)}"></span></span>`;
+const MODES = { entrainement: "entraînement (plafond du jour atteint)", repetition: "rejoué, sans points", ancien: "" };
+async function stats() {
+  m.innerHTML = `<div class="carte"><p class="doux">Chargement des statistiques…</p></div>`;
+  let S; try { S = await api(`/api/parent/stats/${periodeStats}`); } catch (e) { m.innerHTML = `<div class="carte"><p>Statistiques indisponibles : ${esc(e.message || e)}</p></div>`; return; }
+  if (onglet !== "stats") return;
+  const choix = [[7, "7 jours"], [30, "30 jours"], [0, "Tout"]];
+  m.innerHTML = `<div class="carte"><div class="ligne"><b class="grow">Période</b>${choix.map(([j, n]) => `<button class="b ${j === periodeStats ? "p" : ""}" data-per="${j}">${n}</button>`).join("")}</div>
+      <p class="doux">Chaque partie compte, même quand elle ne rapporte plus de points (entraînement après le plafond du jour, même jeu rejoué).</p></div>
+    <div class="enfants">${S.enfants.map(e => `<div class="carte"><h2>${esc(e.nom)} <span class="doux">· ${e.parties} partie${e.parties > 1 ? "s" : ""} · ${e.jours_actifs} jour${e.jours_actifs > 1 ? "s" : ""}</span></h2>
+      ${e.parties ? `<div class="ligne"><div class="grow">Bonnes réponses <b>${e.bonnes}/${e.questions}</b></div>${barre(e.taux)} <b style="color:${couleurTaux(e.taux)}">${e.taux} %</b></div>
+      <div class="doux">+${e.xp} XP gagnés sur la période</div>
+      ${e.a_revoir.length ? `<div class="ligne"><span class="pill att">À revoir : ${e.a_revoir.map(esc).join(", ")}</span></div>` : ""}
+      <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:.93em">
+        <tr class="doux" style="text-align:left"><th>Jeu</th><th>Parties</th><th>Réussite</th><th>Meilleur</th><th>Dernière</th></tr>
+        ${e.jeux.map(j => `<tr style="border-top:1px solid #0001"><td>${j.ico} ${esc(j.jeu)}</td><td>${j.parties}${j.sans_faute ? ` <span title="sans faute">🏆${j.sans_faute}</span>` : ""}</td>
+          <td>${barre(j.taux)} ${j.taux} %</td><td>${j.meilleur} %</td><td class="doux">${j.dernier_score} · ${j.dernier.slice(5, 16).replace("-", "/").replace(" ", " à ")}</td></tr>`).join("")}
+      </table>
+      <details style="margin-top:8px"><summary class="doux">Dernières parties</summary>${e.recentes.map(p => `<div class="ligne"><div class="grow">${p.ico} ${esc(p.jeu)}
+          <div class="doux">${p.ts.slice(0, 16)}${MODES[p.mode] ? " · " + MODES[p.mode] : ""}</div></div>
+          <b style="color:${couleurTaux(p.total ? 100 * p.bonnes / p.total : 0)}">${p.bonnes}/${p.total}</b><span class="doux" style="min-width:60px;text-align:right">${p.xp ? "+" + p.xp + " XP" : ""}</span></div>`).join("")}
+        ${e.anciennes ? `<p class="doux">Avant cette version, seules les parties qui avaient rapporté des points étaient gardées.</p>` : ""}</details>`
+      : `<p class="doux">Aucune partie sur la période.</p>`}</div>`).join("")}</div>`;
+  m.querySelectorAll("[data-per]").forEach(b => b.onclick = () => { periodeStats = +b.dataset.per; stats(); });
 }
 
 // ---------- boutique ----------

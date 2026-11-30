@@ -62,7 +62,7 @@
   const FONDS = [["nuit", 1], ["ocean", 2], ["jungle", 3], ["bonbons", 4], ["orage", 5], ["espace", 6], ["champignons", 7], ["coucher", 8], ["cubes", 9], ["neige", 10], ["sorciers", 11], ["lave", 12],
     ["concert", 13], ["arcenciel", 14], ["tambours", 15], ["ninja", 16], ["vaisseaux", 17], ["galaxie", 18], ["royal", 20]];
   const AVATARS = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑"];
-  const VIDE = () => ({ format: 1, joueurs: [], catalogue: CATALOGUE_DEFAUT, reglages: {}, fonds_perso: [], parent: {}, xp: [], achat: [], profil: {}, fond: {}, recre: {}, temps: {}, mini: [], seq: 0 });
+  const VIDE = () => ({ format: 1, joueurs: [], catalogue: CATALOGUE_DEFAUT, reglages: {}, fonds_perso: [], parent: {}, xp: [], achat: [], profil: {}, fond: {}, recre: {}, temps: {}, mini: [], parties: [], seq: 0 });
   const IMAGES_CODE = [["chien", "🐶", "chien"], ["chat", "🐱", "chat"], ["lion", "🦁", "lion"], ["grenouille", "🐸", "grenouille"], ["fraise", "🍓", "fraise"],
     ["banane", "🍌", "banane"], ["voiture", "🚗", "voiture"], ["fusee", "🚀", "fusée"], ["ballon", "⚽", "ballon"]], CODES_OK = new Set(IMAGES_CODE.map(x => x[0]));
   const ESSAIS_CODE = {}, CODE_ESSAIS = 3, CODE_BLOCAGE = 300;
@@ -228,6 +228,9 @@
       if (repetition && !entrainement) xp = cts = 0;
       const xpOk = Math.max(0, Math.min(xp, plafond - avant.xp_quiz_jour)), ctsOk = entrainement ? 0 : Math.max(0, Math.min(cts, g.pieces_max_jour - avant.gagne_jour));
       if (xpOk || ctsOk) { ajouterXp(e.id, xpOk, ctsOk, "quiz", String(r.jeu).slice(0, 60), `${r.bonnes}/${r.total}`); noter({ t: "quiz", enfant: e.id, xp: xpOk, cents: ctsOk, raison: String(r.jeu).slice(0, 60), detail: `${r.bonnes}/${r.total}` }); }
+      { const pa = { enfant: e.id, jeu: String(r.jeu).slice(0, 60), bonnes: r.bonnes, total: r.total, defis, defis_rates: rates, xp: xpOk, cents: ctsOk,
+                     mode: entrainement ? "entrainement" : repetition ? "repetition" : "normal", ts: maintenant() };
+        (E.parties = E.parties || []).push(pa); noter({ t: "partie", ...pa }); }
       return { xp: xpOk, cents: ctsOk, plafond_atteint: ctsOk < cts && !entrainement, entrainement, repetition, xp_fini: !entrainement && xpOk < xp, enfant: resume(e), _sauver: true };
     }],
     ["GET", /^\/api\/recre\/([^/]+)$/, m => recreEtat(getEnfant(m[1]))],
@@ -274,6 +277,25 @@
       ESSAIS.n = 0; ouvrirSession(); return { ok: true };
     }],
     ["POST", /^\/api\/parent\/logout$/, () => { sessionStorage.removeItem("parent_jusqu"); return { ok: true }; }],
+    ["GET", /^\/api\/parent\/stats\/(\d+)$/, m => {
+      exigerParent();
+      const jours = +m[1], d = new Date(); d.setDate(d.getDate() - Math.max(jours, 1) + 1);
+      const depuis = jours > 0 ? jourDe(d) : "0000";
+      return { jours, enfants: joueurs().map(e => {
+        const ps = (E.parties || []).filter(p => p.enfant === e.id && p.ts >= depuis).sort((a, b) => a.ts < b.ts ? -1 : 1), par = {};
+        for (const p of ps) {
+          const j = par[p.jeu] = par[p.jeu] || { jeu: p.jeu, ico: "🎮", parties: 0, bonnes: 0, total: 0, meilleur: 0, sans_faute: 0, dernier: null, dernier_score: null, scores: [] };
+          const pct = p.total ? Math.round(100 * p.bonnes / p.total) : 0;
+          j.parties++; j.bonnes += p.bonnes; j.total += p.total; j.meilleur = Math.max(j.meilleur, pct); j.sans_faute += p.total > 0 && p.bonnes === p.total;
+          j.dernier = p.ts; j.dernier_score = `${p.bonnes}/${p.total}`; j.scores = [...j.scores, pct].slice(-10);
+        }
+        const jeux = Object.values(par).sort((a, b) => b.parties - a.parties || (a.jeu < b.jeu ? -1 : 1)); jeux.forEach(j => j.taux = j.total ? Math.round(100 * j.bonnes / j.total) : 0);
+        const bon = ps.reduce((a, p) => a + p.bonnes, 0), tot = ps.reduce((a, p) => a + p.total, 0);
+        return { id: e.id, nom: e.nom, parties: ps.length, questions: tot, bonnes: bon, taux: tot ? Math.round(100 * bon / tot) : 0, xp: ps.reduce((a, p) => a + (p.xp || 0), 0),
+                 jours_actifs: new Set(ps.map(p => p.ts.slice(0, 10))).size, a_revoir: jeux.filter(j => j.parties >= 2 && j.taux < 60).slice(0, 5).map(j => j.jeu),
+                 jeux, recentes: ps.slice(-40).reverse().map(p => ({ ...p, ico: "🎮" })), anciennes: false };
+      }) };
+    }],
     ["GET", /^\/api\/parent\/tout$/, () => {
       exigerParent();
       const achats = [...E.achat].sort((a, b) => (a.statut === "fait") - (b.statut === "fait") || b.id - a.id).slice(0, 60).map(({ id, enfant, nom, ico, prix, type, statut, ts }) => ({ id, enfant, nom, ico, prix, type, statut, ts }));
@@ -309,7 +331,7 @@
     }],
     ["POST", /^\/api\/parent\/joueur\/([^/]+)\/raz$/, m => {
       exigerParent(); const j = E.joueurs.find(x => x.id === m[1]); if (!j || !j.test) throw new Err(400, "remise à zéro possible seulement pour un compte de test");
-      E.xp = E.xp.filter(x => x.enfant !== j.id); E.achat = E.achat.filter(x => x.enfant !== j.id); E.mini = (E.mini || []).filter(x => x.enfant !== j.id); delete E.profil[j.id]; return { ok: true, _sauver: true };
+      E.xp = E.xp.filter(x => x.enfant !== j.id); E.achat = E.achat.filter(x => x.enfant !== j.id); E.mini = (E.mini || []).filter(x => x.enfant !== j.id); E.parties = (E.parties || []).filter(x => x.enfant !== j.id); delete E.profil[j.id]; return { ok: true, _sauver: true };
     }],
     ["POST", /^\/api\/parent\/joueur\/([^/]+)\/supprimer$/, m => {
       exigerParent(); const id = m[1]; if (!E.joueurs.some(x => x.id === id)) throw new Err(404, "joueur inconnu");
