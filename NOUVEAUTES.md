@@ -2,6 +2,14 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.3 — 30/11/2026
+- **Version champion** 💪 : un jeu de maternelle ou de CP réussi sans faute sur trois jours différents (et toujours à plus
+  de 60 %) passe à sa version plus difficile, qui reste dans le programme de la classe. S'il redevient difficile, il revient
+  à la version d'avant. Les jeux à partir du CE1 ne sont pas concernés.
+- **Les couleurs** ont maintenant des niveaux : couleurs franches, puis toutes les couleurs, puis six choix avec les couleurs
+  proches (rose, violet, rouge ; orange, marron, jaune).
+- **Formes et solides**, version la plus difficile : six choix, formes et solides mélangés.
+
 ## 0.10.2 — 30/11/2026
 - **Bonus sur les jeux « à revoir »** : un jeu joué au moins deux fois ces 30 derniers jours avec moins de 60 % de réussite
   rapporte 50 % de points en plus (✨ « points bonus » sur l'écran des jeux). Plutôt que d'éviter ce qui est difficile,

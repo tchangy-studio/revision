@@ -164,6 +164,15 @@ def resume(c, e):
     parties_jeu = {j: jeux_jour.count(j) for j in set(jeux_jour)}
     parfaits = sorted({r[0] for r in c.execute("""SELECT jeu FROM partie WHERE enfant=? AND date(ts)=date('now','localtime')
                        AND total>=5 AND bonnes=total-defis_rates""", (e["id"],))})
+    # jeux maîtrisés : sans-faute sur au moins 3 jours différents (30 derniers jours) et ≥ 60 % sur les 5 dernières parties
+    hist = {}
+    for jeu, b, tot, dr, ts in c.execute("""SELECT jeu, bonnes, total, defis_rates, ts FROM partie WHERE enfant=?
+                                            AND date(ts)>=date('now','localtime','-29 days') ORDER BY ts""", (e["id"],)):
+        h = hist.setdefault(jeu, {"jours": set(), "der": []})
+        if tot >= 5 and b == tot - (dr or 0): h["jours"].add(ts[:10])
+        h["der"] = (h["der"] + [(b, tot)])[-5:]
+    maitrises = sorted(j for j, h in hist.items() if len(h["jours"]) >= 3 and sum(x[1] for x in h["der"]) and
+                       100 * sum(x[0] for x in h["der"]) / sum(x[1] for x in h["der"]) >= 60)
     a_revoir = sorted(r[0] for r in c.execute("""SELECT jeu FROM partie WHERE enfant=? AND date(ts)>=date('now','localtime','-29 days')
                        GROUP BY jeu HAVING COUNT(*)>=2 AND SUM(total)>0 AND 100.0*SUM(bonnes)/SUM(total)<60""", (e["id"],)))
     gains = q("SELECT SUM(cents) FROM xp WHERE enfant=?")
@@ -177,7 +186,7 @@ def resume(c, e):
             "fonds_niveaux": dict(FONDS), "fonds_perso": perso,
             "dernier_jeu": jeux_jour[-1] if jeux_jour else None, "parties_jeu": parties_jeu, "parties_max_jeu": R()["parties_max_jeu"],
             "parfaits_jour": parfaits, "sans_faute_fini": bool(R().get("sans_faute_fini", 1)),
-            "a_revoir": a_revoir, "bonus_a_revoir": float(R().get("bonus_a_revoir", 1.5))}
+            "a_revoir": a_revoir, "bonus_a_revoir": float(R().get("bonus_a_revoir", 1.5)), "maitrises": maitrises}
 
 def get_enfant(eid):
     for e in joueurs():

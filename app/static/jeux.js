@@ -15,7 +15,15 @@ const FORME_DE = { carré: "4 côtés tous pareils", rectangle: "4 côtés : 2 l
 const NATURE_DE = { nom: "il désigne une personne, un animal ou une chose", verbe: "il dit ce que l'on fait : c'est l'action", adjectif: "il dit comment est le nom", déterminant: "c'est le petit mot devant le nom, comme le, la, un, une, mon", pronom: "il remplace le nom, comme il, elle, nous", adverbe: "il dit comment se fait l'action" };
 
 // palier de difficulté selon le niveau du joueur dans l'appli (1 = début, 3 = fin d'année)
-const palier = () => { const n = (typeof enfant !== "undefined" && enfant && enfant.niveau) || 1; return n <= 3 ? 1 : n <= 6 ? 2 : 3; };
+// palier de difficulté : selon le niveau de l'enfant ; un jeu maîtrisé (3 sans-faute sur 3 jours différents, toujours ≥ 60 %)
+// monte d'un cran, seulement pour les jeux de maternelle et de CP, dont le palier 3 reste dans le programme de la classe
+const CRAN_CLASSES = ["PS", "MS", "GS", "CP"];
+const palier = () => {
+  const e = typeof enfant !== "undefined" && enfant, n = (e && e.niveau) || 1; let p = n <= 3 ? 1 : n <= 6 ? 2 : 3;
+  const k = typeof window !== "undefined" && window.JEU_EN_COURS, j = k && typeof JEUX !== "undefined" && JEUX[k];
+  if (j && e && (e.maitrises || []).includes(j.nom) && [].concat(j.niveau).every(x => CRAN_CLASSES.includes(x))) p = Math.min(3, p + 1);
+  return p;
+};
 const P = (a, b, c) => [a, b, c][palier() - 1];
 function choixNombres(bonne, autour, min = 0, max = 1000) {
   const s = new Set([bonne]); let g = 0;
@@ -342,8 +350,8 @@ const JEUX = {
     defi() { const a = rnd(2, 6), b = rnd(1, 10 - a); return { gros: `${a} + ${b}`, consigne: "Combien ça fait ?", dire: `${a} plus ${b}`, choix: choixNombres(a + b, [-2, -1, 1, 2], 0, 12), bonne: a + b, explique: `On part de ${a} et on avance de ${b} : ${serie(a + 1, a + b).join(", ")}. ${a} + ${b} = ${a + b}.` }; } },
   formes: { nom: "Formes et solides", ico: "🔷", niveau: ["GS", "CP"], cat: "monde", n: 8,
     gen() {
-      const pool = palier() === 1 ? PLANES : Math.random() < 0.5 ? PLANES : SOLIDES;
-      const b = pick(pool), autres = melange(pool.filter(f => f !== b)).slice(0, 3);
+      const pal = palier(), pool = pal === 1 ? PLANES : pal === 3 ? [...PLANES, ...SOLIDES] : Math.random() < 0.5 ? PLANES : SOLIDES;
+      const b = pick(pool), autres = melange(pool.filter(f => f !== b)).slice(0, pal === 3 ? 5 : 3);   // palier 3 : 6 choix, formes et solides mêlés
       const art = ["boule", "pyramide"].includes(b) ? "la" : "le";
       return { consigne: `Touche ${art} ${b}`, dire: `Touche ${art} ${b}.`, parle: v => v, choix: melange([b, ...autres]).map(f => ({ label: forme(f), valeur: f, img: true })), bonne: b,
         explique: `${art === "la" ? "La" : "Le"} ${b}, c'est celui en vert : ${FORME_DE[b]}.` };
@@ -359,7 +367,9 @@ const JEUX = {
     } },
   couleurs: { nom: "Les couleurs", ico: "🎨", niveau: "GS", cat: "monde", n: 8,
     gen() {
-      const c = melange(COULEURS).slice(0, 4), b = c[0];
+      // palier 1 : couleurs franches ; 2 : toutes ; 3 : six choix avec les couleurs proches (rose/violet/rouge, orange/marron/jaune)
+      const FRANCHES = COULEURS.filter(x => ["rouge", "bleu", "vert", "jaune", "noir", "blanc"].includes(x[0]));
+      const pal = palier(), c = pal === 1 ? melange(FRANCHES).slice(0, 4) : melange(COULEURS).slice(0, pal === 3 ? 6 : 4), b = c[0];
       return { consigne: `Touche le ${b[0]}`, dire: `Touche le ${b[0]}.`, parle: v => `le ${v}`, choix: melange(c).map(x => ({ label: "", valeur: x[0], couleur: x[1] })), bonne: b[0],
         explique: `Le ${b[0]}, ${COULEUR_DE[b[0]]}.` };
     } },

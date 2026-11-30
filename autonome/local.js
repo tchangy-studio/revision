@@ -97,7 +97,13 @@
       sans_faute_fini: !!(g.sans_faute_fini ?? 1), bonus_a_revoir: +(g.bonus_a_revoir ?? 1.5),
       a_revoir: (() => { const d = new Date(); d.setDate(d.getDate() - 29); const dep = jourDe(d), par = {};
         (E.parties || []).filter(p => p.enfant === e.id && p.ts.slice(0, 10) >= dep).forEach(p => { const x = par[p.jeu] = par[p.jeu] || [0, 0, 0]; x[0]++; x[1] += p.bonnes; x[2] += p.total; });
-        return Object.keys(par).filter(k => par[k][0] >= 2 && par[k][2] > 0 && 100 * par[k][1] / par[k][2] < 60).sort(); })() };
+        return Object.keys(par).filter(k => par[k][0] >= 2 && par[k][2] > 0 && 100 * par[k][1] / par[k][2] < 60).sort(); })(),
+      maitrises: (() => { const d = new Date(); d.setDate(d.getDate() - 29); const dep = jourDe(d), h = {};
+        (E.parties || []).filter(p => p.enfant === e.id && p.ts.slice(0, 10) >= dep).sort((a, b) => a.ts < b.ts ? -1 : 1).forEach(p => {
+          const x = h[p.jeu] = h[p.jeu] || { jours: new Set(), der: [] };
+          if (p.total >= 5 && p.bonnes === p.total - (p.defis_rates || 0)) x.jours.add(p.ts.slice(0, 10));
+          x.der = [...x.der, [p.bonnes, p.total]].slice(-5); });
+        return Object.keys(h).filter(k => { const t = h[k].der.reduce((a, v) => a + v[1], 0); return h[k].jours.size >= 3 && t && 100 * h[k].der.reduce((a, v) => a + v[0], 0) / t >= 60; }).sort(); })() };
   }
   const getEnfant = id => { const e = joueurs().find(x => x.id === id); if (!e) throw new Err(404, "enfant inconnu"); return e; };
   const ajouterXp = (enfant, delta, cents, type, raison, detail = null) => E.xp.push({ id: ++E.seq, enfant, delta, cents, type, raison, detail, ts: maintenant() });
