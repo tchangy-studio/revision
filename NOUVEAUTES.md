@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.1 — 30/11/2026
+- **Un jeu réussi sans faute ne rapporte plus de la journée** : pour ne pas refaire en boucle les jeux faciles, l'enfant passe
+  aux autres. Le jeu reste jouable (entraînement), marqué ⭐ « déjà 100 % aujourd'hui ». Réglable dans ⚙️ Réglages →
+  Gains (« Jeu réussi sans faute : plus de points de la journée », 1 = oui, 0 = non).
+
 ## 0.10.0 — 30/11/2026
 - **Statistiques** : nouvel onglet 📊 Stats dans l'espace parents. Pour chaque enfant, sur 7 jours, 30 jours ou depuis le début :
   le nombre de parties et de jours joués, le taux de bonnes réponses, les XP gagnés, et le détail par jeu (parties, réussite,

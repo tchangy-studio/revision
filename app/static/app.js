@@ -189,7 +189,7 @@ function pageEnfant() {
     ${enfant.xp_quiz_jour >= enfant.xp_max_jour ? `<div class="carte fini-jour">🎉 <b>Bravo, tes révisions du jour sont finies !</b><br>${enfant.recre_bonus_minutes ? `Tu as gagné <b>${enfant.recre_bonus_minutes} minutes de récré</b> en plus ! ` : ""}Tu peux encore t'entraîner, mais sans gagner de points ni de pièces. Le mieux maintenant : va jouer, lire ou dessiner, et reviens demain !</div>` : ""}
     ${jeux.length ? "" : `<div class="carte fini-jour">🚧 <b>Les jeux de ta classe arrivent bientôt !</b><br>En attendant, demande à papa ou maman de choisir une autre classe dans l'espace parents.</div>`}
     ${CATS.map(([c, t]) => [t, jeux.filter(([, j]) => (j.cat || "nombres") === c)]).filter(([, l]) => l.length).map(([t, l]) => `<p class="section">${t}</p>
-    <div class="grille jeux">${l.map(([k, j]) => { const b = bloque(j); return `<button class="carte jeu ${b ? "bloque" : ""}" data-k="${k}"><span class="ico">${b ? "🔁" : j.ico}</span>${j.nom}${b ? `<small>${b === "meme" ? "fais un autre jeu" : "fini pour aujourd'hui"}</small>` : ""}</button>`; }).join("")}</div>`).join("")}
+    <div class="grille jeux">${l.map(([k, j]) => { const b = bloque(j); return `<button class="carte jeu ${b ? "bloque" : ""}" data-k="${k}"><span class="ico">${b === "parfait" ? "⭐" : b ? "🔁" : j.ico}</span>${j.nom}${b ? `<small>${b === "meme" ? "fais un autre jeu" : b === "parfait" ? "déjà 100 % aujourd'hui" : "fini pour aujourd'hui"}</small>` : ""}</button>`; }).join("")}</div>`).join("")}
     <p class="section">Mes trucs :</p>
     <div class="grille">
       <button class="carte jeu" id="b-bo"><span class="ico">🛍️</span>La boutique</button>
@@ -230,6 +230,7 @@ async function majCarteRecre() {
 function bloque(j) {
   if (!enfant || enfant.niveau_scolaire === "TOUS" || enfant.xp_quiz_jour >= enfant.xp_max_jour) return null;
   if (enfant.dernier_jeu === j.nom) return "meme";
+  if (enfant.sans_faute_fini && (enfant.parfaits_jour || []).includes(j.nom)) return "parfait";
   if (enfant.parties_max_jeu && (enfant.parties_jeu || {})[j.nom] >= enfant.parties_max_jeu) return "max";
   return null;
 }
@@ -378,7 +379,7 @@ async function fin(k, res, vit, bonus = {}) {
       ${r.xp_fini ? `<p>🎉 Tu as fini tes révisions du jour ! Va jouer, et reviens demain pour gagner encore des points.</p>` : ""}
       ${monte ? `<p class="xp">⬆ Niveau ${enfant.niveau} ! Nouvel avatar : ${enfant.avatars_debloques.slice(-1)[0]}</p>` : ""}
       <p>Dans ta tirelire : <b>${eur(enfant.tirelire)}</b></p>
-      ${r.repetition ? `<p>🔁 ${r.repetition === "meme" ? "Ce jeu vient d'être fait : pas de points cette fois." : "Ce jeu a déjà rapporté assez de points aujourd'hui."} Choisis un autre jeu !</p>` : ""}
+      ${r.repetition ? `<p>🔁 ${r.repetition === "meme" ? "Ce jeu vient d'être fait : pas de points cette fois." : r.repetition === "parfait" ? "Tu as déjà réussi ce jeu sans faute aujourd'hui : pas de points cette fois." : "Ce jeu a déjà rapporté assez de points aujourd'hui."} Choisis un autre jeu !</p>` : ""}
       ${tempsEtat && tempsEtat.bloque && enfantSurTablette() ? `<p>⏰ C'était la dernière partie pour aujourd'hui !</p>` : ""}
       ${bloque(JEUX[k]) || (tempsEtat && tempsEtat.bloque && enfantSurTablette()) ? "" : `<button class="primaire" id="rejouer">🔁 Rejouer</button>`}<button class="primaire" id="menu">🎲 Choisir un autre jeu</button>
     </div>`;

@@ -30,6 +30,7 @@ REGLAGES_DEFAUT = {
     "temps_max_minutes": 60,              # temps d'utilisation par enfant et par jour (0 = sans limite ; réglable aussi enfant par enfant)
     "plage_debut": "08:00", "plage_fin": "19:30",   # heures où l'appli est ouverte aux enfants ("" = toute la journée)
     "parties_max_jeu": 3,                 # parties qui rapportent par jeu et par jour (0 = sans limite) ; jamais deux fois de suite le même jeu
+    "sans_faute_fini": 1,                 # 1 : un jeu réussi sans faute ne rapporte plus de la journée (on passe aux autres)
     "ratio_comportement": 0.5,            # pièces = XP × ratio pour les bonus/malus
     "switch_prix": 50, "switch_minutes": 30,
     "tirage_prix": 30, "tirage_max_prix": 50,
@@ -160,6 +161,8 @@ def resume(c, e):
     fond_choisi = rf[0] if rf and rf[0] in fonds_ok else "nuit"
     jeux_jour = [r[0] for r in c.execute("SELECT raison FROM xp WHERE enfant=? AND type='quiz' AND date(ts)=date('now','localtime') ORDER BY ts, id", (e["id"],))]
     parties_jeu = {j: jeux_jour.count(j) for j in set(jeux_jour)}
+    parfaits = sorted({r[0] for r in c.execute("""SELECT jeu FROM partie WHERE enfant=? AND date(ts)=date('now','localtime')
+                       AND total>=5 AND bonnes=total-defis_rates""", (e["id"],))})
     gains = q("SELECT SUM(cents) FROM xp WHERE enfant=?")
     depenses = q("SELECT SUM(prix) FROM achat WHERE enfant=?")
     cts_jour = q("SELECT SUM(cents) FROM xp WHERE enfant=? AND cents>0 AND date(ts)=date('now','localtime')")
@@ -169,7 +172,8 @@ def resume(c, e):
             "niveau": niveau, "xp_niveau_suivant": niveau * 100 - max(0, gagne),
             "avatar": avatar, "avatars_debloques": debloques, "fond": fond_choisi, "fonds_debloques": fonds_ok,
             "fonds_niveaux": dict(FONDS), "fonds_perso": perso,
-            "dernier_jeu": jeux_jour[-1] if jeux_jour else None, "parties_jeu": parties_jeu, "parties_max_jeu": R()["parties_max_jeu"]}
+            "dernier_jeu": jeux_jour[-1] if jeux_jour else None, "parties_jeu": parties_jeu, "parties_max_jeu": R()["parties_max_jeu"],
+            "parfaits_jour": parfaits, "sans_faute_fini": bool(R().get("sans_faute_fini", 1))}
 
 def get_enfant(eid):
     for e in joueurs():
@@ -209,7 +213,9 @@ def resultat(r: Resultat):
         avant = resume(c, e)
         plafond_xp = min(XP_QUIZ_MAX_JOUR, g["xp_max_jour"])
         entrainement = avant["xp_quiz_jour"] >= plafond_xp      # révisions du jour finies : on joue sans points
-        repetition = "meme" if avant["dernier_jeu"] == r.jeu else "max" if g["parties_max_jeu"] and avant["parties_jeu"].get(r.jeu, 0) >= g["parties_max_jeu"] else None
+        repetition = ("meme" if avant["dernier_jeu"] == r.jeu
+                      else "parfait" if g.get("sans_faute_fini", 1) and r.jeu in avant["parfaits_jour"]
+                      else "max" if g["parties_max_jeu"] and avant["parties_jeu"].get(r.jeu, 0) >= g["parties_max_jeu"] else None)
         if repetition and not entrainement: xp = cts = 0
         xp_ok = max(0, min(xp, plafond_xp - avant["xp_quiz_jour"]))
         cts_ok = 0 if entrainement else max(0, min(cts, g["pieces_max_jour"] - avant["gagne_jour"]))
