@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.2 — 30/11/2026
+- **Bonus sur les jeux « à revoir »** : un jeu joué au moins deux fois ces 30 derniers jours avec moins de 60 % de réussite
+  rapporte 50 % de points en plus (✨ « points bonus » sur l'écran des jeux). Plutôt que d'éviter ce qui est difficile,
+  l'enfant a intérêt à y retourner. Réglable dans ⚙️ Réglages → Gains (1,5 = +50 % ; 1 = pas de bonus).
+
 ## 0.10.1 — 30/11/2026
 - **Un jeu réussi sans faute ne rapporte plus de la journée** : pour ne pas refaire en boucle les jeux faciles, l'enfant passe
   aux autres. Le jeu reste jouable (entraînement), marqué ⭐ « déjà 100 % aujourd'hui ». Réglable dans ⚙️ Réglages →

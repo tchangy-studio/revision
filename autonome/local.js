@@ -53,7 +53,7 @@
 
   // ---------- règles (mêmes valeurs que main.py) ----------
   const REGLAGES_DEFAUT = { xp_bonne: 2, xp_parfait: 5, pieces_bonne: 1, pieces_parfait: 2, pieces_max_jour: 50, xp_max_jour: 200, xp_objectif_jour: 100, recre_minutes: 10, fonds_animes: 1, recre_bonus_minutes: 15,
-    parties_max_jeu: 3, sans_faute_fini: 1, temps_max_minutes: 60, plage_debut: "08:00", plage_fin: "19:30", ratio_comportement: 0.5, switch_prix: 50, switch_minutes: 30, tirage_prix: 30, tirage_max_prix: 50, chrono_eclair: 6, chrono_rapide: 12, chrono_lent: 25,
+    parties_max_jeu: 3, sans_faute_fini: 1, bonus_a_revoir: 1.5, temps_max_minutes: 60, plage_debut: "08:00", plage_fin: "19:30", ratio_comportement: 0.5, switch_prix: 50, switch_minutes: 30, tirage_prix: 30, tirage_max_prix: 50, chrono_eclair: 6, chrono_rapide: 12, chrono_lent: 25,
     comportements: [{ code: "ecoute_pas", nom: "N'écoute pas", xp: -10 }, { code: "violence", nom: "Violence", xp: -10 }, { code: "hurle", nom: "Hurle", xp: -5 }, { code: "range_pas", nom: "Ne range pas", xp: -10 }, { code: "met_table", nom: "Met la table", xp: 5 }] };
   const CHRONO_XP = [4, 3, 2, 1], CHRONO_PIECES = [2, 1, 1, 0], XP_QUIZ_MAX_JOUR = 300, ECRAN_NOM = "écran";
   const NIVEAUX = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "TOUS"];
@@ -94,7 +94,10 @@
       avatar, avatars_debloques: debloques, fond: fondsOk.includes(E.fond[e.id]) ? E.fond[e.id] : "nuit", fonds_debloques: fondsOk, fonds_niveaux: Object.fromEntries(FONDS), fonds_perso: perso,
       dernier_jeu: jeuxJour.length ? jeuxJour[jeuxJour.length - 1] : null, parties_jeu: partiesJeu, parties_max_jeu: g.parties_max_jeu,
       parfaits_jour: [...new Set((E.parties || []).filter(p => p.enfant === e.id && p.ts.slice(0, 10) === j && p.total >= 5 && p.bonnes === p.total - (p.defis_rates || 0)).map(p => p.jeu))],
-      sans_faute_fini: !!(g.sans_faute_fini ?? 1) };
+      sans_faute_fini: !!(g.sans_faute_fini ?? 1), bonus_a_revoir: +(g.bonus_a_revoir ?? 1.5),
+      a_revoir: (() => { const d = new Date(); d.setDate(d.getDate() - 29); const dep = jourDe(d), par = {};
+        (E.parties || []).filter(p => p.enfant === e.id && p.ts.slice(0, 10) >= dep).forEach(p => { const x = par[p.jeu] = par[p.jeu] || [0, 0, 0]; x[0]++; x[1] += p.bonnes; x[2] += p.total; });
+        return Object.keys(par).filter(k => par[k][0] >= 2 && par[k][2] > 0 && 100 * par[k][1] / par[k][2] < 60).sort(); })() };
   }
   const getEnfant = id => { const e = joueurs().find(x => x.id === id); if (!e) throw new Err(404, "enfant inconnu"); return e; };
   const ajouterXp = (enfant, delta, cents, type, raison, detail = null) => E.xp.push({ id: ++E.seq, enfant, delta, cents, type, raison, detail, ts: maintenant() });
@@ -225,6 +228,8 @@
         xp = r.vitesses.reduce((a, v) => a + CHRONO_XP[v], 0) + (parfait ? g.xp_parfait : 0); cts = r.vitesses.reduce((a, v) => a + CHRONO_PIECES[v], 0) + (parfait ? g.pieces_parfait : 0);
       } else { xp = r.bonnes * g.xp_bonne + (parfait ? g.xp_parfait : 0); cts = r.bonnes * g.pieces_bonne + (parfait ? g.pieces_parfait : 0); }
       xp += 2 * defis + ops;
+      let bonusRevoir = 0; const mult = +(g.bonus_a_revoir ?? 1.5) || 1;
+      if (mult > 1 && resume(e).a_revoir.includes(r.jeu)) { bonusRevoir = Math.round(xp * (mult - 1)); xp += bonusRevoir; cts += Math.round(cts * (mult - 1)); }
       const avant = resume(e), plafond = Math.min(XP_QUIZ_MAX_JOUR, g.xp_max_jour), entrainement = avant.xp_quiz_jour >= plafond;
       const repetition = avant.dernier_jeu === r.jeu ? "meme" : (g.sans_faute_fini ?? 1) && avant.parfaits_jour.includes(r.jeu) ? "parfait"
         : g.parties_max_jeu && (avant.parties_jeu[r.jeu] || 0) >= g.parties_max_jeu ? "max" : null;
@@ -234,7 +239,7 @@
       { const pa = { enfant: e.id, jeu: String(r.jeu).slice(0, 60), bonnes: r.bonnes, total: r.total, defis, defis_rates: rates, xp: xpOk, cents: ctsOk,
                      mode: entrainement ? "entrainement" : repetition ? "repetition" : "normal", ts: maintenant() };
         (E.parties = E.parties || []).push(pa); noter({ t: "partie", ...pa }); }
-      return { xp: xpOk, cents: ctsOk, plafond_atteint: ctsOk < cts && !entrainement, entrainement, repetition, xp_fini: !entrainement && xpOk < xp, enfant: resume(e), _sauver: true };
+      return { xp: xpOk, cents: ctsOk, bonus_a_revoir: xpOk ? bonusRevoir : 0, plafond_atteint: ctsOk < cts && !entrainement, entrainement, repetition, xp_fini: !entrainement && xpOk < xp, enfant: resume(e), _sauver: true };
     }],
     ["GET", /^\/api\/recre\/([^/]+)$/, m => recreEtat(getEnfant(m[1]))],
     ["GET", /^\/api\/mini\/([^/]+)$/, m => { getEnfant(m[1]); return miniEtat(); }],
@@ -349,7 +354,7 @@
         if (!(k in REGLAGES_DEFAUT)) continue;
         if (k === "plage_debut" || k === "plage_fin") { const h = String(v || "").trim(); if (h && !/^([01]\d|2[0-3]):[0-5]\d$/.test(h)) throw new Err(400, "heure invalide (HH:MM)"); r[k] = h; }
         else if (k === "comportements") r[k] = v.filter(x => String(x.nom || "").trim()).map(x => ({ code: x.code || "c_" + aleatoire(3), nom: String(x.nom).trim().slice(0, 40), xp: Math.max(-100, Math.min(100, parseInt(x.xp) || 0)) }));
-        else r[k] = k === "ratio_comportement" ? Math.max(0, parseFloat(v) || 0) : Math.max(0, parseInt(v) || 0);
+        else r[k] = ["ratio_comportement", "bonus_a_revoir"].includes(k) ? Math.max(0, parseFloat(v) || 0) : Math.max(0, parseInt(v) || 0);
       }
       E.reglages = r; noter({ t: "reglages", val }); return { ...r, _sauver: true };
     }],

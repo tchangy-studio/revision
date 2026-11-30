@@ -31,6 +31,7 @@ REGLAGES_DEFAUT = {
     "plage_debut": "08:00", "plage_fin": "19:30",   # heures où l'appli est ouverte aux enfants ("" = toute la journée)
     "parties_max_jeu": 3,                 # parties qui rapportent par jeu et par jour (0 = sans limite) ; jamais deux fois de suite le même jeu
     "sans_faute_fini": 1,                 # 1 : un jeu réussi sans faute ne rapporte plus de la journée (on passe aux autres)
+    "bonus_a_revoir": 1.5,                # multiplie les gains d'un jeu « à revoir » (≥ 2 parties sur 30 jours, < 60 % de réussite) ; 1 = sans bonus
     "ratio_comportement": 0.5,            # pièces = XP × ratio pour les bonus/malus
     "switch_prix": 50, "switch_minutes": 30,
     "tirage_prix": 30, "tirage_max_prix": 50,
@@ -163,6 +164,8 @@ def resume(c, e):
     parties_jeu = {j: jeux_jour.count(j) for j in set(jeux_jour)}
     parfaits = sorted({r[0] for r in c.execute("""SELECT jeu FROM partie WHERE enfant=? AND date(ts)=date('now','localtime')
                        AND total>=5 AND bonnes=total-defis_rates""", (e["id"],))})
+    a_revoir = sorted(r[0] for r in c.execute("""SELECT jeu FROM partie WHERE enfant=? AND date(ts)>=date('now','localtime','-29 days')
+                       GROUP BY jeu HAVING COUNT(*)>=2 AND SUM(total)>0 AND 100.0*SUM(bonnes)/SUM(total)<60""", (e["id"],)))
     gains = q("SELECT SUM(cents) FROM xp WHERE enfant=?")
     depenses = q("SELECT SUM(prix) FROM achat WHERE enfant=?")
     cts_jour = q("SELECT SUM(cents) FROM xp WHERE enfant=? AND cents>0 AND date(ts)=date('now','localtime')")
@@ -173,7 +176,8 @@ def resume(c, e):
             "avatar": avatar, "avatars_debloques": debloques, "fond": fond_choisi, "fonds_debloques": fonds_ok,
             "fonds_niveaux": dict(FONDS), "fonds_perso": perso,
             "dernier_jeu": jeux_jour[-1] if jeux_jour else None, "parties_jeu": parties_jeu, "parties_max_jeu": R()["parties_max_jeu"],
-            "parfaits_jour": parfaits, "sans_faute_fini": bool(R().get("sans_faute_fini", 1))}
+            "parfaits_jour": parfaits, "sans_faute_fini": bool(R().get("sans_faute_fini", 1)),
+            "a_revoir": a_revoir, "bonus_a_revoir": float(R().get("bonus_a_revoir", 1.5))}
 
 def get_enfant(eid):
     for e in joueurs():
@@ -209,6 +213,11 @@ def resultat(r: Resultat):
         xp = r.bonnes * g["xp_bonne"] + (g["xp_parfait"] if parfait else 0)
         cts = r.bonnes * g["pieces_bonne"] + (g["pieces_parfait"] if parfait else 0)
     xp += 2 * r.defis + r.ops
+    bonus = 0
+    with db() as c0: a_revoir = r.jeu in resume(c0, e)["a_revoir"]
+    mult = float(g.get("bonus_a_revoir", 1.5) or 1)
+    if a_revoir and mult > 1:   # jeu « à revoir » : il rapporte plus, pour donner envie d'y retourner
+        bonus = round(xp * (mult - 1)); xp += bonus; cts += round(cts * (mult - 1))
     with db() as c:
         avant = resume(c, e)
         plafond_xp = min(XP_QUIZ_MAX_JOUR, g["xp_max_jour"])
@@ -224,7 +233,7 @@ def resultat(r: Resultat):
                       (e["id"], xp_ok, cts_ok, "quiz", r.jeu, f"{r.bonnes}/{r.total}"))
         _noter_partie(c, e["id"], r.jeu, r.bonnes, r.total, r.defis, r.defis_rates, r.vitesses, xp_ok, cts_ok,
                       "entrainement" if entrainement else ("repetition" if repetition else "normal"))
-        return {"xp": xp_ok, "cents": cts_ok, "plafond_atteint": cts_ok < cts and not entrainement, "entrainement": entrainement, "repetition": repetition,
+        return {"xp": xp_ok, "cents": cts_ok, "bonus_a_revoir": bonus if xp_ok else 0, "plafond_atteint": cts_ok < cts and not entrainement, "entrainement": entrainement, "repetition": repetition,
                 "xp_fini": not entrainement and xp_ok < xp, "enfant": resume(c, e)}
 
 def _recre(c, e):
@@ -869,7 +878,7 @@ def _reglages(val: dict):
             if v and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v): raise HTTPException(400, "heure invalide (HH:MM)")
             r[k] = v
         else:
-            r[k] = max(0, float(v)) if k == "ratio_comportement" else max(0, int(v))
+            r[k] = max(0, float(v)) if k in ("ratio_comportement", "bonus_a_revoir") else max(0, int(v))
     _ecrire("reglages.json", r); return r
 
 @app.post("/api/parent/catalogue")

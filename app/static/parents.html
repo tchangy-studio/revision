@@ -62,10 +62,10 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.1"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.2"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
-<script src="/static/a_propos.js?v=0.10.1"></script>
+<script src="/static/a_propos.js?v=0.10.2"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
 let D = null, onglet = "aujourdhui", sous = null;
@@ -774,7 +774,7 @@ function reglages() {
   m.innerHTML = `<div class="carte menu">${SOUS.filter(sousVisible).map(([k, t, aide]) => `<button class="entree" data-s="${k}"><span>${t}<small>${aide}</small></span><span class="fl">›</span></button>`).join("")}</div>`;
   m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ouvrirSous(b.dataset.s));
 }
-const champ = (k, t, aide) => `<label>${t}<div class="doux">${aide || ""}</div></label><input type="number" step="${k === "ratio_comportement" ? "0.1" : "1"}" min="0" id="r_${k}" value="${D.reglages[k]}">`;
+const champ = (k, t, aide) => `<label>${t}<div class="doux">${aide || ""}</div></label><input type="number" step="${["ratio_comportement", "bonus_a_revoir"].includes(k) ? "0.1" : "1"}" min="0" id="r_${k}" value="${D.reglages[k]}">`;
 async function enregistrer(v, t) { D.reglages = await api("/api/parent/reglages", v); toast(t || "Réglages enregistrés ✅"); rappelHA(); }
 function rTemps() {
   const r = D.reglages;
@@ -791,13 +791,14 @@ function rTemps() {
     catch (x) { toast(x.message); }
   };
 }
-const CLES_GAINS = ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "recre_bonus_minutes", "fonds_animes", "parties_max_jeu", "sans_faute_fini", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"];
+const CLES_GAINS = ["pieces_bonne", "pieces_parfait", "pieces_max_jour", "xp_max_jour", "xp_objectif_jour", "recre_minutes", "recre_bonus_minutes", "fonds_animes", "parties_max_jeu", "sans_faute_fini", "bonus_a_revoir", "xp_bonne", "xp_parfait", "ratio_comportement", "switch_prix", "switch_minutes", "tirage_prix", "tirage_max_prix", "chrono_eclair", "chrono_rapide", "chrono_lent"];
 function rGains() {
   m.innerHTML = `<div class="carte"><h2>Révisions du jour et récré</h2><div class="grille2">
       ${champ("xp_max_jour", "Maximum d'XP de révisions par jour", "au-delà : entraînement sans points")}${champ("xp_objectif_jour", "Objectif d'XP pour ouvrir la récré", "mini-jeux")}
       ${champ("recre_minutes", "Durée de la récré (minutes par jour)")}${champ("recre_bonus_minutes", "Récré en plus quand les révisions du jour sont finies (minutes)", "0 = pas de bonus")}
       ${champ("parties_max_jeu", "Parties qui rapportent par jeu et par jour", "0 = sans limite ; jamais deux fois de suite le même jeu")}
-      ${champ("sans_faute_fini", "Jeu réussi sans faute : plus de points de la journée", "1 = oui (on passe aux autres jeux), 0 = non")}</div></div>
+      ${champ("sans_faute_fini", "Jeu réussi sans faute : plus de points de la journée", "1 = oui (on passe aux autres jeux), 0 = non")}
+      ${champ("bonus_a_revoir", "Bonus sur les jeux « à revoir »", "multiplie les points (1,5 = +50 %) ; 1 = pas de bonus")}</div></div>
     <details class="carte"><summary><b>Pièces et XP</b></summary><div class="grille2" style="margin-top:10px">
       ${champ("pieces_bonne", "Pièces par bonne réponse")}${champ("pieces_parfait", "Bonus pièces si sans faute", "partie d'au moins 5 questions")}
       ${champ("pieces_max_jour", "Maximum de pièces gagnées par jour")}${champ("xp_bonne", "XP par bonne réponse")}${champ("xp_parfait", "Bonus XP si sans faute")}

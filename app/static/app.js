@@ -189,7 +189,7 @@ function pageEnfant() {
     ${enfant.xp_quiz_jour >= enfant.xp_max_jour ? `<div class="carte fini-jour">🎉 <b>Bravo, tes révisions du jour sont finies !</b><br>${enfant.recre_bonus_minutes ? `Tu as gagné <b>${enfant.recre_bonus_minutes} minutes de récré</b> en plus ! ` : ""}Tu peux encore t'entraîner, mais sans gagner de points ni de pièces. Le mieux maintenant : va jouer, lire ou dessiner, et reviens demain !</div>` : ""}
     ${jeux.length ? "" : `<div class="carte fini-jour">🚧 <b>Les jeux de ta classe arrivent bientôt !</b><br>En attendant, demande à papa ou maman de choisir une autre classe dans l'espace parents.</div>`}
     ${CATS.map(([c, t]) => [t, jeux.filter(([, j]) => (j.cat || "nombres") === c)]).filter(([, l]) => l.length).map(([t, l]) => `<p class="section">${t}</p>
-    <div class="grille jeux">${l.map(([k, j]) => { const b = bloque(j); return `<button class="carte jeu ${b ? "bloque" : ""}" data-k="${k}"><span class="ico">${b === "parfait" ? "⭐" : b ? "🔁" : j.ico}</span>${j.nom}${b ? `<small>${b === "meme" ? "fais un autre jeu" : b === "parfait" ? "déjà 100 % aujourd'hui" : "fini pour aujourd'hui"}</small>` : ""}</button>`; }).join("")}</div>`).join("")}
+    <div class="grille jeux">${l.map(([k, j]) => { const b = bloque(j); return `<button class="carte jeu ${b ? "bloque" : ""}" data-k="${k}"><span class="ico">${b === "parfait" ? "⭐" : b ? "🔁" : j.ico}</span>${j.nom}${b ? `<small>${b === "meme" ? "fais un autre jeu" : b === "parfait" ? "déjà 100 % aujourd'hui" : "fini pour aujourd'hui"}</small>` : (enfant.bonus_a_revoir > 1 && (enfant.a_revoir || []).includes(j.nom) ? `<small>✨ points bonus</small>` : "")}</button>`; }).join("")}</div>`).join("")}
     <p class="section">Mes trucs :</p>
     <div class="grille">
       <button class="carte jeu" id="b-bo"><span class="ico">🛍️</span>La boutique</button>
@@ -375,6 +375,7 @@ async function fin(k, res, vit, bonus = {}) {
       ${vit && vit.length ? `<p style="font-size:1.4rem">${VITESSES.map((v, n) => vit.filter(x => x === n).length ? `${v.ico} × ${vit.filter(x => x === n).length}` : "").filter(Boolean).join(" · ")}</p>` : ""}
       <div class="xp">+${r.xp} XP · +${eur(r.cents || 0)}</div>
       ${r.plafond_atteint ? `<p>Tu as gagné les ${eur(enfant.max_jour)} maximum d'aujourd'hui. Reviens demain pour remplir ta tirelire !</p>` : ""}
+      ${r.bonus_a_revoir ? `<p>✨ Bonus « jeu à revoir » : +${r.bonus_a_revoir} XP en plus. Continue, tu progresses !</p>` : ""}
       ${r.entrainement ? `<p>🏋️ C'était de l'entraînement : tes révisions du jour étaient déjà finies. Bravo quand même !</p>` : ""}
       ${r.xp_fini ? `<p>🎉 Tu as fini tes révisions du jour ! Va jouer, et reviens demain pour gagner encore des points.</p>` : ""}
       ${monte ? `<p class="xp">⬆ Niveau ${enfant.niveau} ! Nouvel avatar : ${enfant.avatars_debloques.slice(-1)[0]}</p>` : ""}
