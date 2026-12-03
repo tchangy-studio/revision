@@ -1,5 +1,6 @@
 """Révisions — révisions gamifiées des enfants (XP, niveaux, avatars, comportement) + API pour Home Assistant."""
-import os
+import os, mimetypes
+mimetypes.add_type("image/webp", ".webp")   # 0.10.15 : sinon servi en text/plain dans l image Docker
 from pathlib import Path
 import sqlite3, datetime as dt
 from contextlib import contextmanager
