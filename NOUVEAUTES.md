@@ -8,6 +8,7 @@ Versions 0.x : en construction, tout peut encore bouger.
 - « Qui joue ? » : profils en grille de 2 colonnes, avatar dans un anneau de progression avec le niveau ; tout tient sur un écran.
 - Stats : une ligne par jeu sur 2 étages (nom et réussite, puis barre et détails) ; plus de tableau qui déborde sur téléphone.
 - Aujourd'hui : les bonus / malus et l'ajustement manuel sont repliés sous chaque enfant ; ils restent ouverts après un clic.
+- Nouvelle icône d'appli : le bouclier doré avec l'étoile et le crayon.
 
 ## 0.10.3 — 30/11/2026
 - **Version champion** 💪 : un jeu de maternelle ou de CP réussi sans faute sur trois jours différents (et toujours à plus
