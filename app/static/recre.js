@@ -2,6 +2,9 @@
 // Le temps est compté côté serveur (/api/recre/<enfant>/tic) pour que ça marche d'un appareil à l'autre ;
 // il ne s'écoule que pendant un mini-jeu, écran allumé (pas dans le menu de la récré ni ailleurs dans l'appli).
 // chaque mini-jeu commence par sa règle, affichée et lue (le temps de récré ne s'écoule pas pendant ce temps)
+// 0.10.15 : icônes illustrées des mini-jeux et images des cartes (app/static/img/recre), chemin relatif au script
+const IMGR = (document.querySelector('script[src*="recre.js"]') ? document.querySelector('script[src*="recre.js"]').getAttribute("src") : "/static/recre.js").replace(/recre\.js.*$/, "") + "img/recre/";
+const imgR = (nom, cls = "") => `<img class="${cls}" src="${IMGR}${nom}.webp" alt="" draggable="false">`;
 const MINIS = {
   memory: { nom: "Memory", ico: "🃏", jeu: miniMemory,
     regle: "Touche deux cartes pour les retourner. Si ce sont les mêmes images, elles restent ouvertes. Sinon, elles se cachent : souviens-toi bien où elles sont ! Retrouve toutes les paires." },
@@ -23,6 +26,7 @@ const grand = () => enfant && !["PS", "MS", "GS"].includes(enfant.niveau_scolair
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
 async function pageRecre() {
+  titre.innerHTML = imgR("recre", "titre-ico") + "<span>La récré</span>";
   RECRE = await api(`/api/recre/${enfant.id}`);
   if (!RECRE.debloquee) {
     ecran.innerHTML = `<div class="fin carte"><div class="gros">🔒</div><h2>La récré n'est pas encore ouverte</h2>
@@ -31,7 +35,7 @@ async function pageRecre() {
   }
   if (RECRE.secondes_restantes <= 0) return recreFinie();
   ecran.innerHTML = `<div class="carte recre-tete">${RECRE.libre ? `${ico("infinity")} Récré illimitée (compte de test)` : `${ico("timer")} Récré : <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b> restantes aujourd'hui`}</div>
-    <div class="grille jeux">${Object.entries(MINIS).map(([k, m]) => `<button class="carte jeu" data-m="${k}"><span class="ico">${m.ico}</span>${m.nom}</button>`).join("")}</div>
+    <div class="grille jeux jeux-recre">${Object.entries(MINIS).map(([k, m]) => `<button class="carte jeu" data-m="${k}">${imgR(k, "jeu-img")}<span>${m.nom}</span></button>`).join("")}</div>
     <div class="carte classement" id="mini-classement"></div>`;
   ecran.querySelectorAll("[data-m]").forEach(b => b.onclick = () => nav(() => lancerMini(b.dataset.m), MINIS[b.dataset.m].nom));
   majClassement();
@@ -39,10 +43,10 @@ async function pageRecre() {
 
 function lancerMini(k, sansRegle) {
   if (!RECRE || RECRE.secondes_restantes <= 0) return recreFinie();
-  const m = MINIS[k];
+  const m = MINIS[k]; titre.innerHTML = imgR(k, "titre-ico") + `<span>${m.nom}</span>`;
   if (!sansRegle && m.regle) {
     const dit = `${m.nom}. ${m.regle}`;
-    ecran.innerHTML = `<div class="carte regle"><div class="gros">${m.ico}</div><h2>${m.nom}</h2><p>${m.regle}</p>
+    ecran.innerHTML = `<div class="carte regle">${imgR(k, "regle-img")}<h2>${m.nom}</h2><p>${m.regle}</p>
       <p><button class="haut-parleur" id="rregle">${ico("volume-2")} Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
     dire(dit);
     $("#rregle").onclick = () => dire(dit);
@@ -133,10 +137,10 @@ const relance = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el
 // ---------- Memory ----------
 // 0.10.14 : vraies cartes 3D (dos étoilé), paire trouvée qui rebondit avec des éclats, badge « Combo ×N » sur les paires d'affilée
 function miniMemory(zone) {
-  const n = grand() ? 8 : 6, emo = melange(["🐢", "🍕", "🐉", "🦄", "⚡", "🐱", "🚀", "🌈", "🍦", "🎈", "🦊", "🐸"]).slice(0, n);
+  const n = grand() ? 8 : 6, emo = melange(["tortue", "pizza", "dragon", "couronne", "eclair", "chat", "fusee", "arc", "glace", "ballon", "renard", "grenouille"]).slice(0, n);
   const cartes = melange([...emo, ...emo]); let ouvertes = [], trouvees = 0, coups = 0, bloque = false, combo = 0;
   zone.innerHTML = `<p class="centre mm-haut">Retrouve les paires ! <span class="pastille-r"><span id="mm-coups">0</span> coups</span><span class="combo" id="mm-combo" hidden></span></p>
-    <div class="memory" style="grid-template-columns:repeat(4,1fr)">${cartes.map((e, i) => `<button class="mm" data-i="${i}" aria-label="carte"><span class="mm-in"><span class="mm-dos">${ico("star")}</span><span class="mm-face">${e}</span></span></button>`).join("")}</div>`;
+    <div class="memory" style="grid-template-columns:repeat(4,1fr)">${cartes.map((e, i) => `<button class="mm" data-i="${i}" aria-label="carte"><span class="mm-in"><span class="mm-dos">${ico("star")}</span><span class="mm-face">${imgR(e)}</span></span></button>`).join("")}</div>`;
   const badge = $("#mm-combo");
   zone.querySelectorAll(".mm").forEach(b => b.onclick = () => {
     if (bloque || b.classList.contains("ouverte")) return;
@@ -220,7 +224,7 @@ function miniLabyrinthe(zone) {
   const pos = (el, y, x) => { el.style.left = (x + .15) / (N + .3) * 100 + "%"; el.style.top = (y + .15) / (N + .3) * 100 + "%"; };
   zone.innerHTML = `<p class="centre">Amène la tortue jusqu'à la pizza !</p>
     <div class="laby2" style="--n:${N}"><svg viewBox="-.15 -.15 ${N + .3} ${N + .3}"><path d="${segs}" class="lb-halo"/><path d="${segs}" class="lb-mur"/><polyline id="lb-trace" class="lb-trace"/></svg>
-      <span class="pion pizza">🍕</span><span class="pion tortue" id="lb-tortue">🐢</span></div>
+      <span class="pion pizza">${imgR("pizza")}</span><span class="pion tortue" id="lb-tortue">${imgR("tortue")}</span></div>
     <div class="fleches2"><button data-d="0" style="grid-area:h" aria-label="haut">${ico("arrow-up")}</button><button data-d="3" style="grid-area:g" aria-label="gauche">${ico("arrow-left")}</button><button data-d="1" style="grid-area:d" aria-label="droite">${ico("arrow-right")}</button><button data-d="2" style="grid-area:b" aria-label="bas">${ico("arrow-down")}</button></div>`;
   const tortue = $("#lb-tortue"), lab = zone.querySelector(".laby2");
   pos(zone.querySelector(".pizza"), N - 1, N - 1); pos(tortue, 0, 0);
@@ -248,12 +252,12 @@ function miniLabyrinthe(zone) {
 // ---------- Taquin ----------
 // 0.10.13 : tuiles 3D qui glissent (transition) et deviennent vertes quand elles sont à leur place
 function miniTaquin(zone) {
-  const T = 3, but = [1, 2, 3, 4, 5, 6, 7, 8, 0], emo = grand() ? null : ["", "🐢", "🍕", "🐉", "🦄", "⚡", "🐱", "🚀", "🌈"];
+  const T = 3, but = [1, 2, 3, 4, 5, 6, 7, 8, 0], emo = grand() ? null : ["", "tortue", "pizza", "dragon", "couronne", "eclair", "chat", "fusee", "arc"];
   let g = but.slice(), vide = 8, coups = 0, fini = false;
   const voisins = v => [v - T, v + T, v % T ? v - 1 : -1, v % T < T - 1 ? v + 1 : -1].filter(x => x >= 0 && x < T * T);
   for (let k = 0, prec = -1; k < (grand() ? 80 : 30); k++) { const c = pick(voisins(vide).filter(x => x !== prec)); prec = vide; [g[vide], g[c]] = [g[c], g[vide]]; vide = c; }
   zone.innerHTML = `<p class="centre">Remets les cases dans l'ordre de 1 à 8 ! <span class="pastille-r"><span id="tq-coups">0</span> coups</span></p>
-    <div class="taquin2">${[1, 2, 3, 4, 5, 6, 7, 8].map(v => `<button class="tq2" data-v="${v}">${emo ? `<span class="tq-e">${emo[v]}</span><small>${v}</small>` : v}</button>`).join("")}</div>`;
+    <div class="taquin2">${[1, 2, 3, 4, 5, 6, 7, 8].map(v => `<button class="tq2" data-v="${v}">${emo ? `<span class="tq-e">${imgR(emo[v])}</span><small>${v}</small>` : v}</button>`).join("")}</div>`;
   const placer = () => zone.querySelectorAll(".tq2").forEach(b => {
     const i = g.indexOf(+b.dataset.v); b.style.setProperty("--x", i % T); b.style.setProperty("--y", Math.floor(i / T));
     b.classList.toggle("bien", but[i] === +b.dataset.v);

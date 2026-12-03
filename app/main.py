@@ -1269,6 +1269,9 @@ def service_worker():
     pol = os.path.join(ici, "static", "polices")
     if os.path.isdir(pol):
         urls += ["/static/polices/" + f for f in sorted(os.listdir(pol)) if f.endswith(".woff2")]
+    img = os.path.join(ici, "static", "img", "recre")   # 0.10.15 : images des mini-jeux
+    if os.path.isdir(img):
+        urls += ["/static/img/recre/" + f for f in sorted(os.listdir(img)) if f.endswith(".webp")]
     urls = list(dict.fromkeys(urls))
     js = f"""// Révisions {VERSION} : appli gardée sur l'appareil (mode hors ligne)
 const C = "revisions-serveur-{VERSION}", F = {json.dumps(urls)};

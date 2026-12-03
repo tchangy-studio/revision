@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.15 — 04/12/2026
+- La récré a ses propres illustrations : une icône dessinée pour chaque mini-jeu (menu, règle, en-tête) et la manette pour le bouton d'accès et l'en-tête de la récré.
+- Memory : les cartes montrent des images illustrées (chat, renard, grenouille, tortue, dragon, fusée, pizza, glace, éclair, arc-en-ciel, ballon, couronne) au lieu des emojis. La tortue et la pizza du labyrinthe et les tuiles du Taquin des petits aussi.
+
 ## 0.10.14 — 03/12/2026
 - Nouveau mini-jeu dans la récré : le Casse-briques. Briques néon, balle comète, raquette qui suit le doigt n'importe où sur le jeu, capsules bonus (raquette géante, balles en plus, balle lente), 3 vies et des niveaux qui s'enchaînent.
 - Memory : vraies cartes qui se retournent en 3D, paire trouvée qui rebondit avec des éclats, badge « Combo » quand on enchaîne les paires.

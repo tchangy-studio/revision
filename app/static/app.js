@@ -189,12 +189,12 @@ function pageEnfant() {
     <div class="raccourcis"><button class="carte rac" id="b-bo">${ico("shopping-bag")}<span>Boutique</span></button>
       <button class="carte rac" id="b-av"><span class="rac-av">${enfant.avatar}</span><span>Avatars</span></button>
       <button class="carte rac" id="b-hi">${ico("scroll-text")}<span>Mes points</span></button></div>
-    <button class="carte recre ${enfant.recre_libre || enfant.xp_quiz_jour >= enfant.xp_objectif_jour ? "ouverte" : ""}" id="b-recre">${enfant.recre_libre ? "🎮 <b>Récré illimitée</b> <small>· compte de test</small>"
+    <button class="carte recre ${enfant.recre_libre || enfant.xp_quiz_jour >= enfant.xp_objectif_jour ? "ouverte" : ""}" id="b-recre">${enfant.recre_libre ? imgR("recre", "rec-ico") + " <b>Récré illimitée</b> <small>· compte de test</small>"
       : enfant.xp_quiz_jour >= enfant.xp_objectif_jour
       ? (enfant.recre_bonus_minutes && enfant.xp_quiz_jour >= enfant.xp_max_jour
-        ? `🎮 <b>Super récré !</b> Tu as gagné ${enfant.recre_bonus_minutes} minutes de mini-jeux en plus`
-        : `🎮 <b>La récré est ouverte !</b> Mini-jeux pendant ${enfant.recre_minutes || 10} minutes${enfant.recre_bonus_minutes ? ` <small>· +${enfant.recre_bonus_minutes} min si tu vas jusqu'à ${enfant.xp_max_jour} XP</small>` : ""}`)
-      : `🔒 <b>Récré</b> : encore ${enfant.xp_objectif_jour - enfant.xp_quiz_jour} XP pour débloquer les mini-jeux`}</button>
+        ? `${imgR("recre", "rec-ico")} <b>Super récré !</b> Tu as gagné ${enfant.recre_bonus_minutes} minutes de mini-jeux en plus`
+        : `${imgR("recre", "rec-ico")} <b>La récré est ouverte !</b> Mini-jeux pendant ${enfant.recre_minutes || 10} minutes${enfant.recre_bonus_minutes ? ` <small>· +${enfant.recre_bonus_minutes} min si tu vas jusqu'à ${enfant.xp_max_jour} XP</small>` : ""}`)
+      : `${imgR("recre", "rec-ico grise")} <b>Récré</b> : encore ${enfant.xp_objectif_jour - enfant.xp_quiz_jour} XP pour débloquer les mini-jeux`}</button>
     ${enfant.xp_quiz_jour >= enfant.xp_max_jour ? `<div class="carte fini-jour">🎉 <b>Bravo, tes révisions du jour sont finies !</b><br>${enfant.recre_bonus_minutes ? `Tu as gagné <b>${enfant.recre_bonus_minutes} minutes de récré</b> en plus ! ` : ""}Tu peux encore t'entraîner, mais sans gagner de points ni de pièces. Le mieux maintenant : va jouer, lire ou dessiner, et reviens demain !</div>` : ""}
     ${jeux.length ? "" : `<div class="carte fini-jour">🚧 <b>Les jeux de ta classe arrivent bientôt !</b><br>En attendant, demande à papa ou maman de choisir une autre classe dans l'espace parents.</div>`}
     ${CATS.map(([c, t]) => [t, jeux.filter(([, j]) => (j.cat || "nombres") === c)]).filter(([, l]) => l.length).map(([t, l]) => `<p class="section">${t}</p>
