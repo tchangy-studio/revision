@@ -109,11 +109,17 @@ details.sur-mesure>summary::-webkit-details-marker{display:none}details.sur-mesu
 .lot-edit input[type=checkbox]{width:40px;flex:none}.lot-edit label.tg{flex-direction:row;align-items:center;gap:8px;color:var(--txt);font-size:.9rem}
 /* bouton Enregistrer toujours à portée (au-dessus de la navigation du bas) */
 .barre-save{position:sticky;bottom:12px;z-index:6;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px -6px 0;padding:8px;background:var(--carte);border:1px solid var(--bord);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-@media (max-width:719px){.barre-save{bottom:96px}}
+@media (max-width:719px){
+  .barre-save{bottom:var(--nav-h,68px);margin:12px -15px -15px;border-radius:0;border:0;border-top:1px solid var(--bord);box-shadow:0 -6px 14px rgba(0,0,0,.18);padding:10px 15px}
+  .barre-save .b{flex:1;justify-content:center}
+  body{padding-bottom:calc(var(--nav-h,68px) + 16px)}
+}
+.barre-save .b{display:inline-flex;align-items:center;gap:6px}
+p.pleine .b{width:100%;display:flex;justify-content:center;align-items:center;gap:6px;padding:12px}
 .barre-save.modif button.b.p{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 35%,transparent)}
 .barre-save .doux{flex-basis:100%}
 </style>
-<script src="/static/icones.js?v=0.10.6"></script>
+<script src="/static/icones.js?v=0.10.7"></script>
 </head>
 <body>
 <header><h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg> <span class="mq">Révisions · </span>Espace parents</h1><a class="retour-enfants" href="/" style="margin-left:auto;padding:8px 14px;border-radius:12px;background:#ffd54f;color:#2a1d00;font-weight:700;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>Retour aux enfants</a></header>
@@ -123,12 +129,14 @@ details.sur-mesure>summary::-webkit-details-marker{display:none}details.sur-mesu
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.6"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.7"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
-<script src="/static/a_propos.js?v=0.10.6"></script>
+<script src="/static/a_propos.js?v=0.10.7"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
+const hauteurNav = () => { const n = $("#nav"); if (n && !n.hidden) document.documentElement.style.setProperty("--nav-h", n.offsetHeight + "px"); };
+addEventListener("resize", hauteurNav); new MutationObserver(hauteurNav).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
 let D = null, onglet = "aujourdhui", sous = null;
 let NOMS = {};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -186,7 +194,7 @@ async function versionAppli() {
   try {   // service de mise à jour en un clic : bandeau avec un bouton
     const e = await api("/api/parent/maj");
     if (e.disponible) {
-      $("#version").textContent = `Révisions ${e.actuelle}${e.maj ? "" : e.erreur ? " · vérification des mises à jour impossible" : " · à jour ✅"}`;
+      $("#version").textContent = `Révisions ${e.actuelle}${e.maj ? "" : e.erreur ? " · vérification des mises à jour impossible" : " · à jour"}`;
       if (e.maj && !e.en_cours) {
         $("#maj").innerHTML = `<div class="carte bandeau-maj"><b>🆕 Révisions ${esc(e.derniere)} est disponible</b> (installée : ${esc(e.actuelle)}) <button class="b p" id="maj-ouvrir">Voir et mettre à jour</button></div>`;
         $("#maj-ouvrir").onclick = () => { $("#maj").innerHTML = ""; document.querySelector('#nav button[data-t="reglages"]').click(); ouvrirSous("maj"); };
@@ -196,7 +204,7 @@ async function versionAppli() {
   } catch (e) {}
   try {
     const v = await api("/api/parent/version");
-    $("#version").textContent = `Révisions ${v.actuelle}${v.configure ? (v.maj ? "" : v.erreur ? ` · vérification des mises à jour : ${v.erreur}` : " · à jour ✅") : ""}`;
+    $("#version").textContent = `Révisions ${v.actuelle}${v.configure ? (v.maj ? "" : v.erreur ? ` · vérification des mises à jour : ${v.erreur}` : " · à jour") : ""}`;
     if (v.alteree) $("#maj").innerHTML = `<div class="carte bandeau-maj" style="background:#fdecea;border-color:#e5484d"><b>⚠️ Les données de cet appareil ont été modifiées en dehors de l'appli.</b>
       <p class="doux">Les points ou la tirelire ont peut-être été changés à la main. Vérifie les points des enfants ; au besoin, restaure une sauvegarde (Réglages → Sauvegarde).</p></div>`;
     if (!v.maj) return;
@@ -216,7 +224,7 @@ async function rentree() {
     $("#rentree").innerHTML = `<div class="carte bandeau-maj" style="background:#eef4ff;border-color:#5b8def"><b>🎒 C'est la rentrée ${r.annee} ! On passe les enfants dans la classe au-dessus ?</b>
       ${r.passages.map(p => `<p><label><input type="checkbox" data-id="${esc(p.id)}" checked> ${esc(p.nom)} : ${esc(nv(p.de))} → <b>${esc(nv(p.vers))}</b></label></p>`).join("")}
       ${r.restent.length ? `<p class="doux">${r.restent.map(esc).join(", ")} : pas encore de jeux de 6e, reste${r.restent.length > 1 ? "nt" : ""} en CM2.</p>` : ""}
-      <p class="doux">Décoche un enfant qui redouble ; un saut de classe se règle à la main dans l'onglet 👧 Joueurs.</p>
+      <p class="doux">Décoche un enfant qui redouble ; un saut de classe se règle à la main dans l'onglet Enfants.</p>
       <p><button class="b p" id="rentree-ok">✅ Valider</button> <button class="b" id="rentree-non">Pas cette année</button></p></div>`;
     $("#rentree-ok").onclick = async () => {
       const ids = [...document.querySelectorAll("#rentree input:checked")].map(i => i.dataset.id), x = await api("/api/parent/rentree", { action: "valider", ids });
@@ -850,17 +858,20 @@ function reglages() {
   m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ouvrirSous(b.dataset.s));
 }
 const champ = (k, t, aide) => `<label>${t}<div class="doux">${aide || ""}</div></label><input type="number" step="${["ratio_comportement", "bonus_a_revoir"].includes(k) ? "0.1" : "1"}" min="0" id="r_${k}" value="${D.reglages[k]}">`;
+// réglage oui / non : un interrupteur (enregistré en 1 / 0 comme avant)
+const champOui = (k, t, aide) => `<label for="r_${k}">${t}<div class="doux">${aide || ""}</div></label><input type="checkbox" id="r_${k}" ${+D.reglages[k] ? "checked" : ""}>`;
+const valeur = el => el.type === "checkbox" ? (el.checked ? 1 : 0) : +el.value;
 async function enregistrer(v, t) { D.reglages = await api("/api/parent/reglages", v); toast(t || "Réglages enregistrés ✅"); rappelHA(); }
 function rTemps() {
   const r = D.reglages;
   m.innerHTML = `<div class="carte"><h2>${ico("timer")} Temps d'écran</h2>
     <p class="doux">Compté par enfant (même sur une tablette partagée), récré comprise. Quand c'est fini, l'appli le dit à l'enfant et le renvoie à l'accueil ; une partie commencée peut se terminer.
-    Pour un enfant en particulier : onglet 👧 Enfants. Du temps en plus pour aujourd'hui : onglet 📅 Aujourd'hui (+15 min).</p>
+    Pour un enfant en particulier : onglet Enfants. Du temps en plus pour aujourd'hui : onglet Aujourd'hui (+15 min).</p>
     <div class="grille2">${champ("temps_max_minutes", "Temps par jour et par enfant (minutes)", "0 = sans limite")}</div></div>
     <div class="carte"><h2>${ico("moon")} Heures d'ouverture</h2><p class="doux">En dehors de ces heures, les enfants ne peuvent pas jouer. Vide = toute la journée.</p>
     <div class="grille2"><label>Ouvert à partir de</label><input type="time" id="r_plage_debut" value="${esc(r.plage_debut || "")}">
     <label>Fermé à partir de</label><input type="time" id="r_plage_fin" value="${esc(r.plage_fin || "")}"></div></div>
-    <p><button class="b p" id="saver">${ico("save")} Enregistrer</button></p>`;
+    <p class="pleine"><button class="b p" id="saver">${ico("save")} Enregistrer</button></p>`;
   $("#saver").onclick = async () => {
     try { await enregistrer({ temps_max_minutes: +$("#r_temps_max_minutes").value, plage_debut: $("#r_plage_debut").value, plage_fin: $("#r_plage_fin").value }); charger(); }
     catch (x) { toast(x.message); }
@@ -872,7 +883,7 @@ function rGains() {
       ${champ("xp_max_jour", "Maximum d'XP de révisions par jour", "au-delà : entraînement sans points")}${champ("xp_objectif_jour", "Objectif d'XP pour ouvrir la récré", "mini-jeux")}
       ${champ("recre_minutes", "Durée de la récré (minutes par jour)")}${champ("recre_bonus_minutes", "Récré en plus quand les révisions du jour sont finies (minutes)", "0 = pas de bonus")}
       ${champ("parties_max_jeu", "Parties qui rapportent par jeu et par jour", "0 = sans limite ; jamais deux fois de suite le même jeu")}
-      ${champ("sans_faute_fini", "Jeu réussi sans faute : plus de points de la journée", "1 = oui (on passe aux autres jeux), 0 = non")}
+      ${champOui("sans_faute_fini", "Jeu réussi sans faute : plus de points de la journée", "on passe aux autres jeux")}
       ${champ("bonus_a_revoir", "Bonus sur les jeux « à revoir »", "multiplie les points (1,5 = +50 %) ; 1 = pas de bonus")}</div></div>
     <details class="carte"><summary><b>Pièces et XP</b></summary><div class="grille2" style="margin-top:10px">
       ${champ("pieces_bonne", "Pièces par bonne réponse")}${champ("pieces_parfait", "Bonus pièces si sans faute", "partie d'au moins 5 questions")}
@@ -883,13 +894,13 @@ function rGains() {
       ${champ("tirage_prix", "Prix du tirage surprise", "0 = pas de tirage")}${champ("tirage_max_prix", "Le tirage ne donne que des lots jusqu'à", "en pièces")}</div></details>
     <details class="carte"><summary><b>${ico("timer")} Chrono (calculs CE1) et affichage</b></summary><p class="doux">Par bonne réponse : ⚡ éclair 4 XP + 2 pièces · 🚀 rapide 3 XP + 1 · 🐢 normal 2 XP + 1 · ⏳ trop long 1 XP + 0. Le chrono démarre quand la voix a fini de lire le calcul.</p><div class="grille2">
       ${champ("chrono_eclair", "⚡ Éclair : moins de … secondes")}${champ("chrono_rapide", "🚀 Rapide : moins de … secondes")}${champ("chrono_lent", "🐢 Normal : moins de … secondes", "au-delà : ⏳ trop long")}
-      ${champ("fonds_animes", "Fonds animés", "1 = oui, 0 = non (économise la batterie)")}</div></details>
-    <p><button class="b p" id="saver">${ico("save")} Enregistrer</button></p>`;
-  $("#saver").onclick = async () => { const v = {}; CLES_GAINS.forEach(k => v[k] = +$("#r_" + k).value); await enregistrer(v); rGains(); };
+      ${champOui("fonds_animes", "Fonds animés", "coupé = économise la batterie")}</div></details>
+    <p class="pleine"><button class="b p" id="saver">${ico("save")} Enregistrer</button></p>`;
+  $("#saver").onclick = async () => { const v = {}; CLES_GAINS.forEach(k => v[k] = valeur($("#r_" + k))); await enregistrer(v); rGains(); };
 }
 function rComport() {
   const r = D.reglages, C = r.comportements.map(x => ({ ...x }));
-  m.innerHTML = `<div class="carte"><h2>Bonus et malus de comportement</h2><p class="doux">Les boutons de l'onglet 📅 Aujourd'hui (et de Home Assistant).</p><div id="comps"></div>
+  m.innerHTML = `<div class="carte"><h2>Bonus et malus de comportement</h2><p class="doux">Les boutons de l'onglet Aujourd'hui (et de Home Assistant).</p><div id="comps"></div>
     <p><button class="b" id="addc">${ico("plus")} Ajouter</button> <button class="b p" id="saver">${ico("save")} Enregistrer</button></p></div>`;
   const dc = () => {
     $("#comps").innerHTML = C.map((c, i) => `<div class="ligne"><input class="nom" data-ci="${i}" data-k="nom" value="${esc(c.nom)}">
@@ -923,7 +934,7 @@ async function rMaj(forcer) {
     ${e.en_cours ? `<p>⏳ <b>${esc(e.etape || "Mise à jour en cours")}…</b></p><p class="doux">L'appli va redémarrer : garde cette page ouverte, elle se recharge toute seule à la fin.</p>`
       : e.maj ? `${notes}<p><button class="b p" id="maj-go">⬆️ Mettre à jour vers ${esc(e.derniere)}</button></p>
         <p class="doux">Une copie des données est faite avant. Si la nouvelle version ne démarre pas, la version d'avant est remise toute seule. Les enfants ne perdent rien.</p>`
-      : `<p>✅ Révisions est à jour.</p>`}
+      : `<p>${ico("shield-check")} Révisions est à jour.</p>`}
     ${r && !e.en_cours ? `<p>${r.ok ? "✅" : "⚠️"} ${esc(r.texte)} <span class="doux">${esc(e.fin || "")}</span></p>` : ""}
     ${e.erreur ? `<p class="doux">⚠️ ${esc(e.erreur)}</p>` : ""}
     <p>${e.en_cours ? "" : `<button class="b" id="maj-verif">🔄 Vérifier maintenant</button>`} <span class="doux">${e.verifie ? `dernière vérification : ${esc(e.verifie)}` : ""}</span></p>

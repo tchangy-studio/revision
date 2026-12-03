@@ -154,7 +154,8 @@ td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 /* 0.10.6 : profil endormi bien visible (avatar et prénom grisés, jauge indigo « sommeil ») */
 .profils .enfant.hors{opacity:1}
 .profils .enfant.hors .av-rond{background:conic-gradient(#6366f1 calc(var(--p)*1%),#0f1329 0)}
-.profils .enfant.hors .av-rond>span,.profils .enfant.hors .nom,.profils .enfant.hors .info{filter:grayscale(.85);opacity:.55}
+.profils .enfant.hors .av-rond>span{filter:grayscale(.85) brightness(.75)}   /* le disque reste plein : pas d'effet camembert */
+.profils .enfant.hors .nom,.profils .enfant.hors .info{filter:grayscale(.85);opacity:.55}
 .profils .enfant.hors .niv{background:#6366f1;color:#fff}
 .profils .enfant.hors .etat{color:#a5b4fc;font-weight:700}
 /* 0.10.6 : podium du classement */

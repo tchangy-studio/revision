@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.7 — 03/12/2026
+- « Qui joue ? » : l'anneau indigo des profils endormis reste un anneau fin (plus d'effet camembert derrière l'avatar).
+- Enfants et Boutique : la barre Ajouter / Enregistrer est collée au-dessus de la navigation du bas, sur fond plein ; on peut descendre jusqu'au dernier élément.
+- Réglages : « Jeu réussi sans faute » et « Fonds animés » deviennent des interrupteurs ; boutons Enregistrer en pleine largeur ; derniers emojis retirés des textes d'aide.
+
 ## 0.10.6 — 03/12/2026
 - Classement : un vrai podium (2e · 1er · 3e) avec des marches dorée, argentée et bronze, de grosses médailles, puis la liste complète avec le rang de chacun.
 - « Qui joue ? » : un profil hors horaires a l'air vraiment endormi (avatar et prénom grisés, jauge indigo, lune en coin).
