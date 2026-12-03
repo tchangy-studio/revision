@@ -90,14 +90,17 @@ async function accueil() {
   enfant = null; badge.hidden = true; titre.textContent = "Qui joue ?"; appliquerFond(null);
   enfants = await api("/api/enfants");
   if (!enfants.length) { ecran.innerHTML = `<div class="fin carte"><div class="gros">👋</div><h2>Bienvenue !</h2><p>Aucun joueur pour l'instant.</p><a class="primaire" href="/parents">Espace parents → Joueurs</a></div>`; return; }
-  ecran.innerHTML = `<div class="grille">${enfants.map(e => `
-    <button class="carte enfant" data-id="${e.id}">
-      <div class="avatar">${e.avatar}</div><div class="nom">${e.nom}</div>
-      <div class="info">${e.code_actif ? "🔐 " : ""}Niveau ${e.niveau} · ${e.xp_semaine} XP cette semaine${e.temps && e.temps.bloque && e.niveau_scolaire !== "TOUS" ? (e.temps.raison === "plage" ? " · 🌙 pas maintenant" : " · ⏰ fini pour aujourd'hui") : ""}</div>
-      <div class="barre"><div style="width:${100 - Math.min(100, e.xp_niveau_suivant)}%"></div></div>
-    </button>`).join("")}</div>
-    <p class="section" style="text-align:center"><button class="haut-parleur" id="vclass">🏆 Classement de la semaine</button></p>
-    <p style="text-align:center"><a class="acces-parents" href="/parents">🔒 Parents</a></p>`;
+  // 0.10.4 : grille compacte de 2 colonnes — avatar dans un anneau de progression, badge de niveau ; tout tient sur un écran
+  ecran.innerHTML = `<div class="grille profils">${enfants.map(e => {
+      const bloque = e.temps && e.temps.bloque && e.niveau_scolaire !== "TOUS";
+      return `<button class="carte enfant" data-id="${e.id}">
+      <div class="av-rond" style="--p:${100 - Math.min(100, e.xp_niveau_suivant)}"><span>${e.avatar}</span><b class="niv">Niv. ${e.niveau}</b></div>
+      <div class="nom">${e.nom}</div>
+      <div class="info">${e.code_actif ? "🔐 " : ""}${e.xp_semaine} XP cette semaine</div>
+      ${bloque ? `<div class="etat">${e.temps.raison === "plage" ? "🌙 pas maintenant" : "⏰ fini pour aujourd'hui"}</div>` : ""}
+    </button>`; }).join("")}</div>
+    <div class="bas-accueil"><button class="haut-parleur" id="vclass">${ico("trophy")}Classement de la semaine</button>
+    <a class="acces-parents" href="/parents">${ico("lock")}Parents</a></div>`;
   ecran.querySelectorAll(".enfant").forEach(b => b.onclick = () => { const e = enfants.find(x => x.id === b.dataset.id); e.code_actif ? codeSecret(e) : entrer(e); });
   $("#vclass").onclick = () => nav(classement, "Classement");
 }

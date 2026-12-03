@@ -1266,6 +1266,9 @@ def service_worker():
                  if not u.startswith(("/api/", "/parents", "/installer"))]
     urls += ["/static/" + f for f in sorted(os.listdir(os.path.join(ici, "static")))
              if not re.search(r"\.(bak|avant)|\.html$", f) and os.path.isfile(os.path.join(ici, "static", f))]
+    pol = os.path.join(ici, "static", "polices")
+    if os.path.isdir(pol):
+        urls += ["/static/polices/" + f for f in sorted(os.listdir(pol)) if f.endswith(".woff2")]
     urls = list(dict.fromkeys(urls))
     js = f"""// Révisions {VERSION} : appli gardée sur l'appareil (mode hors ligne)
 const C = "revisions-serveur-{VERSION}", F = {json.dumps(urls)};

@@ -8,15 +8,19 @@
 <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/icone-180.png">
 <style>
-:root{--fond:#f4f5f8;--carte:#fff;--txt:#1f2433;--doux:#6b7186;--bord:#e2e5ee;--acc:#5b4bdb;--vert:#1f9d55;--rouge:#d64545;--jaune:#f5b700}
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/polices/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/polices/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* 0.10.4 : tableau de bord sobre, même accent bleu que l'espace enfants (texte foncé sur le bleu, pour le contraste) */
+:root{--fond:#f4f5f8;--carte:#fff;--txt:#1f2433;--doux:#6b7186;--bord:#e2e5ee;--acc:#0284c7;--acc-txt:#fff;--vert:#1f9d55;--rouge:#d64545;--jaune:#f5b700}
 a{color:var(--acc)}
-@media (prefers-color-scheme:dark){:root{--fond:#14161d;--carte:#1e2130;--txt:#eef0f6;--doux:#9aa0b4;--bord:#2e3245;--acc:#8f84ff;--vert:#3ddc84;--rouge:#ff6b6b}}
-[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px}
+@media (prefers-color-scheme:dark){:root{--fond:#0f1117;--carte:#181b24;--txt:#eef0f6;--doux:#9aa0b4;--bord:#2a2e3b;--acc:#38bdf8;--acc-txt:#04283a;--vert:#2ee59d;--rouge:#ff6b6b}}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--txt);font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px}
 header{position:sticky;top:0;z-index:5;background:var(--carte);border-bottom:1px solid var(--bord);padding:10px 16px;display:flex;gap:10px;align-items:center}
 header h1{font-size:1.1rem;margin:0;flex:1}
 nav{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;background:var(--carte);border-bottom:1px solid var(--bord)}
 nav button{border:0;background:none;color:var(--doux);font:inherit;font-weight:600;padding:8px 12px;border-radius:999px;white-space:nowrap;cursor:pointer}
-nav button.on{background:var(--acc);color:#fff}
+nav button.on{background:var(--acc);color:var(--acc-txt)}
+nav button{display:inline-flex;align-items:center;gap:6px}
 main{max-width:900px;margin:0 auto;padding:16px}
 .carte{background:var(--carte);border:1px solid var(--bord);border-radius:14px;padding:14px;margin-bottom:12px}
 h2{font-size:1rem;margin:4px 0 10px}
@@ -25,7 +29,7 @@ h2{font-size:1rem;margin:4px 0 10px}
 .ligne .grow{flex:1;min-width:140px}
 .doux{color:var(--doux);font-size:.85rem}
 button.b{border:1px solid var(--bord);background:var(--carte);color:var(--txt);font:inherit;padding:8px 12px;border-radius:10px;cursor:pointer}
-button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b.p{background:var(--acc);border-color:var(--acc);color:var(--acc-txt)}
 button.b.plus{border-color:var(--vert);color:var(--vert)}button.b.moins{border-color:var(--rouge);color:var(--rouge)}
 input,select{font:inherit;color:var(--txt);background:var(--fond);border:1px solid var(--bord);border-radius:8px;padding:7px 8px}
 input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{flex:1;min-width:140px}
@@ -38,7 +42,7 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 #login .points{font-size:2rem;letter-spacing:10px;min-height:2.6rem;margin:10px 0}
 .pave{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center;margin:8px 0}
 .pave button{height:60px;border-radius:14px;border:1px solid var(--bord);background:var(--fond);color:var(--txt);font:inherit;font-size:1.5rem;font-weight:600;cursor:pointer}
-.pave button:active{background:var(--acc);color:#fff}
+.pave button:active{background:var(--acc);color:var(--acc-txt)}
 .toast{pointer-events:none}
 .vignette{width:52px;height:52px;border:1px dashed var(--bord);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;cursor:pointer;overflow:hidden;flex:none}
 .vignette img{width:100%;height:100%;object-fit:cover}
@@ -52,20 +56,37 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 .code-choix{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;max-width:420px}.code-choix button{font-size:1.5rem;border:1px solid var(--bord);background:var(--fond);border-radius:10px;padding:4px;cursor:pointer}
 .code-choix button.sel{background:var(--acc);border-color:var(--acc)}
 .bandeau-maj{margin:12px auto;max-width:900px;background:#e8f7ee;border:2px solid #2fc76a}.bandeau-maj pre{white-space:pre-wrap;font-family:inherit;margin:4px 0}.bandeau-maj code{background:#fff;padding:4px 8px;border-radius:6px}
+.ic{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none}
+header h1{display:flex;align-items:center;gap:8px}@media (max-width:520px){header h1 .mq{display:none}}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)}
+/* stats : une ligne par jeu sur 2 étages (plus de tableau qui déborde sur téléphone) */
+.jeux-stats{margin-top:8px}.js-l{padding:8px 0;border-top:1px solid var(--bord)}
+.js-h{display:flex;align-items:center;gap:8px}.js-h .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.js-h b{white-space:nowrap}.js-b{display:flex;align-items:center;gap:10px;margin-top:5px;flex-wrap:wrap}
+.js-b .jauge{flex:1;min-width:90px;height:8px;border-radius:4px;background:var(--bord);overflow:hidden}.js-b .jauge i{display:block;height:100%}
+.js-b .doux{white-space:nowrap}
+/* aujourd'hui : bonus / malus repliés par enfant */
+details.bm{margin-top:8px;border:1px solid var(--bord);border-radius:12px}
+details.bm>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 12px;font-weight:600}
+details.bm>summary::-webkit-details-marker{display:none}
+details.bm>summary .chev{margin-left:auto;transition:transform .2s;color:var(--doux)}details.bm[open]>summary .chev{transform:rotate(180deg)}
+details.bm .contenu{padding:0 10px 10px}
+.bm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.bm-g button.b{margin:0;text-align:left}
 </style>
+<script src="/static/icones.js?v=0.10.4"></script>
 </head>
 <body>
-<header><h1>👪 Révisions · Espace parents</h1><a class="retour-enfants" href="/" style="margin-left:auto;padding:8px 14px;border-radius:12px;background:#ffd54f;color:#2a1d00;font-weight:700;text-decoration:none;white-space:nowrap">👧 Retour aux enfants</a></header>
+<header><h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg> <span class="mq">Révisions · </span>Espace parents</h1><a class="retour-enfants" href="/" style="margin-left:auto;padding:8px 14px;border-radius:12px;background:#ffd54f;color:#2a1d00;font-weight:700;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>Retour aux enfants</a></header>
 <nav id="nav" hidden>
-  <button data-t="aujourdhui" class="on">📅 Aujourd'hui</button><button data-t="joueurs">👧 Enfants</button><button data-t="stats">📊 Stats</button><button data-t="boutique">🛍️ Boutique</button><button data-t="reglages">⚙️ Réglages</button>
+  <button data-t="aujourdhui" class="on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></svg>Aujourd'hui</button><button data-t="joueurs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg>Enfants</button><button data-t="stats"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>Stats</button><button data-t="boutique"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0" /><path d="M3.103 6.034h17.794" /><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></svg>Boutique</button><button data-t="reglages"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg>Réglages</button>
 </nav>
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.3"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.4"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
-<script src="/static/a_propos.js?v=0.10.3"></script>
+<script src="/static/a_propos.js?v=0.10.4"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
 let D = null, onglet = "aujourdhui", sous = null;
@@ -516,19 +537,22 @@ function blocTemps(e) {
     <span class="jauge-t"><i style="width:${Math.min(100, 100 * t.utilise_s / Math.max(1, t.limite_s))}%"></i></span>
     <button class="b" data-rab="${e.id}" data-min="15">+15 min</button>${t.bonus_s ? `<button class="b" data-rab="${e.id}" data-min="-15" title="Retirer 15 minutes">−15</button>` : ""}</div>`;
 }
+const bmOuverts = new Set();   // bonus/malus dépliés : restent ouverts après un clic (la page est redessinée)
 function aujourdhui() {
   const att = D.achats.filter(a => a.statut !== "fait"), comps = D.reglages.comportements;
   m.innerHTML = `${att.length ? `<div class="carte"><h2>🎁 À préparer (${att.length})</h2>${att.map(ligneAchat).join("")}</div>` : ""}
     <div class="enfants">${D.enfants.map(e => `<div class="carte"><h2>${e.avatar} ${esc(e.nom)} <span class="doux">· ${e.tirelire} 🪙 · ${Math.min(e.xp_quiz_jour, e.xp_max_jour)}/${e.xp_max_jour} XP aujourd'hui</span></h2>
       ${blocTemps(e)}
       ${e.profil_bloque_s ? `<div class="ligne"><span class="pill att">🔒 Profil bloqué (code secret raté) · encore ${Math.ceil(e.profil_bloque_s / 60)} min</span><button class="b p" data-deb="${e.id}">Débloquer</button></div>` : ""}
-      <div style="margin-top:6px">${comps.map(c => `<button class="b ${c.xp >= 0 ? "plus" : "moins"}" style="margin:3px" data-e="${e.id}" data-c="${c.code}">${c.xp >= 0 ? "+" : ""}${c.xp} ${esc(c.nom)}</button>`).join("")}</div>
-      <details style="margin-top:8px"><summary class="doux">Ajustement manuel</summary>
+      <details class="bm" data-bm="${e.id}" ${bmOuverts.has(e.id) ? "open" : ""}><summary>${ico("plus")}${ico("minus")} Bonus / malus${ico("chevron-down", "chev")}</summary><div class="contenu">
+        <div class="bm-g">${comps.map(c => `<button class="b ${c.xp >= 0 ? "plus" : "moins"}" data-e="${e.id}" data-c="${c.code}">${c.xp >= 0 ? "+" : ""}${c.xp} ${esc(c.nom)}</button>`).join("")}</div>
+        <div class="doux" style="margin:10px 0 2px">Ajustement manuel</div>
         <div class="ligne"><input type="number" id="aj_p_${e.id}" placeholder="pièces"><input type="number" id="aj_x_${e.id}" placeholder="XP">
-        <input class="nom" id="aj_r_${e.id}" placeholder="raison (ex. anniversaire)"><button class="b" data-aj="${e.id}">OK</button></div></details></div>`).join("")}</div>
+        <input class="nom" id="aj_r_${e.id}" placeholder="raison (ex. anniversaire)"><button class="b" data-aj="${e.id}">OK</button></div></div></details></div>`).join("")}</div>
     <details class="carte"><summary><b>Derniers bonus / malus</b></summary>${D.historique.map(h => `<div class="ligne"><div class="grow">${esc(NOMS[h.enfant] || h.enfant)} · ${esc(h.raison)}<div class="doux">${h.ts.slice(0, 16)}</div></div>
       <b style="color:var(--${h.delta >= 0 ? "vert" : "rouge"})">${h.delta >= 0 ? "+" : ""}${h.delta} XP ${h.cents ? `· ${h.cents > 0 ? "+" : ""}${h.cents} 🪙` : ""}</b></div>`).join("") || `<p class="doux">—</p>`}</details>`;
   brancherAchats();
+  m.querySelectorAll("details.bm").forEach(d => d.ontoggle = () => d.open ? bmOuverts.add(d.dataset.bm) : bmOuverts.delete(d.dataset.bm));
   m.querySelectorAll("[data-deb]").forEach(b => b.onclick = async () => {
     await api(`/api/parent/profil/${b.dataset.deb}/debloquer`, {}); toast(`${NOMS[b.dataset.deb]} peut réessayer son code`); charger();
   });
@@ -563,11 +587,11 @@ async function stats() {
       ${e.parties ? `<div class="ligne"><div class="grow">Bonnes réponses <b>${e.bonnes}/${e.questions}</b></div>${barre(e.taux)} <b style="color:${couleurTaux(e.taux)}">${e.taux} %</b></div>
       <div class="doux">+${e.xp} XP gagnés sur la période</div>
       ${e.a_revoir.length ? `<div class="ligne"><span class="pill att">À revoir : ${e.a_revoir.map(esc).join(", ")}</span></div>` : ""}
-      <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:.93em">
-        <tr class="doux" style="text-align:left"><th>Jeu</th><th>Parties</th><th>Réussite</th><th>Meilleur</th><th>Dernière</th></tr>
-        ${e.jeux.map(j => `<tr style="border-top:1px solid #0001"><td>${j.ico} ${esc(j.jeu)}</td><td>${j.parties}${j.sans_faute ? ` <span title="sans faute">🏆${j.sans_faute}</span>` : ""}</td>
-          <td>${barre(j.taux)} ${j.taux} %</td><td>${j.meilleur} %</td><td class="doux">${j.dernier_score} · ${j.dernier.slice(5, 16).replace("-", "/").replace(" ", " à ")}</td></tr>`).join("")}
-      </table>
+      <div class="jeux-stats">${e.jeux.map(j => `<div class="js-l">
+        <div class="js-h"><span class="grow">${j.ico} ${esc(j.jeu)}</span><b style="color:${couleurTaux(j.taux)}">${j.taux} %</b></div>
+        <div class="js-b"><span class="jauge"><i style="width:${j.taux}%;background:${couleurTaux(j.taux)}"></i></span>
+          <span class="doux">${j.parties} partie${j.parties > 1 ? "s" : ""}${j.sans_faute ? ` · 🏆 ${j.sans_faute}` : ""} · meilleur ${j.meilleur} %</span>
+          <span class="doux">dernière ${j.dernier_score} · le ${j.dernier.slice(8, 10)}/${j.dernier.slice(5, 7)} à ${j.dernier.slice(11, 16)}</span></div></div>`).join("")}</div>
       <details style="margin-top:8px"><summary class="doux">Dernières parties</summary>${e.recentes.map(p => `<div class="ligne"><div class="grow">${p.ico} ${esc(p.jeu)}
           <div class="doux">${p.ts.slice(0, 16)}${MODES[p.mode] ? " · " + MODES[p.mode] : ""}</div></div>
           <b style="color:${couleurTaux(p.total ? 100 * p.bonnes / p.total : 0)}">${p.bonnes}/${p.total}</b><span class="doux" style="min-width:60px;text-align:right">${p.xp ? "+" + p.xp + " XP" : ""}</span></div>`).join("")}
