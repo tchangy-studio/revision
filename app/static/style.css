@@ -151,3 +151,29 @@ td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 .profils .enfant .coin{position:absolute;top:8px;right:10px;color:#ffe08a;font-size:1.1rem}
 .profils .enfant .info .ic{width:1em;height:1em}
 @media (max-width:719px){.grille.profils>.enfant:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 6px)}}
+/* 0.10.6 : profil endormi bien visible (avatar et prénom grisés, jauge indigo « sommeil ») */
+.profils .enfant.hors{opacity:1}
+.profils .enfant.hors .av-rond{background:conic-gradient(#6366f1 calc(var(--p)*1%),#0f1329 0)}
+.profils .enfant.hors .av-rond>span,.profils .enfant.hors .nom,.profils .enfant.hors .info{filter:grayscale(.85);opacity:.55}
+.profils .enfant.hors .niv{background:#6366f1;color:#fff}
+.profils .enfant.hors .etat{color:#a5b4fc;font-weight:700}
+/* 0.10.6 : podium du classement */
+.podium2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:0;max-width:460px;margin:18px auto 0;padding:0 6px}
+.pod{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.pod-av{position:relative;width:78px;height:78px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:5px solid var(--c);box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent);background:var(--carte2)}
+.pod-av span{font-size:2.5rem;line-height:1}.pod-av i{position:absolute;right:-12px;bottom:-8px;font-style:normal;font-size:2rem;filter:drop-shadow(0 2px 2px #0008)}
+.pod-nom{margin-top:10px;font-size:1.2rem;font-weight:900;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod-xp{font-size:.95rem;opacity:.85;margin-bottom:8px}
+.marche{width:100%;display:flex;align-items:flex-start;justify-content:center;padding-top:10px;font-size:2.2rem;font-weight:900;color:rgba(0,0,0,.45);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 92%,#fff),var(--c) 30%,color-mix(in srgb,var(--c) 70%,#000));
+  border-radius:10px 10px 0 0;box-shadow:inset 0 6px 0 rgba(255,255,255,.35),inset -6px 0 0 rgba(0,0,0,.12)}
+.marche sup{font-size:.5em}
+.pod.or{--c:#f5b700}.pod.or .marche{height:130px}.pod.or .pod-av{width:92px;height:92px}.pod.or .pod-av span{font-size:3rem}
+.pod.argent{--c:#c0c7d6}.pod.argent .marche{height:96px}
+.pod.bronze{--c:#d08a4e}.pod.bronze .marche{height:72px}
+.pod-note{text-align:center;font-size:.85rem;opacity:.6;margin:10px 0 18px}
+.cl-liste{text-align:left;padding:8px 14px}
+.cl-l{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}.cl-l:last-child{border-bottom:0}
+.cl-r{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;background:#0f1329;flex:none}
+.cl-l.or .cl-r{background:#f5b700;color:#2b1b00}.cl-l.argent .cl-r{background:#c0c7d6;color:#1c2133}.cl-l.bronze .cl-r{background:#d08a4e;color:#2b1400}
+.cl-a{font-size:1.8rem}.cl-l b{flex:1;font-size:1.15rem;min-width:0;overflow:hidden;text-overflow:ellipsis}.cl-x{font-weight:800;color:var(--vert)}

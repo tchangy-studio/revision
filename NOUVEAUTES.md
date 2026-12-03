@@ -2,6 +2,12 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.6 — 03/12/2026
+- Classement : un vrai podium (2e · 1er · 3e) avec des marches dorée, argentée et bronze, de grosses médailles, puis la liste complète avec le rang de chacun.
+- « Qui joue ? » : un profil hors horaires a l'air vraiment endormi (avatar et prénom grisés, jauge indigo, lune en coin).
+- Boutique (parents) : le lot ouvert est encadré avec un liseré bleu ; l'interrupteur « en vente » est en haut de son formulaire ; libellés plus précis.
+- Aujourd'hui : l'ajustement manuel se cache derrière « Ajustement sur mesure » ; on ne voit d'abord que les bonus / malus.
+
 ## 0.10.5 — 03/12/2026
 - Espace parents sur téléphone : les 5 onglets passent en barre en bas de l'écran (plus rien de coupé, à portée du pouce).
 - Boutique : une ligne compacte par lot (image, nom, prix, interrupteur « en vente ») ; on touche un lot pour modifier ses réglages. Le bouton Enregistrer reste à portée en bas de l'écran.

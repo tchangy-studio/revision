@@ -476,9 +476,14 @@ async function historique() {
 
 async function classement() {
   const l = (await api("/api/enfants")).filter(e => !e.test).sort((a, b) => b.xp_semaine - a.xp_semaine);
-  const med = ["🥇", "🥈", "🥉"];
-  ecran.innerHTML = `<div class="podium">${l.map((e, i) => `<div style="height:${150 - i * 30}px"><div class="a">${e.avatar}</div><b>${med[i] || ""} ${e.nom}</b><div>${e.xp_semaine} XP</div></div>`).join("")}</div>
-    <p style="text-align:center;opacity:.8">Classement de la semaine (remis à zéro chaque lundi)</p>`;
+  // 0.10.6 : vrai podium (2e · 1er · 3e) avec marches dorée, argentée et bronze, puis la liste complète
+  const med = ["🥇", "🥈", "🥉"], cls = ["or", "argent", "bronze"], rang = ["1<sup>er</sup>", "2<sup>e</sup>", "3<sup>e</sup>"];
+  const place = i => l[i] ? `<div class="pod ${cls[i]}"><div class="pod-av"><span>${l[i].avatar}</span><i>${med[i]}</i></div>
+      <b class="pod-nom">${l[i].nom}</b><div class="pod-xp">${l[i].xp_semaine} XP</div><div class="marche">${rang[i]}</div></div>` : "";
+  ecran.innerHTML = `<div class="podium2">${place(1)}${place(0)}${place(2)}</div>
+    <p class="pod-note">Classement de la semaine · remis à zéro chaque lundi</p>
+    <div class="carte cl-liste">${l.map((e, i) => `<div class="cl-l ${cls[i] || ""}"><span class="cl-r">${i + 1}</span><span class="cl-a">${e.avatar}</span>
+      <b>${e.nom}</b><span class="cl-x">${e.xp_semaine} XP</span></div>`).join("")}</div>`;
 }
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
