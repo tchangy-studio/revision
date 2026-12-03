@@ -6,7 +6,7 @@ const MINIS = {
   memory: { nom: "Memory", ico: "🃏", jeu: miniMemory,
     regle: "Touche deux cartes pour les retourner. Si ce sont les mêmes images, elles restent ouvertes. Sinon, elles se cachent : souviens-toi bien où elles sont ! Retrouve toutes les paires." },
   simon: { nom: "Simon", ico: "🎹", jeu: miniSimon,
-    regle: "Touche Commencer. Les couleurs s'allument l'une après l'autre : regarde bien, puis touche-les dans le même ordre. À chaque tour, il y en a une de plus !" },
+    regle: "Touche « C'est parti ». Les couleurs s'allument l'une après l'autre : regarde bien, puis touche-les dans le même ordre. À chaque tour, il y en a une de plus !" },
   etoiles: { nom: "Attrape-étoiles", ico: "🌟", jeu: miniEtoiles,
     regle: "Des étoiles tombent du ciel : touche-les vite pour les attraper ! Mais ne touche pas les nuages de pluie 🌧️ : ils font perdre des points. Tu as 30 secondes." },
   labyrinthe: { nom: "Labyrinthe", ico: "🌀", jeu: miniLabyrinthe,
@@ -90,23 +90,26 @@ async function majClassement() {
     + `<p class="cl-info">Gagne jusqu'à 3 ⭐ à chaque partie. Le classement repart à zéro le lundi.</p>`;
 }
 // fin d'une partie : étoiles gagnées, record perso (chaque taille de grille a son propre record)
+// 0.10.12 : fin de mini-jeu en carte posée par-dessus le plateau (étoiles, message, record, Rejouer) : tout tient à l'écran
 async function finMini(zone, jeu, variante, etoiles, valeur, texte, rejouer) {
-  zone.querySelectorAll(".mini-res").forEach(x => x.remove());
-  const p = document.createElement("p"); p.className = "centre mini-res"; p.innerHTML = `<span class="mini-et">${ETOILES(etoiles)}</span>`;
-  zone.appendChild(p);
-  if (rejouer) bravoMini(zone, texte, rejouer); else if (texte) dire(texte);
+  document.querySelectorAll(".mini-fin").forEach(x => x.remove());
+  const o = document.createElement("div"); o.className = "mini-fin";
+  o.innerHTML = `<div class="carte mini-fin-c"><div class="mini-et">${ETOILES(etoiles)}</div>${texte ? `<b class="mini-txt">${texte}</b>` : ""}<div class="mini-rec"></div>
+    <div class="mini-act">${rejouer ? `<button class="primaire" data-r="1">${ico("refresh-cw")} Rejouer</button>` : ""}<button class="secondaire" data-q="1">${ico("gamepad-2")} Autres jeux</button></div></div>`;
+  document.body.appendChild(o);
+  const fermer = () => o.remove();
+  if (rejouer) o.querySelector("[data-r]").onclick = () => { fermer(); rejouer(); };
+  o.querySelector("[data-q]").onclick = () => { fermer(); document.getElementById("retour").click(); };
+  if (etoiles) pluie(["⭐", "🎉", "✨"], 14);
+  if (texte) dire(texte);
   try {
     const r = await api(`/api/mini/${enfant.id}`, { jeu, variante: String(variante), etoiles, valeur });
-    p.innerHTML += r.record ? `<br>🏅 <b>Nouveau record !</b> ${valeur} ${UNITE[jeu]}` : r.premier ? "" : `<br><small>Ton record : ${r.meilleur} ${UNITE[jeu]}</small>`;
+    o.querySelector(".mini-rec").innerHTML = r.record ? `🏅 <b>Nouveau record !</b> ${valeur} ${UNITE[jeu]}` : r.premier ? "" : `<small>Ton record : ${r.meilleur} ${UNITE[jeu]}</small>`;
     if (r.record) setTimeout(() => dire("Nouveau record !"), 2500);
   } catch (e) {}
 }
-const bravoMini = (zone, texte, rejouer) => {
-  pluie(["⭐", "🎉", "✨"], 14); dire(texte);
-  const p = document.createElement("p"); p.className = "centre";
-  p.innerHTML = `<b style="font-size:1.4rem">${texte}</b><br><button class="primaire">${ico("refresh-cw")} Rejouer</button>`;
-  p.querySelector("button").onclick = rejouer; zone.appendChild(p);
-};
+// la carte de fin disparaît si on quitte le jeu (bouton retour)
+document.getElementById("retour").addEventListener("click", () => document.querySelectorAll(".mini-fin").forEach(x => x.remove()));
 
 // ---------- Memory ----------
 function miniMemory(zone) {
@@ -130,7 +133,7 @@ function miniSimon(zone) {
   let suite = [], pos = 0, ecoute = false, ctx;
   zone.innerHTML = `<p class="centre">Regarde, écoute, puis répète ! Score : <b id="sm-score">0</b></p>
     <div class="simon">${pads.map((p, i) => `<button class="sm" data-i="${i}" style="background:${p[0]}"></button>`).join("")}</div>
-    <p class="centre"><button class="primaire" id="sm-go">▶ Commencer</button></p>`;
+    <p class="centre"><button class="primaire" id="sm-go">${ico("play")} C'est parti</button></p>`;
   const son = i => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = pads[i][1]; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.25, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .4); o.start(); o.stop(ctx.currentTime + .4); } catch (e) {} };
   const allume = i => { const b = zone.querySelector(`.sm[data-i="${i}"]`); if (!b) return; b.classList.add("on"); son(i); setTimeout(() => b.classList.remove("on"), 350); };
   const montrer = () => { ecoute = false; pos = 0; suite.forEach((i, k) => setTimeout(() => allume(i), 600 * k + 500)); setTimeout(() => ecoute = true, 600 * suite.length + 500); };
@@ -138,7 +141,7 @@ function miniSimon(zone) {
   $("#sm-go").onclick = () => { $("#sm-go").hidden = true; suite = []; $("#sm-score").textContent = 0; tour(); };
   zone.querySelectorAll(".sm").forEach(b => b.onclick = () => {
     if (!ecoute) return; const i = +b.dataset.i; allume(i);
-    if (i !== suite[pos]) { ecoute = false; const sc = suite.length - 1, g = grand(); finMini(zone, "simon", g ? "g" : "p", sc >= (g ? 8 : 6) ? 3 : sc >= (g ? 5 : 4) ? 2 : sc >= (g ? 2 : 1) ? 1 : 0, sc, `Perdu ! Ton score : ${sc}`); $("#sm-go").hidden = false; $("#sm-go").innerHTML = `${ico("refresh-cw")} Rejouer`; if (sc >= 5) pluie(["⭐"], 8); return; }
+    if (i !== suite[pos]) { ecoute = false; const sc = suite.length - 1, g = grand(); finMini(zone, "simon", g ? "g" : "p", sc >= (g ? 8 : 6) ? 3 : sc >= (g ? 5 : 4) ? 2 : sc >= (g ? 2 : 1) ? 1 : 0, sc, `Perdu ! Ton score : ${sc}`, () => miniSimon(zone));  if (sc >= 5) pluie(["⭐"], 8); return; }
     if (++pos === suite.length) { $("#sm-score").textContent = suite.length; ecoute = false; setTimeout(tour, 700); }
   });
 }
@@ -146,7 +149,7 @@ function miniSimon(zone) {
 // ---------- Attrape-étoiles ----------
 function miniEtoiles(zone) {
   let score = 0, fin = false, temps = 30;
-  zone.innerHTML = `<p class="centre">Touche les étoiles ⭐, évite les nuages 🌧️ ! Score <b id="et-score">0</b> · <b id="et-t">30</b> s</p><div class="ciel" id="ciel"></div>`;
+  zone.innerHTML = `<p class="centre">Touche les étoiles ⭐, évite les nuages 🌧️ !</p><div class="hud"><span class="pastille-r">⭐ <b id="et-score">0</b></span><span class="pastille-r">${ico("timer")} <b id="et-t">30</b>&nbsp;s</span></div><div class="ciel" id="ciel"></div>`;
   const ciel = $("#ciel");
   const chrono = setInterval(() => { if (!document.body.contains(ciel)) return clearInterval(chrono); temps--; $("#et-t").textContent = temps; if (temps <= 0) { clearInterval(chrono); fin = true; ciel.innerHTML = ""; const g = grand(); finMini(zone, "etoiles", g ? "g" : "p", score >= (g ? 25 : 18) ? 3 : score >= (g ? 15 : 10) ? 2 : score >= (g ? 5 : 3) ? 1 : 0, score, `Fini ! ${score} étoiles attrapées !`, () => miniEtoiles(zone)); } }, 1000);
   const tombe = () => {
@@ -176,7 +179,7 @@ function miniLabyrinthe(zone) {
     zone.querySelector(".laby").innerHTML = mur.map((l, y) => l.map((m, x) => `<div class="case" style="border-width:${m.map(w => w ? "3px" : "0").join(" ")}">${y === py && x === px ? "🐢" : y === N - 1 && x === N - 1 ? "🍕" : ""}</div>`).join("")).join("");
   };
   zone.innerHTML = `<p class="centre">Amène la tortue jusqu'à la pizza !</p><div class="laby" style="grid-template-columns:repeat(${N},1fr)"></div>
-    <div class="fleches"><span></span><button data-d="0">⬆️</button><span></span><button data-d="3">⬅️</button><button data-d="2">⬇️</button><button data-d="1">➡️</button></div>`;
+    <div class="fleches"><span></span><button data-d="0" aria-label="haut">${ico("arrow-up")}</button><span></span><button data-d="3" aria-label="gauche">${ico("arrow-left")}</button><button data-d="2" aria-label="bas">${ico("arrow-down")}</button><button data-d="1" aria-label="droite">${ico("arrow-right")}</button></div>`;
   const bouge = d => {
     if (mur[py][px][d]) return; py += D[d][0]; px += D[d][1]; dessin();
     if (py === N - 1 && px === N - 1) { const s = Math.round((Date.now() - t0) / 1000); finMini(zone, "labyrinthe", N, s <= N * 4 ? 3 : s <= N * 8 ? 2 : 1, s, `Miam, la tortue a trouvé la pizza en ${s} secondes !`, () => miniLabyrinthe(zone)); }
@@ -228,7 +231,7 @@ function miniChemin(zone) {
   let trace = [], debut = null;
   zone.innerHTML = `<p class="centre">Relie les nombres de 1 à ${K} en passant par <b>toutes</b> les cases !</p>
     <div class="chemin"><svg id="ch-svg" viewBox="0 0 ${N} ${N}"></svg></div>
-    <p class="centre"><button id="ch-annule">↩️ Annuler</button> <button id="ch-raz">🧽 Effacer</button></p>`;
+    <p class="centre"><button class="secondaire" id="ch-annule">${ico("undo-2")} Annuler</button><button class="secondaire" id="ch-raz">${ico("trash-2")} Effacer</button></p>`;
   const svg = $("#ch-svg");
   const centre = c => { const [y, x] = yx(c); return `${x + .5},${y + .5}`; };
   const attendu = () => { let n = 1; trace.forEach(c => { if (nums[c] === n) n++; }); return n; };

@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.12 — 03/12/2026
+- Récré : la fin de chaque mini-jeu s'affiche dans une carte par-dessus le plateau (étoiles, message, record, Rejouer, Autres jeux) : plus de bouton coupé en bas de l'écran.
+- Simon : bouton « C'est parti » comme dans la règle, pavés de couleur pleins (sombres au repos, lumineux quand ils s'allument), Rejouer comme les autres jeux.
+- Attrape-étoiles : score et chrono dans deux pastilles, plateau un peu moins haut. Labyrinthe : flèches dessinées. Chemin des nombres : Annuler / Effacer lisibles, avec icônes.
+
 ## 0.10.11 — 03/12/2026
 - Micro-finitions : icône éclair foncée sur le badge « Question défi ! » ; score du champion de la semaine sans retour à la ligne.
 - Memory : un « ? » discret au dos des cartes, petit effet de retournement, et le compteur de coups dans une pastille.

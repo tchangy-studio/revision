@@ -84,7 +84,7 @@ td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 .recre-tete{margin-bottom:14px;font-size:1.2rem}.recre-barre{text-align:center;font-size:1.2rem;margin-bottom:8px}
 .memory{display:grid;gap:10px;max-width:460px;margin:0 auto}.mm{aspect-ratio:1;border-radius:16px;background:var(--carte2);box-shadow:var(--ombre);font-size:clamp(2rem,9vw,3rem)}
 .mm span{visibility:hidden}.mm.ouverte{background:#fff}.mm.ouverte span{visibility:visible}.mm.ok{background:var(--vert)}
-.simon{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:340px;margin:10px auto}.sm{aspect-ratio:1;border-radius:24px;opacity:.55;box-shadow:var(--ombre)}.sm.on{opacity:1;transform:scale(1.05);box-shadow:0 0 30px #fff}
+.simon{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:340px;margin:10px auto}.sm{aspect-ratio:1;border-radius:24px;box-shadow:var(--ombre);filter:brightness(.45) saturate(.8);transition:filter .1s,transform .1s}.sm.on{filter:brightness(1.15);transform:scale(1.05);box-shadow:0 0 34px #fff,0 0 12px #fff inset}
 .ciel{position:relative;height:60vh;border-radius:20px;background:linear-gradient(#0b0f24,#232a4d);overflow:hidden;touch-action:manipulation}
 .tombe{position:absolute;top:-60px;font-size:2.6rem;background:none;animation:chute linear forwards}@keyframes chute{to{top:110%}}
 .laby{display:grid;max-width:min(92vw,440px);margin:0 auto;background:#fff1;border:3px solid var(--jaune)}.case{aspect-ratio:1;border:0 solid var(--jaune);display:flex;align-items:center;justify-content:center;font-size:clamp(.9rem,5vw,1.6rem)}
@@ -226,3 +226,13 @@ html{background:var(--fond)}body{min-height:100vh;min-height:100dvh}
 .mm{position:relative;box-shadow:var(--ombre),inset 0 0 0 4px rgba(255,255,255,.07)}
 .mm:not(.ouverte):not(.ok)::before{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(1.6rem,7vw,2.4rem);font-weight:900;color:#fff;opacity:.2}
 .mm.ouverte,.mm.ok{animation:retourne .28s ease-out}@keyframes retourne{0%{transform:scaleX(.05)}100%{transform:scaleX(1)}}
+/* 0.10.12 : mini-jeux */
+.mini-fin{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,13,30,.55);backdrop-filter:blur(3px)}
+.mini-fin-c{max-width:360px;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;animation:apparait .25s ease-out}
+@keyframes apparait{from{transform:scale(.85);opacity:0}}
+.mini-fin-c .mini-et{font-size:2.6rem;letter-spacing:.3rem}.mini-txt{font-size:1.35rem}.mini-act{display:flex;flex-direction:column;gap:2px;width:100%}.mini-act .primaire,.mini-act .secondaire{width:100%;margin:4px 0}
+.hud{display:flex;justify-content:space-between;gap:10px;margin:-4px 0 10px}
+.ciel{height:min(60vh,calc(100dvh - 260px))}
+.fleches button{display:flex;align-items:center;justify-content:center;color:#fff}.fleches button .ic{width:30px;height:30px}
+#ch-annule,#ch-raz{font-size:1.05rem;padding:10px 18px}
+[hidden]{display:none!important}
