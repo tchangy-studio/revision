@@ -145,3 +145,9 @@ td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 .profils .enfant .etat{font-size:.8rem;margin-top:4px;opacity:.9}
 .bas-accueil{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:16px}
 .bas-accueil .haut-parleur{margin:0}.bas-accueil .acces-parents{margin:0}
+/* 0.10.5 : profils hors horaires atténués (lune / horloge en coin), dernière carte centrée quand le nombre est impair */
+.profils .carte.enfant{position:relative}
+.profils .enfant.hors{opacity:.62}
+.profils .enfant .coin{position:absolute;top:8px;right:10px;color:#ffe08a;font-size:1.1rem}
+.profils .enfant .info .ic{width:1em;height:1em}
+@media (max-width:719px){.grille.profils>.enfant:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 6px)}}

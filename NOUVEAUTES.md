@@ -2,6 +2,15 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.5 — 03/12/2026
+- Espace parents sur téléphone : les 5 onglets passent en barre en bas de l'écran (plus rien de coupé, à portée du pouce).
+- Boutique : une ligne compacte par lot (image, nom, prix, interrupteur « en vente ») ; on touche un lot pour modifier ses réglages. Le bouton Enregistrer reste à portée en bas de l'écran.
+- Enfants : interrupteurs à la place des cases à cocher ; « Supprimer » est mis à part pour éviter un clic de travers.
+- Stats : 7 j / 30 j / Tout sur une seule ligne. Aujourd'hui : ajustement manuel sur deux lignes (pièces et XP, puis raison et OK).
+- Heures d'ouverture : les heures ne débordent plus de la carte.
+- « Qui joue ? » : profils hors horaires atténués avec une lune (ou une horloge) en coin ; la dernière carte est centrée quand le nombre de joueurs est impair.
+- Icônes dessinées aussi dans les réglages et les derniers boutons (enregistrer, ajouter, supprimer, code secret).
+
 ## 0.10.4 — 03/12/2026
 - Nouvelle peinture : espace enfants bleu nuit « aventure » (or pour les pièces, vert pour l'XP, bleu pour l'action), police Nunito ; espace parents sobre avec le même bleu, police Inter. Les polices sont dans l'appli : rien n'est chargé ailleurs, ça marche hors ligne.
 - Icônes dessinées (Lucide) à la place des emojis dans la navigation : retour, parents, classement, onglets de l'espace parents.

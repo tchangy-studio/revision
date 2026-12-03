@@ -51,7 +51,7 @@ input[type=number]{width:80px}input.ico{width:52px;text-align:center}input.nom{f
 .toast.v{opacity:1}
 #sous-barre{max-width:900px;margin:12px auto 0;padding:0 16px;display:flex;gap:10px;align-items:center}
 .menu .entree{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;border:0;border-bottom:1px solid var(--bord);background:none;color:var(--txt);font:inherit;font-size:1.05rem;padding:14px 4px;cursor:pointer;text-align:left}
-.menu .entree:last-child{border-bottom:0}.menu .entree small{display:block;color:var(--doux);font-size:.82rem;font-weight:400}.menu .entree span.fl{color:var(--doux);font-size:1.4rem}
+.menu .entree:last-child{border-bottom:0}.menu .entree .ico-e{color:var(--acc);display:flex}.menu .entree .ico-e .ic{width:22px;height:22px}.menu .entree small{display:block;color:var(--doux);font-size:.82rem;font-weight:400}.menu .entree span.fl{color:var(--doux);font-size:1.4rem}
 .temps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.jauge-t{flex:1;min-width:120px;height:10px;border-radius:99px;background:var(--bord);overflow:hidden}.jauge-t i{display:block;height:100%;background:var(--acc)}
 .code-choix{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;max-width:420px}.code-choix button{font-size:1.5rem;border:1px solid var(--bord);background:var(--fond);border-radius:10px;padding:4px;cursor:pointer}
 .code-choix button.sel{background:var(--acc);border-color:var(--acc)}
@@ -72,8 +72,43 @@ details.bm>summary::-webkit-details-marker{display:none}
 details.bm>summary .chev{margin-left:auto;transition:transform .2s;color:var(--doux)}details.bm[open]>summary .chev{transform:rotate(180deg)}
 details.bm .contenu{padding:0 10px 10px}
 .bm-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.bm-g button.b{margin:0;text-align:left}
+/* 0.10.5 : navigation en bas sur téléphone (5 onglets, rien de coupé, accessible au pouce) */
+@media (max-width:719px){
+  nav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:8;border-top:1px solid var(--bord);border-bottom:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:0;overflow:visible;justify-content:space-around}
+  nav button{flex:1;flex-direction:column;gap:3px;font-size:.7rem;padding:6px 2px;border-radius:12px;min-width:0}
+  nav button .ic{width:22px;height:22px}
+  body{padding-bottom:84px}.toast{bottom:92px}
+}
+.grille2{grid-template-columns:minmax(0,1fr) auto}.grille2 input{min-width:0;max-width:130px}
+/* sélecteur segmenté (période des stats) */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--bord);border-radius:12px;padding:3px;width:100%;max-width:340px}
+.seg button{border:0;background:transparent;color:var(--txt);font:inherit;font-weight:600;padding:8px 4px;border-radius:10px;cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--acc-txt)}
+/* interrupteurs à la place des cases à cocher */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:40px;height:24px;border-radius:999px;background:var(--bord);position:relative;cursor:pointer;flex:none;vertical-align:middle;margin:0 6px 0 0;padding:0;border:0;transition:background .15s}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:left .15s}
+input[type=checkbox]:checked{background:var(--acc)}input[type=checkbox]:checked::after{left:19px}
+label.tg{display:inline-flex;align-items:center;gap:2px}
+.zone-danger{width:100%;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--bord);margin-top:8px;padding-top:10px}
+/* ajustement manuel sur 2 lignes */
+.ajust{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ajust input{width:100%;min-width:0}.ajust .r2{grid-column:1/-1;display:flex;gap:8px}.ajust .r2 input{flex:1}
+/* boutique : une ligne compacte par lot, options dépliées au clic */
+.lot{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bord)}
+.lot .vg{width:44px;height:44px;border-radius:10px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:var(--fond);font-size:1.4rem}.lot .vg img{width:100%;height:100%;object-fit:cover}
+.lot .ouvrir{flex:1;min-width:0;border:0;background:none;color:var(--txt);font:inherit;text-align:left;cursor:pointer;padding:0}
+.lot .ouvrir b{display:block;overflow-wrap:anywhere}.lot .ouvrir .doux{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lot.off .ouvrir,.lot.off .vg{opacity:.5}
+.lot-edit{background:var(--fond);border-radius:12px;padding:10px 12px;margin:2px 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lot-edit label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:var(--doux)}.lot-edit input{width:100%;min-width:0}
+.lot-edit .plein{grid-column:1/-1}
+.lot-edit input[type=checkbox]{width:40px;flex:none}.lot-edit label.tg{flex-direction:row;align-items:center;gap:8px;color:var(--txt);font-size:.9rem}
+/* bouton Enregistrer toujours à portée (au-dessus de la navigation du bas) */
+.barre-save{position:sticky;bottom:12px;z-index:6;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px -6px 0;padding:8px;background:var(--carte);border:1px solid var(--bord);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+@media (max-width:719px){.barre-save{bottom:96px}}
+.barre-save.modif button.b.p{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 35%,transparent)}
+.barre-save .doux{flex-basis:100%}
 </style>
-<script src="/static/icones.js?v=0.10.4"></script>
+<script src="/static/icones.js?v=0.10.5"></script>
 </head>
 <body>
 <header><h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg> <span class="mq">Révisions · </span>Espace parents</h1><a class="retour-enfants" href="/" style="margin-left:auto;padding:8px 14px;border-radius:12px;background:#ffd54f;color:#2a1d00;font-weight:700;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>Retour aux enfants</a></header>
@@ -83,10 +118,10 @@ details.bm .contenu{padding:0 10px 10px}
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.4"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.5"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
-<script src="/static/a_propos.js?v=0.10.4"></script>
+<script src="/static/a_propos.js?v=0.10.5"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
 let D = null, onglet = "aujourdhui", sous = null;
@@ -158,7 +193,7 @@ async function versionAppli() {
     const v = await api("/api/parent/version");
     $("#version").textContent = `Révisions ${v.actuelle}${v.configure ? (v.maj ? "" : v.erreur ? ` · vérification des mises à jour : ${v.erreur}` : " · à jour ✅") : ""}`;
     if (v.alteree) $("#maj").innerHTML = `<div class="carte bandeau-maj" style="background:#fdecea;border-color:#e5484d"><b>⚠️ Les données de cet appareil ont été modifiées en dehors de l'appli.</b>
-      <p class="doux">Les points ou la tirelire ont peut-être été changés à la main. Vérifie les points des enfants ; au besoin, restaure une sauvegarde (onglet 💾 Sauvegarde).</p></div>`;
+      <p class="doux">Les points ou la tirelire ont peut-être été changés à la main. Vérifie les points des enfants ; au besoin, restaure une sauvegarde (Réglages → Sauvegarde).</p></div>`;
     if (!v.maj) return;
     $("#maj").innerHTML = `<div class="carte bandeau-maj"><b>🆕 Nouvelle version ${esc(v.derniere)} disponible</b> (installée : ${esc(v.actuelle)})
       ${v.nouveautes.length ? `<details><summary>Nouveautés</summary>${v.nouveautes.map(n => `<p><b>${esc(n.version)}</b></p><pre>${esc(n.texte)}</pre>`).join("")}</details>` : ""}
@@ -198,10 +233,10 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
   onglet = b.dataset.t; sous = null; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); rendre();
 });
 // Réglages : un menu, chaque entrée ouvre sa page (avec « ‹ Réglages » pour revenir)
-const SOUS = [["temps", "⏱️ Temps d'écran et horaires", "limite par jour, heures d'ouverture"], ["gains", "🪙 Gains, récré et boutique", "pièces, XP, récré, chrono, prix"],
-  ["comport", "⚖️ Bonus et malus", "la liste des comportements"], ["fonds", "🖼️ Fonds d'écran", "tes images et vidéos"],
-  ["ha", "🏠 Home Assistant", "intégration, jeton"], ["maj", "⬆️ Mise à jour", "nouvelle version en un clic"], ["sauvegarde", "💾 Sauvegarde", window.AUTONOME ? "fichier à garder" : "importer une sauvegarde tablette"], ["voix", "🔊 Voix", "choisir et tester la voix de cet appareil"], ["https", "🔒 HTTPS et hors ligne", "adresse, installer sur les téléphones"],
-  ["code", "🔑 Code parent", "changer le code, se déconnecter"], ["apropos", "ℹ️ À propos", "version, nouveautés, signaler un bug"]];
+const SOUS = [["temps", "Temps d'écran et horaires", "limite par jour, heures d'ouverture", "timer"], ["gains", "Gains, récré et boutique", "pièces, XP, récré, chrono, prix", "coins"],
+  ["comport", "Bonus et malus", "la liste des comportements", "scale"], ["fonds", "Fonds d'écran", "tes images et vidéos", "image"],
+  ["ha", "Home Assistant", "intégration, jeton", "house"], ["maj", "Mise à jour", "nouvelle version en un clic", "circle-arrow-up"], ["sauvegarde", "Sauvegarde", window.AUTONOME ? "fichier à garder" : "importer une sauvegarde tablette", "save"], ["voix", "Voix", "choisir et tester la voix de cet appareil", "volume-2"], ["https", "HTTPS et hors ligne", "adresse, installer sur les téléphones", "shield-check"],
+  ["code", "Code parent", "changer le code, se déconnecter", "key-round"], ["apropos", "À propos", "version, nouveautés, signaler un bug", "info"]];
 const sousVisible = ([k]) => k === "ha" || k === "maj" || k === "https" ? !window.AUTONOME : true;
 function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
 $("#sous-retour").onclick = () => { sous = null; rendre(); };
@@ -530,10 +565,10 @@ const brancherAchats = () => m.querySelectorAll("[data-fait]").forEach(b => b.on
 const mn = s => Math.round((s || 0) / 60);
 function blocTemps(e) {
   const t = e.temps || {};
-  if (e.test || e.niveau_scolaire === "TOUS") return `<div class="doux">⏱️ ${mn(t.utilise_s)} min aujourd'hui · sans limite</div>`;
-  const etat = t.raison === "plage" ? " · 🌙 hors des heures d'ouverture" : t.raison === "temps" ? " · ⏰ fini pour aujourd'hui" : "";
-  if (t.limite_s == null) return `<div class="doux">⏱️ ${mn(t.utilise_s)} min aujourd'hui · sans limite${etat}</div>`;
-  return `<div class="temps"><span>⏱️ <b>${mn(t.utilise_s)}</b> / ${mn(t.limite_s)} min${t.bonus_s ? ` <span class="doux">(dont ${mn(t.bonus_s)} en plus)</span>` : ""}${etat}</span>
+  if (e.test || e.niveau_scolaire === "TOUS") return `<div class="doux">${ico("timer")} ${mn(t.utilise_s)} min aujourd'hui · sans limite</div>`;
+  const etat = t.raison === "plage" ? ` · ${ico("moon")} hors des heures d'ouverture` : t.raison === "temps" ? ` · ${ico("clock")} fini pour aujourd'hui` : "";
+  if (t.limite_s == null) return `<div class="doux">${ico("timer")} ${mn(t.utilise_s)} min aujourd'hui · sans limite${etat}</div>`;
+  return `<div class="temps"><span>${ico("timer")} <b>${mn(t.utilise_s)}</b> / ${mn(t.limite_s)} min${t.bonus_s ? ` <span class="doux">(dont ${mn(t.bonus_s)} en plus)</span>` : ""}${etat}</span>
     <span class="jauge-t"><i style="width:${Math.min(100, 100 * t.utilise_s / Math.max(1, t.limite_s))}%"></i></span>
     <button class="b" data-rab="${e.id}" data-min="15">+15 min</button>${t.bonus_s ? `<button class="b" data-rab="${e.id}" data-min="-15" title="Retirer 15 minutes">−15</button>` : ""}</div>`;
 }
@@ -547,8 +582,8 @@ function aujourdhui() {
       <details class="bm" data-bm="${e.id}" ${bmOuverts.has(e.id) ? "open" : ""}><summary>${ico("plus")}${ico("minus")} Bonus / malus${ico("chevron-down", "chev")}</summary><div class="contenu">
         <div class="bm-g">${comps.map(c => `<button class="b ${c.xp >= 0 ? "plus" : "moins"}" data-e="${e.id}" data-c="${c.code}">${c.xp >= 0 ? "+" : ""}${c.xp} ${esc(c.nom)}</button>`).join("")}</div>
         <div class="doux" style="margin:10px 0 2px">Ajustement manuel</div>
-        <div class="ligne"><input type="number" id="aj_p_${e.id}" placeholder="pièces"><input type="number" id="aj_x_${e.id}" placeholder="XP">
-        <input class="nom" id="aj_r_${e.id}" placeholder="raison (ex. anniversaire)"><button class="b" data-aj="${e.id}">OK</button></div></div></details></div>`).join("")}</div>
+        <div class="ajust"><input type="number" id="aj_p_${e.id}" placeholder="pièces"><input type="number" id="aj_x_${e.id}" placeholder="XP">
+        <div class="r2"><input id="aj_r_${e.id}" placeholder="raison (ex. anniversaire)"><button class="b p" data-aj="${e.id}">OK</button></div></div></div></details></div>`).join("")}</div>
     <details class="carte"><summary><b>Derniers bonus / malus</b></summary>${D.historique.map(h => `<div class="ligne"><div class="grow">${esc(NOMS[h.enfant] || h.enfant)} · ${esc(h.raison)}<div class="doux">${h.ts.slice(0, 16)}</div></div>
       <b style="color:var(--${h.delta >= 0 ? "vert" : "rouge"})">${h.delta >= 0 ? "+" : ""}${h.delta} XP ${h.cents ? `· ${h.cents > 0 ? "+" : ""}${h.cents} 🪙` : ""}</b></div>`).join("") || `<p class="doux">—</p>`}</details>`;
   brancherAchats();
@@ -581,7 +616,7 @@ async function stats() {
   let S; try { S = await api(`/api/parent/stats/${periodeStats}`); } catch (e) { m.innerHTML = `<div class="carte"><p>Statistiques indisponibles : ${esc(e.message || e)}</p></div>`; return; }
   if (onglet !== "stats") return;
   const choix = [[7, "7 jours"], [30, "30 jours"], [0, "Tout"]];
-  m.innerHTML = `<div class="carte"><div class="ligne"><b class="grow">Période</b>${choix.map(([j, n]) => `<button class="b ${j === periodeStats ? "p" : ""}" data-per="${j}">${n}</button>`).join("")}</div>
+  m.innerHTML = `<div class="carte"><div class="ligne"><b class="grow">Période</b><div class="seg">${choix.map(([j, n]) => `<button class="${j === periodeStats ? "on" : ""}" data-per="${j}">${n}</button>`).join("")}</div></div>
       <p class="doux">Chaque partie compte, même quand elle ne rapporte plus de points (entraînement après le plafond du jour, même jeu rejoué).</p></div>
     <div class="enfants">${S.enfants.map(e => `<div class="carte"><h2>${esc(e.nom)} <span class="doux">· ${e.parties} partie${e.parties > 1 ? "s" : ""} · ${e.jours_actifs} jour${e.jours_actifs > 1 ? "s" : ""}</span></h2>
       ${e.parties ? `<div class="ligne"><div class="grow">Bonnes réponses <b>${e.bonnes}/${e.questions}</b></div>${barre(e.taux)} <b style="color:${couleurTaux(e.taux)}">${e.taux} %</b></div>
@@ -603,30 +638,39 @@ async function stats() {
 // ---------- boutique ----------
 function boutique() {
   const L = D.catalogue.map(x => ({ ...x }));
+  let ouvert = null, modif = false;   // lot déplié ; modifications pas encore enregistrées
   const dessin = () => {
     m.innerHTML = `<div class="carte"><h2>Lots de la boutique</h2>
-      <p class="doux">Règle conseillée : 1 pièce ≈ 1 g de filament (un peu plus pour les impressions très longues). ⭐ = mis en avant en haut de la boutique. ⏳ = jours à attendre avant de pouvoir racheter le même lot (90 ≈ 3 mois). Décoché = retiré de la vente (rien n'est effacé).</p>
-      ${L.map((x, i) => `<div class="ligne">
-        <input type="checkbox" data-i="${i}" data-k="actif" ${x.actif !== false ? "checked" : ""} title="En vente">
-        <label class="vignette" title="Photo de l'impression">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : "📷"}<input type="file" accept="image/*" data-photo="${i}" hidden></label>
-        ${x.photo ? `<button class="b" data-sansphoto="${i}" title="Retirer la photo">✖</button>` : ""}
-        <input class="ico" data-i="${i}" data-k="ico" value="${esc(x.ico)}">
-        <input class="nom" data-i="${i}" data-k="nom" value="${esc(x.nom)}">
-        <label class="doux">prix <input type="number" min="1" data-i="${i}" data-k="prix" value="${x.prix}"></label>
-        <label class="doux">g <input type="number" min="0" data-i="${i}" data-k="grammes" value="${x.grammes || 0}"></label>
-        <label class="doux" title="Après un achat (ou un gain au tirage), l'enfant doit attendre ce nombre de jours avant de pouvoir le reprendre (0 = pas de limite ; 90 ≈ 3 mois)">⏳ <input type="number" min="0" max="3650" data-i="${i}" data-k="delai_jours" value="${x.delai_jours || 0}" style="width:4.5em"> j</label>
-        <label title="Vedette"><input type="checkbox" data-i="${i}" data-k="vedette" ${x.vedette ? "checked" : ""}>⭐</label>
-        ${x.prix <= D.reglages.tirage_max_prix ? `<span class="doux">🎁 tirage</span>` : ""}
-      </div>`).join("")}
-      <p><button class="b" id="ajout">➕ Ajouter un lot</button> <button class="b p" id="save">💾 Enregistrer</button></p></div>
+      <p class="doux">Règle conseillée : 1 pièce ≈ 1 g de filament (un peu plus pour les impressions très longues). Touche un lot pour le modifier. Interrupteur coupé = retiré de la vente (rien n'est effacé).</p>
+      ${L.map((x, i) => `<div class="lot ${x.actif === false ? "off" : ""}">
+        <span class="vg">${x.photo ? `<img src="${esc(x.photo)}" alt="">` : esc(x.ico || "🎁")}</span>
+        <button class="ouvrir" data-ouvrir="${i}"><b>${esc(x.nom) || "<i>Nouveau lot</i>"}</b>
+          <span class="doux">${ico("coins")} ${x.prix}${x.grammes ? ` · ${x.grammes} g` : ""}${x.vedette ? ` · ${ico("star")}` : ""}${x.delai_jours ? ` · ${ico("hourglass")} ${x.delai_jours} j` : ""}${x.prix <= D.reglages.tirage_max_prix ? ` · ${ico("gift")} tirage` : ""}</span></button>
+        <input type="checkbox" data-i="${i}" data-k="actif" ${x.actif !== false ? "checked" : ""} title="En vente" aria-label="En vente">
+      </div>
+      ${ouvert === i ? `<div class="lot-edit">
+        <label class="plein">Nom<input data-i="${i}" data-k="nom" value="${esc(x.nom)}"></label>
+        <label>Icône<input data-i="${i}" data-k="ico" value="${esc(x.ico)}"></label>
+        <label>Prix (pièces)<input type="number" min="1" data-i="${i}" data-k="prix" value="${x.prix}"></label>
+        <label>Filament (g)<input type="number" min="0" data-i="${i}" data-k="grammes" value="${x.grammes || 0}"></label>
+        <label title="Après un achat (ou un gain au tirage), jours à attendre avant de le reprendre (0 = pas de limite ; 90 ≈ 3 mois)">Délai avant rachat (j)<input type="number" min="0" max="3650" data-i="${i}" data-k="delai_jours" value="${x.delai_jours || 0}"></label>
+        <label class="tg plein"><input type="checkbox" data-i="${i}" data-k="vedette" ${x.vedette ? "checked" : ""}> Mis en avant en haut de la boutique</label>
+        <div class="plein" style="display:flex;gap:8px;flex-wrap:wrap"><label class="b" style="flex-direction:row;display:inline-flex;align-items:center;gap:6px;color:var(--txt)">${ico("camera")} ${x.photo ? "Changer la photo" : "Ajouter une photo"}<input type="file" accept="image/*" data-photo="${i}" hidden></label>
+          ${x.photo ? `<button class="b moins" data-sansphoto="${i}">${ico("x")} Retirer la photo</button>` : ""}</div>
+      </div>` : ""}`).join("")}
+      <div class="barre-save" id="bsave"><button class="b" id="ajout">${ico("plus")} Ajouter un lot</button> <button class="b p" id="save">${ico("save")} Enregistrer</button></div></div>
       <details class="carte"><summary><b>Achats des enfants</b> <span class="doux">(${D.achats.filter(a => a.statut !== "fait").length} à préparer)</span></summary>${D.achats.slice(0, 40).map(ligneAchat).join("") || `<p class="doux">Pas encore d'achat.</p>`}</details>`;
     brancherAchats();
+    if (modif) $("#bsave").classList.add("modif");
+    m.querySelectorAll("[data-ouvrir]").forEach(b => b.onclick = () => { ouvert = ouvert === +b.dataset.ouvrir ? null : +b.dataset.ouvrir; dessin(); });
     m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => {
+      modif = true; $("#bsave").classList.add("modif");
       const x = L[+inp.dataset.i], k = inp.dataset.k;
       x[k] = inp.type === "checkbox" ? inp.checked : inp.type === "number" ? +inp.value : inp.value;
-      if (k === "grammes" && (!x.prix || x.prix === x._g)) { x.prix = +inp.value; dessin(); } x._g = x.grammes;
+      if (k === "grammes" && (!x.prix || x.prix === x._g)) x.prix = +inp.value;
+      x._g = x.grammes; if (k === "actif" || k === "grammes") dessin();
     });
-    $("#ajout").onclick = () => { L.push({ nom: "", ico: "🎁", prix: 20, grammes: 20, actif: true }); dessin(); m.querySelectorAll("input.nom")[L.length - 1].focus(); };
+    $("#ajout").onclick = () => { L.push({ nom: "", ico: "🎁", prix: 20, grammes: 20, actif: true }); ouvert = L.length - 1; modif = true; dessin(); const n = m.querySelector('.lot-edit [data-k="nom"]'); if (n) n.focus(); };
     const sauver = async t => { const r = await api("/api/parent/catalogue", L.map(({ _g, ...x }) => x)); r.forEach((x, n) => { if (L[n]) L[n].id = x.id; }); D.catalogue = r; toast(t); dessin(); };
     m.querySelectorAll("[data-photo]").forEach(inp => inp.onchange = async () => {
       const f = inp.files[0]; if (!f) return; const i = +inp.dataset.photo;
@@ -656,7 +700,7 @@ function fonds() {
         <select data-i="${i}" data-k="enfant">${pour(x.enfant)}</select>
         <button class="b moins" data-suppr="${i}" title="Retirer ce fond">✖</button>
       </div>`).join("") || `<p class="doux">Aucun fond pour l'instant.</p>`}
-      <p><label class="b">➕ Ajouter une image<input type="file" accept="image/*,video/mp4,video/webm" id="nouveau" hidden></label> <button class="b p" id="save">💾 Enregistrer</button></p></div>`;
+      <p><label class="b">${ico("image")} Ajouter une image<input type="file" accept="image/*,video/mp4,video/webm" id="nouveau" hidden></label> <button class="b p" id="save">${ico("save")} Enregistrer</button></p></div>`;
     m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => { L[+inp.dataset.i][inp.dataset.k] = inp.type === "number" ? +inp.value : inp.value || null; });
     const brut = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(new Error("lecture impossible")); r.readAsDataURL(f); });
     const envoyer = async (f) => {
@@ -685,22 +729,23 @@ function joueurs() {
       ${J.map((j, i) => `<div class="ligne">
         <input class="nom" data-i="${i}" data-k="nom" value="${esc(j.nom)}" placeholder="prénom" maxlength="20">
         <select data-i="${i}" data-k="niveau_scolaire">${D.niveaux.map(n => `<option value="${n}" ${j.niveau_scolaire === n ? "selected" : ""}>${NIV[n] || n}</option>`).join("")}</select>
-        <button class="b" data-code="${i}" title="Code secret pour ouvrir son profil">${j.code ? `🔐 ${j.code.map(emoCode).join(" ")}` : "🔓 sans code"}</button>
-        <label class="doux" title="Vide = le réglage général ; 0 = sans limite">⏱️ <input type="number" min="0" max="600" data-i="${i}" data-k="temps_max_minutes" value="${j.temps_max_minutes ?? ""}" placeholder="${D.reglages.temps_max_minutes}" style="width:64px"> min/j</label>
+        <button class="b" data-code="${i}" title="Code secret pour ouvrir son profil">${j.code ? `${ico("lock")} ${j.code.map(emoCode).join(" ")}` : `${ico("lock-open")} sans code`}</button>
+        <label class="doux" title="Vide = le réglage général ; 0 = sans limite">${ico("timer")} <input type="number" min="0" max="600" data-i="${i}" data-k="temps_max_minutes" value="${j.temps_max_minutes ?? ""}" placeholder="${D.reglages.temps_max_minutes}" style="width:64px"> min/j</label>
         <details style="width:100%"><summary class="doux">Plus d'options</summary><div class="ligne">
-          <label class="doux"><input type="checkbox" data-i="${i}" data-k="switch" ${j.switch ? "checked" : ""}> 🎮 peut acheter du temps d'écran</label>
-          <label class="doux"><input type="checkbox" data-i="${i}" data-k="actif" ${j.actif !== false ? "checked" : ""}> actif</label>
-          <label class="doux"><input type="checkbox" data-i="${i}" data-k="test" ${j.test ? "checked" : ""}> 🧪 compte de test</label>
-          ${j.test && j.id ? `<button class="b moins" data-raz="${j.id}">Remettre à zéro</button>` : ""}
-          ${j.id ? `<button class="b moins" data-supprimer="${j.id}" title="Supprimer ce joueur">🗑️ Supprimer</button>` : `<button class="b moins" data-retirer="${i}" title="Retirer">✖</button>`}</div>
+          <label class="doux tg"><input type="checkbox" data-i="${i}" data-k="switch" ${j.switch ? "checked" : ""}> peut acheter du temps d'écran</label>
+          <label class="doux tg"><input type="checkbox" data-i="${i}" data-k="actif" ${j.actif !== false ? "checked" : ""}> actif</label>
+          <label class="doux tg"><input type="checkbox" data-i="${i}" data-k="test" ${j.test ? "checked" : ""}> compte de test</label>
+          <div class="zone-danger">${j.test && j.id ? `<button class="b moins" data-raz="${j.id}">Remettre à zéro</button>` : ""}
+          ${j.id ? `<button class="b moins" data-supprimer="${j.id}" title="Supprimer ce joueur">${ico("trash-2")} Supprimer</button>` : `<button class="b moins" data-retirer="${i}" title="Retirer">${ico("x")} Retirer</button>`}</div></div>
           <p class="doux">Pas actif = caché dans l'appli, points gardés. Compte de test = hors classement, sans limite de temps, peut être remis à zéro. Supprimer = efface ses points (une copie reste dans data/archives).</p></details>
         ${codeOuvert === i ? `<div style="width:100%"><p class="doux">Touche les deux images du code de ${esc(j.nom || "l'enfant")}, dans l'ordre (montre-les-lui !).</p>
           <div class="code-choix">${IMAGES_CODE.map(([id, emo]) => `<button data-img="${id}" class="${choix.includes(id) ? "sel" : ""}">${emo}</button>`).join("")}</div>
           <p>${choix.map(emoCode).join(" ") || "…"} <button class="b" data-sanscode="${i}">Pas de code</button> <button class="b" data-fermer="1">Annuler</button></p></div>` : ""}
       </div>`).join("")}
-      <p class="doux">🔐 Le code secret : deux images à toucher pour ouvrir son profil (après 3 erreurs, le profil est bloqué 5 minutes). ⏱️ Temps par jour : vide = réglage général (Réglages → Temps d'écran), 0 = sans limite.</p>
-      <p><button class="b" id="ajout">➕ Ajouter un enfant</button> <button class="b" id="ajtest">🧪 Compte de test</button> <button class="b p" id="save">💾 Enregistrer</button></p></div>`;
+      <p class="doux">${ico("lock")} Le code secret : deux images à toucher pour ouvrir son profil (après 3 erreurs, le profil est bloqué 5 minutes). ${ico("timer")} Temps par jour : vide = réglage général (Réglages → Temps d'écran), 0 = sans limite.</p>
+      <div class="barre-save" id="bsave"><button class="b" id="ajout">${ico("plus")} Ajouter un enfant</button> <button class="b" id="ajtest">${ico("flask-conical")} Compte de test</button> <button class="b p" id="save">${ico("save")} Enregistrer</button></div></div>`;
     m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => {
+      $("#bsave").classList.add("modif");
       const k = inp.dataset.k; J[+inp.dataset.i][k] = inp.type === "checkbox" ? inp.checked : k === "temps_max_minutes" ? (inp.value === "" ? null : +inp.value) : inp.value;
     });
     m.querySelectorAll("[data-code]").forEach(b => b.onclick = () => { codeOuvert = +b.dataset.code; choix = []; dessin(); });
@@ -795,21 +840,21 @@ function rApropos() {
 }
 
 function reglages() {
-  m.innerHTML = `<div class="carte menu">${SOUS.filter(sousVisible).map(([k, t, aide]) => `<button class="entree" data-s="${k}"><span>${t}<small>${aide}</small></span><span class="fl">›</span></button>`).join("")}</div>`;
+  m.innerHTML = `<div class="carte menu">${SOUS.filter(sousVisible).map(([k, t, aide, i]) => `<button class="entree" data-s="${k}"><span class="ico-e">${ico(i)}</span><span style="flex:1">${t}<small>${aide}</small></span><span class="fl">${ico("chevron-right")}</span></button>`).join("")}</div>`;
   m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ouvrirSous(b.dataset.s));
 }
 const champ = (k, t, aide) => `<label>${t}<div class="doux">${aide || ""}</div></label><input type="number" step="${["ratio_comportement", "bonus_a_revoir"].includes(k) ? "0.1" : "1"}" min="0" id="r_${k}" value="${D.reglages[k]}">`;
 async function enregistrer(v, t) { D.reglages = await api("/api/parent/reglages", v); toast(t || "Réglages enregistrés ✅"); rappelHA(); }
 function rTemps() {
   const r = D.reglages;
-  m.innerHTML = `<div class="carte"><h2>⏱️ Temps d'écran</h2>
+  m.innerHTML = `<div class="carte"><h2>${ico("timer")} Temps d'écran</h2>
     <p class="doux">Compté par enfant (même sur une tablette partagée), récré comprise. Quand c'est fini, l'appli le dit à l'enfant et le renvoie à l'accueil ; une partie commencée peut se terminer.
     Pour un enfant en particulier : onglet 👧 Enfants. Du temps en plus pour aujourd'hui : onglet 📅 Aujourd'hui (+15 min).</p>
     <div class="grille2">${champ("temps_max_minutes", "Temps par jour et par enfant (minutes)", "0 = sans limite")}</div></div>
-    <div class="carte"><h2>🌙 Heures d'ouverture</h2><p class="doux">En dehors de ces heures, les enfants ne peuvent pas jouer. Vide = toute la journée.</p>
+    <div class="carte"><h2>${ico("moon")} Heures d'ouverture</h2><p class="doux">En dehors de ces heures, les enfants ne peuvent pas jouer. Vide = toute la journée.</p>
     <div class="grille2"><label>Ouvert à partir de</label><input type="time" id="r_plage_debut" value="${esc(r.plage_debut || "")}">
     <label>Fermé à partir de</label><input type="time" id="r_plage_fin" value="${esc(r.plage_fin || "")}"></div></div>
-    <p><button class="b p" id="saver">💾 Enregistrer</button></p>`;
+    <p><button class="b p" id="saver">${ico("save")} Enregistrer</button></p>`;
   $("#saver").onclick = async () => {
     try { await enregistrer({ temps_max_minutes: +$("#r_temps_max_minutes").value, plage_debut: $("#r_plage_debut").value, plage_fin: $("#r_plage_fin").value }); charger(); }
     catch (x) { toast(x.message); }
@@ -830,16 +875,16 @@ function rGains() {
     <details class="carte"><summary><b>Boutique</b></summary><div class="grille2" style="margin-top:10px">
       ${champ("switch_prix", "Prix du temps d'écran", "0 = pas en vente")}${champ("switch_minutes", "Minutes de temps d'écran achetées")}
       ${champ("tirage_prix", "Prix du tirage surprise", "0 = pas de tirage")}${champ("tirage_max_prix", "Le tirage ne donne que des lots jusqu'à", "en pièces")}</div></details>
-    <details class="carte"><summary><b>⏱️ Chrono (calculs CE1) et affichage</b></summary><p class="doux">Par bonne réponse : ⚡ éclair 4 XP + 2 pièces · 🚀 rapide 3 XP + 1 · 🐢 normal 2 XP + 1 · ⏳ trop long 1 XP + 0. Le chrono démarre quand la voix a fini de lire le calcul.</p><div class="grille2">
+    <details class="carte"><summary><b>${ico("timer")} Chrono (calculs CE1) et affichage</b></summary><p class="doux">Par bonne réponse : ⚡ éclair 4 XP + 2 pièces · 🚀 rapide 3 XP + 1 · 🐢 normal 2 XP + 1 · ⏳ trop long 1 XP + 0. Le chrono démarre quand la voix a fini de lire le calcul.</p><div class="grille2">
       ${champ("chrono_eclair", "⚡ Éclair : moins de … secondes")}${champ("chrono_rapide", "🚀 Rapide : moins de … secondes")}${champ("chrono_lent", "🐢 Normal : moins de … secondes", "au-delà : ⏳ trop long")}
       ${champ("fonds_animes", "Fonds animés", "1 = oui, 0 = non (économise la batterie)")}</div></details>
-    <p><button class="b p" id="saver">💾 Enregistrer</button></p>`;
+    <p><button class="b p" id="saver">${ico("save")} Enregistrer</button></p>`;
   $("#saver").onclick = async () => { const v = {}; CLES_GAINS.forEach(k => v[k] = +$("#r_" + k).value); await enregistrer(v); rGains(); };
 }
 function rComport() {
   const r = D.reglages, C = r.comportements.map(x => ({ ...x }));
   m.innerHTML = `<div class="carte"><h2>Bonus et malus de comportement</h2><p class="doux">Les boutons de l'onglet 📅 Aujourd'hui (et de Home Assistant).</p><div id="comps"></div>
-    <p><button class="b" id="addc">➕ Ajouter</button> <button class="b p" id="saver">💾 Enregistrer</button></p></div>`;
+    <p><button class="b" id="addc">${ico("plus")} Ajouter</button> <button class="b p" id="saver">${ico("save")} Enregistrer</button></p></div>`;
   const dc = () => {
     $("#comps").innerHTML = C.map((c, i) => `<div class="ligne"><input class="nom" data-ci="${i}" data-k="nom" value="${esc(c.nom)}">
       <label class="doux">XP <input type="number" data-ci="${i}" data-k="xp" value="${c.xp}"></label>

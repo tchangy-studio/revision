@@ -93,11 +93,11 @@ async function accueil() {
   // 0.10.4 : grille compacte de 2 colonnes — avatar dans un anneau de progression, badge de niveau ; tout tient sur un écran
   ecran.innerHTML = `<div class="grille profils">${enfants.map(e => {
       const bloque = e.temps && e.temps.bloque && e.niveau_scolaire !== "TOUS";
-      return `<button class="carte enfant" data-id="${e.id}">
+      return `<button class="carte enfant ${bloque ? "hors" : ""}" data-id="${e.id}">${bloque ? `<span class="coin">${ico(e.temps.raison === "plage" ? "moon" : "clock")}</span>` : ""}
       <div class="av-rond" style="--p:${100 - Math.min(100, e.xp_niveau_suivant)}"><span>${e.avatar}</span><b class="niv">Niv. ${e.niveau}</b></div>
       <div class="nom">${e.nom}</div>
-      <div class="info">${e.code_actif ? "🔐 " : ""}${e.xp_semaine} XP cette semaine</div>
-      ${bloque ? `<div class="etat">${e.temps.raison === "plage" ? "🌙 pas maintenant" : "⏰ fini pour aujourd'hui"}</div>` : ""}
+      <div class="info">${e.code_actif ? ico("lock") + " " : ""}${e.xp_semaine} XP cette semaine</div>
+      ${bloque ? `<div class="etat">${e.temps.raison === "plage" ? "pas maintenant" : "fini pour aujourd'hui"}</div>` : ""}
     </button>`; }).join("")}</div>
     <div class="bas-accueil"><button class="haut-parleur" id="vclass">${ico("trophy")}Classement de la semaine</button>
     <a class="acces-parents" href="/parents">${ico("lock")}Parents</a></div>`;
