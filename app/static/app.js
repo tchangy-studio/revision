@@ -40,7 +40,7 @@ function dire(t) {
 // après une erreur : l'explication s'affiche et se lit ; on continue quand l'enfant a compris
 function boiteExplication(ecrit, dit, parole, ensuite) {
   ecran.insertAdjacentHTML("beforeend", `<div class="carte explication"><p>💡 ${enGras(ecrit)}</p>
-    <p class="centre"><button class="haut-parleur" id="reexp">🔊 Réécouter</button> <button class="primaire" id="compris" disabled>J'ai compris ➜</button></p></div>`);
+    <p class="centre"><button class="haut-parleur" id="reexp">${ico("volume-2")} Réécouter</button> <button class="primaire" id="compris" disabled>J'ai compris ➜</button></p></div>`);
   const b = $("#compris"); $(".explication").scrollIntoView({ behavior: "smooth", block: "nearest" });
   Promise.race([Promise.resolve(parole), new Promise(r => setTimeout(r, 20000))]).then(() => b.disabled = false);
   $("#reexp").onclick = () => dire(dit);
@@ -274,7 +274,7 @@ async function jouer(k, sansRegle) {
     const dit = (estDefi ? "Question défi ! " : "") + q.dire;
     const prog = `<div class="progression">${Array.from({ length: N }, (_, j) => `<span class="${j < i ? (res[j] ? "ok" : "ko") : j === i ? "cur" : ""}"></span>`).join("")}</div>${entrainement ? `<div class="entr">🏋️ Entraînement : sans points</div>` : ""}${estDefi ? `<div class="defi">⭐ Question défi !</div>` : ""}`;
     const haut = (consigne, chrono) => `<div class="question">${q.gros ? `<div class="gros ${q.petit ? "moyen" : ""}">${q.gros}</div>` : ""}<div class="consigne">${consigne}</div>
-      <button class="haut-parleur" id="reec">🔊 Réécouter</button>${chrono ? jauge() : ""}</div>`;
+      <button class="haut-parleur" id="reec">${ico("volume-2")} Réécouter</button>${chrono ? jauge() : ""}</div>`;
     const tic = () => {
       if (t0 === null || verrou) return;
       const t = (performance.now() - t0) / 1000, [e, r, l] = CONFIG.chrono, niv = t < e ? 0 : t < r ? 1 : t < l ? 2 : 3;
@@ -357,7 +357,7 @@ async function jouer(k, sansRegle) {
   if (!sansRegle && ["PS", "MS", "GS", "CP"].includes(enfant.niveau_scolaire) && typeof regleDe === "function") {
     const regle = regleDe(k, jeu), dit = `${jeu.nom}. ${regle}`;
     ecran.innerHTML = `<div class="carte regle"><div class="gros">${jeu.ico}</div><h2>${jeu.nom}</h2><p>${regle}</p>
-      <p><button class="haut-parleur" id="rregle">🔊 Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
+      <p><button class="haut-parleur" id="rregle">${ico("volume-2")} Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
     dire(dit);
     $("#rregle").onclick = () => dire(dit);
     $("#go").onclick = () => { speechSynthesis.cancel(); etape(); };
@@ -388,7 +388,7 @@ async function fin(k, res, vit, bonus = {}) {
       <p>Dans ta tirelire : <b>${eur(enfant.tirelire)}</b></p>
       ${r.repetition ? `<p>🔁 ${r.repetition === "meme" ? "Ce jeu vient d'être fait : pas de points cette fois." : r.repetition === "parfait" ? "Tu as déjà réussi ce jeu sans faute aujourd'hui : pas de points cette fois." : "Ce jeu a déjà rapporté assez de points aujourd'hui."} Choisis un autre jeu !</p>` : ""}
       ${tempsEtat && tempsEtat.bloque && enfantSurTablette() ? `<p>⏰ C'était la dernière partie pour aujourd'hui !</p>` : ""}
-      ${bloque(JEUX[k]) || (tempsEtat && tempsEtat.bloque && enfantSurTablette()) ? "" : `<button class="primaire" id="rejouer">🔁 Rejouer</button>`}<button class="primaire" id="menu">🎲 Choisir un autre jeu</button>
+      <button class="primaire" id="menu">${ico("gamepad-2")} Choisir un autre jeu</button>${bloque(JEUX[k]) || (tempsEtat && tempsEtat.bloque && enfantSurTablette()) ? "" : `<button class="secondaire" id="rejouer">${ico("refresh-cw")} Rejouer</button>`}
     </div>`;
   pluie(bonnes === total ? ["⭐", "🎉", "✨", "🏆"] : ["⭐"], bonnes === total ? 30 : 8);
   dire(`${bonnes} sur ${total} ! Tu gagnes ${r.xp} points` + (r.cents ? ` et ${eurDit(r.cents)}.` : ".") + (monte ? ` Niveau ${enfant.niveau} !` : ""));

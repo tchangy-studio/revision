@@ -96,8 +96,8 @@ td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 .fond-nom{background:rgba(0,0,0,.55);border-radius:8px;padding:2px 8px}
 #deco{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}main,header{position:relative;z-index:1}header{position:sticky;z-index:5}
 #deco video{width:100%;height:100%;object-fit:cover;opacity:.75}
-#deco span{position:absolute;opacity:.5;will-change:transform}
-#deco.scintille span{animation:scint ease-in-out infinite}@keyframes scint{0%,100%{opacity:.1;transform:scale(.6)}50%{opacity:.8;transform:scale(1.1)}}
+#deco span{position:absolute;opacity:.35;will-change:transform}
+#deco.scintille span{animation:scint ease-in-out infinite}@keyframes scint{0%,100%{opacity:.08;transform:scale(.6)}50%{opacity:.4;transform:scale(1.1)}}
 #deco.monte span{top:auto!important;bottom:-40px;animation:monte linear infinite}@keyframes monte{to{transform:translateY(-115vh) translateX(20px)}}
 #deco.tombe span,#deco.eclair span{top:-40px!important;animation:tombeLent linear infinite}@keyframes tombeLent{to{transform:translateY(115vh) rotate(200deg)}}
 #deco.eclair span{animation-duration:3s!important}
@@ -106,7 +106,7 @@ td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 #deco .faisceau{position:absolute;top:-10%;width:30vw;height:130vh;background:linear-gradient(rgba(255,255,255,.18),transparent 80%);transform-origin:top center;animation:balaye 6s ease-in-out infinite alternate}
 #deco .f1{left:5%;--a:-20deg}#deco .f2{left:38%;animation-delay:-2s}#deco .f3{left:70%;animation-delay:-4s}@keyframes balaye{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
 .explication{margin-top:16px;background:#fff6d1;color:#2a1d00;font-size:1.25rem;line-height:1.5;text-align:left}.explication b{color:#7209b7}
-.explication .centre{text-align:center;margin-bottom:0}.explication .haut-parleur{color:#2a1d00;border-color:#2a1d00}#compris:disabled{opacity:.45}
+.explication .centre{text-align:center;margin-bottom:0}.explication .haut-parleur{color:#2a1d00;border-color:#2a1d00}#compris:disabled{opacity:.7;filter:grayscale(.5)}
 .saisie{max-width:360px;margin:0 auto}.ecran-saisie{background:#fff;color:#161b33;border-radius:18px;font-size:2.6rem;font-weight:800;text-align:center;padding:10px;min-height:72px;margin-bottom:12px;box-shadow:var(--ombre)}
 .ecran-saisie.bon{background:var(--vert);color:#05301a}.ecran-saisie.faux{background:var(--rouge);color:#fff}.ecran-saisie s{opacity:.7}
 .pave{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.touche{background:var(--carte2);border-radius:16px;font-size:1.9rem;font-weight:800;min-height:64px;box-shadow:var(--ombre)}.touche.ok{background:var(--vert);color:#05301a}
@@ -214,3 +214,7 @@ header h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 .fond-choix.verrou{filter:none}
 .fond-choix .cadenas{display:inline-flex;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.45);align-items:center;justify-content:center}.fond-choix .cadenas .ic{width:22px;height:22px;color:#fff}
 .fond-choix small{background:rgba(0,0,0,.45);border-radius:8px;padding:1px 8px}
+/* 0.10.10 : le fond couvre tout l'écran (plus de coupure en bas), bouton secondaire en contour */
+html{background:var(--fond)}body{min-height:100vh;min-height:100dvh}
+.secondaire{background:transparent;color:var(--txt);border:3px solid rgba(255,255,255,.55);font-weight:800;font-size:1.2rem;border-radius:20px;padding:13px 24px;margin:8px;display:inline-flex;align-items:center;gap:8px}
+.primaire,.haut-parleur{display:inline-flex;align-items:center;justify-content:center;gap:8px}

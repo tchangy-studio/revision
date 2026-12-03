@@ -2,6 +2,12 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.10 — 03/12/2026
+- Fin de partie : « Choisir un autre jeu » devient le bouton principal, « Rejouer » passe en contour (rejouer tout de suite ne rapporte pas de points).
+- Le fond couvre toute la hauteur de l'écran (plus de bande sombre en bas sur Mes points, les jeux et la fin de partie).
+- Fonds animés plus discrets (particules moins opaques) : ils ne gênent plus la lecture des titres.
+- Icônes dessinées sur Réécouter, Rejouer et Choisir un autre jeu ; « J'ai compris » plus lisible pendant que la voix lit l'explication.
+
 ## 0.10.9 — 03/12/2026
 - Espace enfants : bouton retour rond et pastille compacte (bleu nuit bordé d'or) : le prénom garde sa place dans l'en-tête.
 - Boutique, Avatars et Mes points en 3 boutons juste sous la carte de progression (plus besoin de descendre sous tous les jeux).

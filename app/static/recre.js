@@ -41,7 +41,7 @@ function lancerMini(k, sansRegle) {
   if (!sansRegle && m.regle) {
     const dit = `${m.nom}. ${m.regle}`;
     ecran.innerHTML = `<div class="carte regle"><div class="gros">${m.ico}</div><h2>${m.nom}</h2><p>${m.regle}</p>
-      <p><button class="haut-parleur" id="rregle">🔊 Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
+      <p><button class="haut-parleur" id="rregle">${ico("volume-2")} Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
     dire(dit);
     $("#rregle").onclick = () => dire(dit);
     $("#go").onclick = () => { speechSynthesis.cancel(); lancerMini(k, true); };
@@ -104,7 +104,7 @@ async function finMini(zone, jeu, variante, etoiles, valeur, texte, rejouer) {
 const bravoMini = (zone, texte, rejouer) => {
   pluie(["⭐", "🎉", "✨"], 14); dire(texte);
   const p = document.createElement("p"); p.className = "centre";
-  p.innerHTML = `<b style="font-size:1.4rem">${texte}</b><br><button class="primaire">🔁 Rejouer</button>`;
+  p.innerHTML = `<b style="font-size:1.4rem">${texte}</b><br><button class="primaire">${ico("refresh-cw")} Rejouer</button>`;
   p.querySelector("button").onclick = rejouer; zone.appendChild(p);
 };
 
@@ -138,7 +138,7 @@ function miniSimon(zone) {
   $("#sm-go").onclick = () => { $("#sm-go").hidden = true; suite = []; $("#sm-score").textContent = 0; tour(); };
   zone.querySelectorAll(".sm").forEach(b => b.onclick = () => {
     if (!ecoute) return; const i = +b.dataset.i; allume(i);
-    if (i !== suite[pos]) { ecoute = false; const sc = suite.length - 1, g = grand(); finMini(zone, "simon", g ? "g" : "p", sc >= (g ? 8 : 6) ? 3 : sc >= (g ? 5 : 4) ? 2 : sc >= (g ? 2 : 1) ? 1 : 0, sc, `Perdu ! Ton score : ${sc}`); $("#sm-go").hidden = false; $("#sm-go").textContent = "🔁 Rejouer"; if (sc >= 5) pluie(["⭐"], 8); return; }
+    if (i !== suite[pos]) { ecoute = false; const sc = suite.length - 1, g = grand(); finMini(zone, "simon", g ? "g" : "p", sc >= (g ? 8 : 6) ? 3 : sc >= (g ? 5 : 4) ? 2 : sc >= (g ? 2 : 1) ? 1 : 0, sc, `Perdu ! Ton score : ${sc}`); $("#sm-go").hidden = false; $("#sm-go").innerHTML = `${ico("refresh-cw")} Rejouer`; if (sc >= 5) pluie(["⭐"], 8); return; }
     if (++pos === suite.length) { $("#sm-score").textContent = suite.length; ecoute = false; setTimeout(tour, 700); }
   });
 }
