@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.13 — 03/12/2026
+- Simon façon borne d'arcade : plateau rond en 4 quarts autour d'un moyeu qui affiche le score et « Regarde » / « À toi ! », halo néon quand une couleur s'allume, effet d'enfoncement au toucher.
+- Taquin : tuiles en relief qui glissent jusqu'à leur nouvelle place ; une tuile à sa bonne place devient verte ; petite secousse si on touche une tuile qui ne peut pas bouger.
+
 ## 0.10.12 — 03/12/2026
 - Récré : la fin de chaque mini-jeu s'affiche dans une carte par-dessus le plateau (étoiles, message, record, Rejouer, Autres jeux) : plus de bouton coupé en bas de l'écran.
 - Simon : bouton « C'est parti » comme dans la règle, pavés de couleur pleins (sombres au repos, lumineux quand ils s'allument), Rejouer comme les autres jeux.

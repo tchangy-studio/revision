@@ -128,21 +128,24 @@ function miniMemory(zone) {
 }
 
 // ---------- Simon ----------
+// 0.10.13 : plateau circulaire façon borne d'arcade (4 quarts autour d'un moyeu qui donne le tour et « Regarde » / « À toi ! »)
 function miniSimon(zone) {
-  const pads = [["#ff5c5c", 262], ["#3ddc84", 330], ["#4cc9f0", 392], ["#ffd23f", 523]];
+  const pads = [["#ff4d5e", 262], ["#2ee59d", 330], ["#38bdf8", 392], ["#f5b700", 523]];
   let suite = [], pos = 0, ecoute = false, ctx;
-  zone.innerHTML = `<p class="centre">Regarde, écoute, puis répète ! Score : <b id="sm-score">0</b></p>
-    <div class="simon">${pads.map((p, i) => `<button class="sm" data-i="${i}" style="background:${p[0]}"></button>`).join("")}</div>
+  zone.innerHTML = `<p class="centre">Regarde, écoute, puis répète !</p>
+    <div class="simon2">${pads.map((p, i) => `<button class="sq q${i}" data-i="${i}" style="--c:${p[0]}" aria-label="couleur ${i + 1}"></button>`).join("")}
+      <div class="moyeu"><b id="sm-score">0</b><span id="sm-etat">Prêt ?</span></div></div>
     <p class="centre"><button class="primaire" id="sm-go">${ico("play")} C'est parti</button></p>`;
+  const etat = (t, on) => { const e = $("#sm-etat"); if (e) { e.textContent = t; e.classList.toggle("a-toi", !!on); } };
   const son = i => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = pads[i][1]; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.25, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .4); o.start(); o.stop(ctx.currentTime + .4); } catch (e) {} };
-  const allume = i => { const b = zone.querySelector(`.sm[data-i="${i}"]`); if (!b) return; b.classList.add("on"); son(i); setTimeout(() => b.classList.remove("on"), 350); };
-  const montrer = () => { ecoute = false; pos = 0; suite.forEach((i, k) => setTimeout(() => allume(i), 600 * k + 500)); setTimeout(() => ecoute = true, 600 * suite.length + 500); };
+  const allume = i => { const b = zone.querySelector(`.sq[data-i="${i}"]`); if (!b) return; b.classList.add("on"); son(i); setTimeout(() => b.classList.remove("on"), 350); };
+  const montrer = () => { ecoute = false; pos = 0; etat("Regarde"); suite.forEach((i, k) => setTimeout(() => allume(i), 600 * k + 500)); setTimeout(() => { ecoute = true; etat("À toi !", true); }, 600 * suite.length + 500); };
   const tour = () => { suite.push(rnd(0, 3)); montrer(); };
   $("#sm-go").onclick = () => { $("#sm-go").hidden = true; suite = []; $("#sm-score").textContent = 0; tour(); };
-  zone.querySelectorAll(".sm").forEach(b => b.onclick = () => {
+  zone.querySelectorAll(".sq").forEach(b => b.onclick = () => {
     if (!ecoute) return; const i = +b.dataset.i; allume(i);
-    if (i !== suite[pos]) { ecoute = false; const sc = suite.length - 1, g = grand(); finMini(zone, "simon", g ? "g" : "p", sc >= (g ? 8 : 6) ? 3 : sc >= (g ? 5 : 4) ? 2 : sc >= (g ? 2 : 1) ? 1 : 0, sc, `Perdu ! Ton score : ${sc}`, () => miniSimon(zone));  if (sc >= 5) pluie(["⭐"], 8); return; }
-    if (++pos === suite.length) { $("#sm-score").textContent = suite.length; ecoute = false; setTimeout(tour, 700); }
+    if (i !== suite[pos]) { ecoute = false; etat("Perdu"); const sc = suite.length - 1, g = grand(); finMini(zone, "simon", g ? "g" : "p", sc >= (g ? 8 : 6) ? 3 : sc >= (g ? 5 : 4) ? 2 : sc >= (g ? 2 : 1) ? 1 : 0, sc, `Perdu ! Ton score : ${sc}`, () => miniSimon(zone)); if (sc >= 5) pluie(["⭐"], 8); return; }
+    if (++pos === suite.length) { $("#sm-score").textContent = suite.length; ecoute = false; etat("Bravo !"); setTimeout(tour, 700); }
   });
 }
 
@@ -191,21 +194,24 @@ function miniLabyrinthe(zone) {
 }
 
 // ---------- Taquin ----------
+// 0.10.13 : tuiles 3D qui glissent (transition) et deviennent vertes quand elles sont à leur place
 function miniTaquin(zone) {
   const T = 3, but = [1, 2, 3, 4, 5, 6, 7, 8, 0], emo = grand() ? null : ["", "🐢", "🍕", "🐉", "🦄", "⚡", "🐱", "🚀", "🌈"];
-  let g = but.slice(), vide = 8, coups = 0;
+  let g = but.slice(), vide = 8, coups = 0, fini = false;
   const voisins = v => [v - T, v + T, v % T ? v - 1 : -1, v % T < T - 1 ? v + 1 : -1].filter(x => x >= 0 && x < T * T);
   for (let k = 0, prec = -1; k < (grand() ? 80 : 30); k++) { const c = pick(voisins(vide).filter(x => x !== prec)); prec = vide; [g[vide], g[c]] = [g[c], g[vide]]; vide = c; }
-  const dessin = () => {
-    zone.querySelector(".taquin").innerHTML = g.map((v, i) => `<button class="tq ${v ? "" : "vide"}" data-i="${i}">${v ? (emo ? `${emo[v]}<small>${v}</small>` : v) : ""}</button>`).join("");
-    zone.querySelectorAll(".tq").forEach(b => b.onclick = () => {
-      const i = +b.dataset.i; if (!voisins(vide).includes(i)) return;
-      [g[vide], g[i]] = [g[i], g[vide]]; vide = i; coups++; $("#tq-coups").textContent = coups; dessin();
-      if (g.every((v, k) => v === but[k])) { const gr = grand(); finMini(zone, "taquin", gr ? "g" : "p", coups <= (gr ? 60 : 40) ? 3 : coups <= (gr ? 150 : 90) ? 2 : 1, coups, `Bravo, rangé en ${coups} coups !`, () => miniTaquin(zone)); }
-    });
-  };
-  zone.innerHTML = `<p class="centre">Remets les cases dans l'ordre de 1 à 8 ! <span id="tq-coups">0</span> coups</p><div class="taquin"></div>`;
-  dessin();
+  zone.innerHTML = `<p class="centre">Remets les cases dans l'ordre de 1 à 8 ! <span class="pastille-r"><span id="tq-coups">0</span> coups</span></p>
+    <div class="taquin2">${[1, 2, 3, 4, 5, 6, 7, 8].map(v => `<button class="tq2" data-v="${v}">${emo ? `<span class="tq-e">${emo[v]}</span><small>${v}</small>` : v}</button>`).join("")}</div>`;
+  const placer = () => zone.querySelectorAll(".tq2").forEach(b => {
+    const i = g.indexOf(+b.dataset.v); b.style.setProperty("--x", i % T); b.style.setProperty("--y", Math.floor(i / T));
+    b.classList.toggle("bien", but[i] === +b.dataset.v);
+  });
+  zone.querySelectorAll(".tq2").forEach(b => b.onclick = () => {
+    if (fini) return; const i = g.indexOf(+b.dataset.v); if (!voisins(vide).includes(i)) { b.classList.add("non"); setTimeout(() => b.classList.remove("non"), 250); return; }
+    [g[vide], g[i]] = [g[i], g[vide]]; vide = i; coups++; $("#tq-coups").textContent = coups; placer();
+    if (g.every((v, k) => v === but[k])) { fini = true; const gr = grand(); setTimeout(() => finMini(zone, "taquin", gr ? "g" : "p", coups <= (gr ? 60 : 40) ? 3 : coups <= (gr ? 150 : 90) ? 2 : 1, coups, `Bravo, rangé en ${coups} coups !`, () => miniTaquin(zone)), 350); }
+  });
+  placer();
 }
 
 // ---------- Chemin des nombres ----------

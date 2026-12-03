@@ -236,3 +236,20 @@ html{background:var(--fond)}body{min-height:100vh;min-height:100dvh}
 .fleches button{display:flex;align-items:center;justify-content:center;color:#fff}.fleches button .ic{width:30px;height:30px}
 #ch-annule,#ch-raz{font-size:1.05rem;padding:10px 18px}
 [hidden]{display:none!important}
+/* 0.10.13 : Simon en borne d'arcade */
+.simon2{position:relative;width:min(86vw,340px);aspect-ratio:1;margin:14px auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:50%;background:#0b0e1f;box-shadow:0 0 0 4px #232a4d,0 12px 30px rgba(0,0,0,.5)}
+.sq{border:0;background:color-mix(in srgb,var(--c) 38%,#0b0e1f);box-shadow:inset 0 -6px 0 rgba(0,0,0,.35);transition:background .08s,box-shadow .08s,transform .08s}
+.sq.q0{border-radius:100% 0 0 0}.sq.q1{border-radius:0 100% 0 0}.sq.q2{border-radius:0 0 0 100%}.sq.q3{border-radius:0 0 100% 0}
+.sq:active{transform:scale(.97);box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
+.sq.on{background:var(--c);box-shadow:0 0 34px var(--c),0 0 70px color-mix(in srgb,var(--c) 60%,transparent),inset 0 0 18px rgba(255,255,255,.55);z-index:1}
+.moyeu{position:absolute;left:50%;top:50%;width:36%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#0b0e1f;border:5px solid #232a4d;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:2}
+.moyeu b{font-size:2.2rem;line-height:1;color:var(--jaune)}.moyeu span{font-size:.85rem;font-weight:800;opacity:.75;margin-top:2px}.moyeu span.a-toi{color:var(--vert);opacity:1}
+/* 0.10.13 : taquin à tuiles qui glissent */
+.taquin2{position:relative;width:min(86vw,330px);aspect-ratio:1;margin:10px auto;background:#0b0e1f;border-radius:20px;padding:8px;--g:8px}
+.tq2{position:absolute;width:calc((100% - 16px - 2 * var(--g)) / 3);height:calc((100% - 16px - 2 * var(--g)) / 3);
+  left:calc(8px + var(--x) * ((100% - 16px - 2 * var(--g)) / 3 + var(--g)));top:calc(8px + var(--y) * ((100% - 16px - 2 * var(--g)) / 3 + var(--g)));
+  transition:left .16s ease-out,top .16s ease-out,background .2s;border-radius:16px;background:var(--carte2);box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),0 3px 0 rgba(0,0,0,.3);
+  font-size:2.4rem;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.tq2 small{font-size:.9rem;opacity:.85;margin-top:4px}.tq2 .tq-e{font-size:2.2rem}
+.tq2.bien{background:#1f6b54;box-shadow:inset 0 -6px 0 #0f3d30,0 0 0 2px var(--vert)}
+.tq2.non{animation:secoue .25s}
