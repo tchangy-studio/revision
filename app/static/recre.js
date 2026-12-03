@@ -28,7 +28,7 @@ async function pageRecre() {
     return majClassement();
   }
   if (RECRE.secondes_restantes <= 0) return recreFinie();
-  ecran.innerHTML = `<div class="carte recre-tete">${RECRE.libre ? "♾️ Récré illimitée (compte de test)" : `⏱️ Récré : <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b> restantes aujourd'hui`}</div>
+  ecran.innerHTML = `<div class="carte recre-tete">${RECRE.libre ? `${ico("infinity")} Récré illimitée (compte de test)` : `${ico("timer")} Récré : <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b> restantes aujourd'hui`}</div>
     <div class="grille jeux">${Object.entries(MINIS).map(([k, m]) => `<button class="carte jeu" data-m="${k}"><span class="ico">${m.ico}</span>${m.nom}</button>`).join("")}</div>
     <div class="carte classement" id="mini-classement"></div>`;
   ecran.querySelectorAll("[data-m]").forEach(b => b.onclick = () => nav(() => lancerMini(b.dataset.m), MINIS[b.dataset.m].nom));
@@ -47,7 +47,7 @@ function lancerMini(k, sansRegle) {
     $("#go").onclick = () => { speechSynthesis.cancel(); lancerMini(k, true); };
     return;
   }
-  ecran.innerHTML = `<div class="recre-barre">${RECRE.libre ? "♾️" : `⏱️ <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b>`}</div><div id="recre-zone"></div>`;
+  ecran.innerHTML = `<div class="recre-barre"><span class="pastille-r">${RECRE.libre ? `${ico("infinity")} illimitée` : `${ico("timer")} <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b>`}</span></div><div id="recre-zone"></div>`;
   clearInterval(recreTimer);
   if (RECRE.libre) return MINIS[k].jeu($("#recre-zone"));   // compte de test : pas de chrono
   let accu = 0;
@@ -86,7 +86,7 @@ async function majClassement() {
   el.innerHTML = `<h3>🏆 Classement de la semaine</h3>` + r.classement.map(x => {
     const rang = r.classement.filter(y => y.etoiles > x.etoiles).length;
     return `<div class="cl-ligne ${x.id === enfant.id ? "moi" : ""}"><span>${x.etoiles ? med[rang] || "" : ""} ${x.avatar} ${x.nom}</span><b>${x.etoiles} ⭐</b></div>`;
-  }).join("") + (r.champion ? `<p class="cl-info">👑 Champion de la semaine dernière : <b>${r.champion.avatar} ${r.champion.nom}</b> (${r.champion.etoiles} ⭐)</p>` : "")
+  }).join("") + (r.champion ? `<p class="cl-info">👑 Champion de la semaine dernière : <b>${r.champion.avatar} ${r.champion.nom}</b> <span class="nw">(${r.champion.etoiles} ⭐)</span></p>` : "")
     + `<p class="cl-info">Gagne jusqu'à 3 ⭐ à chaque partie. Le classement repart à zéro le lundi.</p>`;
 }
 // fin d'une partie : étoiles gagnées, record perso (chaque taille de grille a son propre record)
@@ -112,7 +112,7 @@ const bravoMini = (zone, texte, rejouer) => {
 function miniMemory(zone) {
   const n = grand() ? 8 : 6, emo = melange(["🐢", "🍕", "🐉", "🦄", "⚡", "🐱", "🚀", "🌈", "🍦", "🎈", "🦊", "🐸"]).slice(0, n);
   const cartes = melange([...emo, ...emo]); let ouvertes = [], trouvees = 0, coups = 0, bloque = false;
-  zone.innerHTML = `<p class="centre">Retrouve les paires ! <span id="mm-coups">0</span> coups</p><div class="memory" style="grid-template-columns:repeat(4,1fr)">${cartes.map((e, i) => `<button class="mm" data-i="${i}"><span>${e}</span></button>`).join("")}</div>`;
+  zone.innerHTML = `<p class="centre">Retrouve les paires ! <span class="pastille-r"><span id="mm-coups">0</span> coups</span></p><div class="memory" style="grid-template-columns:repeat(4,1fr)">${cartes.map((e, i) => `<button class="mm" data-i="${i}"><span>${e}</span></button>`).join("")}</div>`;
   zone.querySelectorAll(".mm").forEach(b => b.onclick = () => {
     if (bloque || b.classList.contains("ouverte")) return;
     b.classList.add("ouverte"); ouvertes.push(b);

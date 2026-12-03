@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.11 — 03/12/2026
+- Micro-finitions : icône éclair foncée sur le badge « Question défi ! » ; score du champion de la semaine sans retour à la ligne.
+- Memory : un « ? » discret au dos des cartes, petit effet de retournement, et le compteur de coups dans une pastille.
+- Récré : le temps restant (ou « illimitée » pour un compte de test) dans une pastille avec icône, à la place de ⏱️ / ♾️.
+
 ## 0.10.10 — 03/12/2026
 - Fin de partie : « Choisir un autre jeu » devient le bouton principal, « Rejouer » passe en contour (rejouer tout de suite ne rapporte pas de points).
 - Le fond couvre toute la hauteur de l'écran (plus de bande sombre en bas sur Mes points, les jeux et la fin de partie).

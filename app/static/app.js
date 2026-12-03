@@ -272,7 +272,7 @@ async function jouer(k, sansRegle) {
     vues.add(cle(q)); recentes.push(String(q.bonne)); if (recentes.length > 2) recentes.shift();
     sel = null; verrou = false; t0 = null; cancelAnimationFrame(anim);
     const dit = (estDefi ? "Question défi ! " : "") + q.dire;
-    const prog = `<div class="progression">${Array.from({ length: N }, (_, j) => `<span class="${j < i ? (res[j] ? "ok" : "ko") : j === i ? "cur" : ""}"></span>`).join("")}</div>${entrainement ? `<div class="entr">🏋️ Entraînement : sans points</div>` : ""}${estDefi ? `<div class="defi">⭐ Question défi !</div>` : ""}`;
+    const prog = `<div class="progression">${Array.from({ length: N }, (_, j) => `<span class="${j < i ? (res[j] ? "ok" : "ko") : j === i ? "cur" : ""}"></span>`).join("")}</div>${entrainement ? `<div class="entr">🏋️ Entraînement : sans points</div>` : ""}${estDefi ? `<div class="defi">${ico("zap")} Question défi !</div>` : ""}`;
     const haut = (consigne, chrono) => `<div class="question">${q.gros ? `<div class="gros ${q.petit ? "moyen" : ""}">${q.gros}</div>` : ""}<div class="consigne">${consigne}</div>
       <button class="haut-parleur" id="reec">${ico("volume-2")} Réécouter</button>${chrono ? jauge() : ""}</div>`;
     const tic = () => {

@@ -218,3 +218,11 @@ header h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 html{background:var(--fond)}body{min-height:100vh;min-height:100dvh}
 .secondaire{background:transparent;color:var(--txt);border:3px solid rgba(255,255,255,.55);font-weight:800;font-size:1.2rem;border-radius:20px;padding:13px 24px;margin:8px;display:inline-flex;align-items:center;gap:8px}
 .primaire,.haut-parleur{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+/* 0.10.11 : micro-finitions jeux et récré */
+.defi{display:flex;align-items:center;gap:6px}.defi .ic{color:#2b1b00}
+.nw{white-space:nowrap}
+.pastille-r{display:inline-flex;align-items:center;gap:6px;background:#0f1329;border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:4px 12px;font-weight:800;white-space:nowrap}
+.pastille-r .ic{color:var(--jaune)}
+.mm{position:relative;box-shadow:var(--ombre),inset 0 0 0 4px rgba(255,255,255,.07)}
+.mm:not(.ouverte):not(.ok)::before{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(1.6rem,7vw,2.4rem);font-weight:900;color:#fff;opacity:.2}
+.mm.ouverte,.mm.ok{animation:retourne .28s ease-out}@keyframes retourne{0%{transform:scaleX(.05)}100%{transform:scaleX(1)}}
