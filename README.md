@@ -30,8 +30,8 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas besoin d'Interne
 - Chaque jeu commence par sa règle, affichée et lue ; en jeu, l'appli passe en plein écran et l'écran ne se met pas en veille.
 
 **Pour les parents** (espace protégé par un code PIN, redemandé dès qu'on quitte la page ou après 10 min sans rien faire)
-- Quatre onglets : **📅 Aujourd'hui** (lots à préparer, temps de chaque enfant avec +15 min d'un toucher, bonus / malus,
-  profils bloqués), **👧 Enfants**, **🛍️ Boutique**, **⚙️ Réglages**.
+- Cinq onglets : **Aujourd'hui** (lots à préparer, temps de chaque enfant avec +15 min d'un toucher, bonus / malus,
+  profils bloqués), **Enfants**, **Stats** (parties et réussite par jeu), **Boutique**, **Réglages**.
 - Joueurs (classe, compte de test, suppression avec archive), boutique (prix, photos), fonds d'écran perso, barème, comportements
   (bonus / malus comme « Met la table » ou « N'écoute pas »), historique.
 - **Voix** : choisir la voix française de l'appareil, l'écouter, et les étapes pour en installer une plus naturelle.
@@ -61,7 +61,7 @@ Aucune dépendance côté navigateur, aucun service extérieur : un conteneur Do
 
 ## Mettre à jour
 
-**En un clic** : espace parents → ⚙️ Réglages → ⬆️ Mise à jour (ou dans Home Assistant avec l'intégration Révisions :
+**En un clic** : espace parents → Réglages → Mise à jour (ou dans Home Assistant avec l'intégration Révisions :
 Paramètres → Mises à jour). Une copie des données est faite avant, et si la nouvelle version ne démarre pas, la version
 d'avant est remise toute seule.
 

@@ -116,10 +116,23 @@ details.sur-mesure>summary::-webkit-details-marker{display:none}details.sur-mesu
 }
 .barre-save .b{display:inline-flex;align-items:center;gap:6px}
 p.pleine .b{width:100%;display:flex;justify-content:center;align-items:center;gap:6px;padding:12px}
+/* 0.10.8 : boutons d'action en grille (50/50, puis pleine largeur), boutons secondaires bordés, champs pleine largeur */
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.actions>.b,.actions>label.b,.actions>a.b{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 8px;text-align:center;text-decoration:none;cursor:pointer}
+.actions>.plein{grid-column:1/-1}.actions-3{grid-template-columns:repeat(3,1fr)}
+.barre-save.actions{display:grid}
+a.b,label.b{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--txt);border:1px solid var(--bord);background:var(--carte);border-radius:10px;padding:8px 12px;cursor:pointer}
+.actions>.b{white-space:nowrap;font-size:.95rem}.barre-save .b{min-width:0}
+button.b.danger{background:none;border-color:var(--rouge);color:var(--rouge)}
+.b .ic{flex:none}
+textarea{font:inherit;color:var(--txt);background:var(--fond);border:1px solid var(--bord);border-radius:8px;padding:8px}
+.pleine-l{width:100%}
+.zone-fichier{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;padding:18px;border:2px dashed var(--bord);border-radius:12px;color:var(--txt);cursor:pointer;font-weight:600}
+.zone-fichier:hover{border-color:var(--acc)}.zone-fichier .ic{width:26px;height:26px;color:var(--acc)}
+.etat-l{display:flex;gap:8px;align-items:flex-start;margin:6px 0}.etat-l .ic{margin-top:2px}.etat-l.ok .ic{color:var(--vert)}.etat-l.ko .ic{color:#f5a623}
 .barre-save.modif button.b.p{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 35%,transparent)}
 .barre-save .doux{flex-basis:100%}
 </style>
-<script src="/static/icones.js?v=0.10.7"></script>
+<script src="/static/icones.js?v=0.10.8"></script>
 </head>
 <body>
 <header><h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg> <span class="mq">Révisions · </span>Espace parents</h1><a class="retour-enfants" href="/" style="margin-left:auto;padding:8px 14px;border-radius:12px;background:#ffd54f;color:#2a1d00;font-weight:700;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>Retour aux enfants</a></header>
@@ -129,10 +142,10 @@ p.pleine .b{width:100%;display:flex;justify-content:center;align-items:center;ga
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.7"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.8"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
-<script src="/static/a_propos.js?v=0.10.7"></script>
+<script src="/static/a_propos.js?v=0.10.8"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
 const hauteurNav = () => { const n = $("#nav"); if (n && !n.hidden) document.documentElement.style.setProperty("--nav-h", n.offsetHeight + "px"); };
@@ -205,13 +218,13 @@ async function versionAppli() {
   try {
     const v = await api("/api/parent/version");
     $("#version").textContent = `Révisions ${v.actuelle}${v.configure ? (v.maj ? "" : v.erreur ? ` · vérification des mises à jour : ${v.erreur}` : " · à jour") : ""}`;
-    if (v.alteree) $("#maj").innerHTML = `<div class="carte bandeau-maj" style="background:#fdecea;border-color:#e5484d"><b>⚠️ Les données de cet appareil ont été modifiées en dehors de l'appli.</b>
+    if (v.alteree) $("#maj").innerHTML = `<div class="carte bandeau-maj" style="background:#fdecea;border-color:#e5484d"><b>${ico("triangle-alert")} Les données de cet appareil ont été modifiées en dehors de l'appli.</b>
       <p class="doux">Les points ou la tirelire ont peut-être été changés à la main. Vérifie les points des enfants ; au besoin, restaure une sauvegarde (Réglages → Sauvegarde).</p></div>`;
     if (!v.maj) return;
     $("#maj").innerHTML = `<div class="carte bandeau-maj"><b>🆕 Nouvelle version ${esc(v.derniere)} disponible</b> (installée : ${esc(v.actuelle)})
       ${v.nouveautes.length ? `<details><summary>Nouveautés</summary>${v.nouveautes.map(n => `<p><b>${esc(n.version)}</b></p><pre>${esc(n.texte)}</pre>`).join("")}</details>` : ""}
       <p>Pour mettre à jour, sur le serveur, dans le dossier de l'appli :</p>
-      <p><code id="cmd-maj">git pull && docker compose up -d --build</code> <button class="b" id="copier-maj">📋 Copier</button></p>
+      <p><code id="cmd-maj">git pull && docker compose up -d --build</code> <button class="b" id="copier-maj">${ico("copy")} Copier</button></p>
       <p class="doux">Tes joueurs, points, boutique et réglages ne sont pas touchés.</p></div>`;
     $("#copier-maj").onclick = async () => { try { await navigator.clipboard.writeText($("#cmd-maj").textContent); toast("Commande copiée"); } catch (e) { toast("Sélectionne la commande pour la copier"); } };
   } catch (e) {}
@@ -225,7 +238,7 @@ async function rentree() {
       ${r.passages.map(p => `<p><label><input type="checkbox" data-id="${esc(p.id)}" checked> ${esc(p.nom)} : ${esc(nv(p.de))} → <b>${esc(nv(p.vers))}</b></label></p>`).join("")}
       ${r.restent.length ? `<p class="doux">${r.restent.map(esc).join(", ")} : pas encore de jeux de 6e, reste${r.restent.length > 1 ? "nt" : ""} en CM2.</p>` : ""}
       <p class="doux">Décoche un enfant qui redouble ; un saut de classe se règle à la main dans l'onglet Enfants.</p>
-      <p><button class="b p" id="rentree-ok">✅ Valider</button> <button class="b" id="rentree-non">Pas cette année</button></p></div>`;
+      <p><button class="b p" id="rentree-ok">${ico("circle-check")} Valider</button> <button class="b" id="rentree-non">Pas cette année</button></p></div>`;
     $("#rentree-ok").onclick = async () => {
       const ids = [...document.querySelectorAll("#rentree input:checked")].map(i => i.dataset.id), x = await api("/api/parent/rentree", { action: "valider", ids });
       $("#rentree").innerHTML = ""; toast(`${x.passes} enfant${x.passes > 1 ? "s" : ""} passé${x.passes > 1 ? "s" : ""} dans la classe au-dessus ✅`); charger();
@@ -460,8 +473,9 @@ function ha() {
     <p class="doux">Tirelire, révisions du jour, récré et niveau de chaque enfant, un bouton par bonus / malus, les lots à préparer. Les nouveaux joueurs et comportements arrivent tout seuls, et les mises à jour se font depuis Home Assistant.</p>
     <ol class="doux"><li>Dans Home Assistant : <b>Paramètres → Marketplace</b> (ou HACS) → ⋮ → <b>Dépôts personnalisés</b> → <code>tchangy-studio/revisions-ha</code>, catégorie <b>Intégration</b> → installer, puis redémarrer.</li>
     <li><b>Paramètres → Appareils et services → Ajouter une intégration → Révisions</b> : l'adresse directe de Révisions (par ex. <code>${esc(urlDefaut)}</code>) et le jeton ci-dessous.</li></ol>
-    <p><b>Jeton Home Assistant</b> <button class="b" id="ha-jeton-voir">👁️ Afficher</button> <button class="b" id="ha-jeton-copier">📋 Copier</button> <button class="b" id="ha-jeton-nouveau">🔄 Nouveau jeton</button></p>
+    <h2 style="margin-top:14px">Jeton Home Assistant</h2>
     <pre id="ha-jeton" style="background:var(--fond);padding:10px;border-radius:8px;font-size:.85rem;overflow:auto;user-select:all;-webkit-user-select:all;white-space:pre-wrap;word-break:break-all">••••••••••••••••••••</pre>
+    <div class="actions actions-3"><button class="b" id="ha-jeton-voir">${ico("eye")} Afficher</button><button class="b" id="ha-jeton-copier">${ico("copy")} Copier</button><button class="b" id="ha-jeton-nouveau">${ico("refresh-cw")} Nouveau</button></div>
     <p class="doux" id="ha-jeton-info">Home Assistant doit avoir le bon jeton <b>et</b> une adresse IP autorisée (<code>HA_IPS</code> de revisions.conf) : un appareil de la maison ne peut ni lire ni modifier les points. Garde le jeton pour toi ; si tu penses qu'il a fuité, crée-en un nouveau (Home Assistant te le redemandera).</p></div>
     <details class="carte"><summary><b>Sans l'intégration : configuration YAML</b> (pour les habitués)</summary>
     <p class="doux">Prépare la configuration de Home Assistant pour ta famille : la tirelire, les révisions du jour et la récré de chaque enfant, des boutons de bonus / malus, les lots à préparer (avec une notification quand un enfant achète) et un tableau de bord prêt à coller.
@@ -469,7 +483,7 @@ function ha() {
     <p><label>Adresse de Révisions vue par Home Assistant<br><input id="ha-url" style="width:min(420px,100%)" value="${esc(pref.url || urlDefaut)}"></label><br>
     <small class="doux">L'adresse directe du serveur (IP et port, par ex. http://192.168.1.20:8010), pas une adresse qui passe par un proxy. L'IP de Home Assistant doit être dans <code>HA_IPS</code> de revisions.conf, et le jeton dans <code>secrets.yaml</code> (voir le haut du paquet), sinon tout est refusé.</small></p>
     <p><label>Notification quand un enfant achète (facultatif)<br><input id="ha-notif" style="width:min(420px,100%)" placeholder="notify.mobile_app_mon_telephone" value="${esc(pref.notif || "")}"></label></p>
-    <p><button class="b p" id="ha-gen">⚙️ Générer</button></p><div id="ha-sortie"></div></details>`;
+    <p class="pleine"><button class="b p" id="ha-gen">${ico("settings")} Générer</button></p><div id="ha-sortie"></div></details>`;
   let jeton = null;
   const lireJeton = async () => jeton || (jeton = (await api("/api/parent/jeton_ha")));
   $("#ha-jeton-voir").onclick = async () => { const j = await lireJeton(); $("#ha-jeton").textContent = j.jeton;
@@ -488,7 +502,7 @@ function ha() {
     const { paquet, dash } = haGenerer(url, notif);
     D.ha_signature = haSignature(); api("/api/parent/ha_signature", { signature: D.ha_signature }).catch(() => {}); rappelHA();
     const boite = (id, titre, nom, texte, aide) => `<h2>${titre}</h2><p class="doux">${aide}</p>
-      <p><button class="b" data-copier="${id}">📋 Copier</button> <button class="b" data-telecharger="${id}" data-nom="${nom}">⬇️ ${nom}</button></p>
+      <div class="actions"><button class="b" data-copier="${id}">${ico("copy")} Copier</button><button class="b" data-telecharger="${id}" data-nom="${nom}">${ico("download")} ${nom}</button></div>
       <pre id="${id}" style="max-height:260px;overflow:auto;background:var(--fond);padding:10px;border-radius:8px;font-size:.8rem">${esc(texte)}</pre>`;
     $("#ha-sortie").innerHTML = boite("ha-paquet", "1. Le paquet", "revisions.yaml", paquet,
       `Enregistre-le dans <code>config/packages/revisions.yaml</code> (avec l'extension File editor ou Studio Code Server). Si ce n'est pas déjà fait, ajoute dans <code>configuration.yaml</code> :<br><code>homeassistant:</code><br><code>&nbsp;&nbsp;packages: !include_dir_named packages</code><br>puis redémarre Home Assistant (Paramètres → Système → Redémarrer).`)
@@ -510,7 +524,7 @@ function sauvegarde() {
     <p><button class="b p" id="exporter">⬇️ Télécharger une sauvegarde</button></p>
     <h2>Restaurer</h2>
     <p class="doux">Remplace tout ce qu'il y a sur cet appareil par le contenu de la sauvegarde.</p>
-    <p><label class="b">📂 Choisir un fichier de sauvegarde<input type="file" accept=".json,application/json" id="importer" hidden></label></p></div>`;
+    <label class="zone-fichier">${ico("folder-open")} Choisir un fichier de sauvegarde<input type="file" accept=".json,application/json" id="importer" hidden></label></div>`;
   $("#exporter").onclick = async () => {
     toast("Préparation…");
     const s = await api("/api/parent/export"), d = new Date(), nom = `revisions-sauvegarde-${d.toISOString().slice(0, 10)}.json`;
@@ -530,12 +544,12 @@ function sauvegarde() {
 function importTablette() {
   m.innerHTML = `<div class="carte"><h2>Importer une sauvegarde tablette</h2>
     <p class="doux">Tu utilisais la version tablette et tu passes sur ce serveur ? Télécharge la sauvegarde sur la tablette
-    (espace parents → ⚙️ Réglages → 💾 Sauvegarde), puis choisis le fichier ici. Pour chaque enfant, tu décides s'il rejoint un joueur
+    (espace parents → Réglages → Sauvegarde), puis choisis le fichier ici. Pour chaque enfant, tu décides s'il rejoint un joueur
     d'ici ou s'il est créé.</p>
     <p class="doux"><b>Rien n'est effacé ni remplacé</b> : ses points, pièces, achats et records s'ajoutent à ce qu'il a déjà ici.
     Les plafonds du jour de ce serveur restent respectés : s'il a joué le même jour ici et sur la tablette, le surplus n'est pas compté.
     La boutique, les réglages et le code parent de ce serveur ne changent pas. Une copie de sécurité est faite avant.</p>
-    <p><label class="b p">📂 Choisir un fichier de sauvegarde<input type="file" accept=".json,application/json" id="importer" hidden></label></p>
+    <label class="zone-fichier">${ico("folder-open")} Choisir un fichier de sauvegarde<input type="file" accept=".json,application/json" id="importer" hidden></label>
     <div id="imp"></div></div>`;
   $("#importer").onchange = async e => {
     const f = e.target.files[0], z = $("#imp"); if (!f) return;
@@ -591,7 +605,7 @@ function aujourdhui() {
   m.innerHTML = `${att.length ? `<div class="carte"><h2>🎁 À préparer (${att.length})</h2>${att.map(ligneAchat).join("")}</div>` : ""}
     <div class="enfants">${D.enfants.map(e => `<div class="carte"><h2>${e.avatar} ${esc(e.nom)} <span class="doux">· ${e.tirelire} 🪙 · ${Math.min(e.xp_quiz_jour, e.xp_max_jour)}/${e.xp_max_jour} XP aujourd'hui</span></h2>
       ${blocTemps(e)}
-      ${e.profil_bloque_s ? `<div class="ligne"><span class="pill att">🔒 Profil bloqué (code secret raté) · encore ${Math.ceil(e.profil_bloque_s / 60)} min</span><button class="b p" data-deb="${e.id}">Débloquer</button></div>` : ""}
+      ${e.profil_bloque_s ? `<div class="ligne"><span class="pill att">${ico("lock")} Profil bloqué (code secret raté) · encore ${Math.ceil(e.profil_bloque_s / 60)} min</span><button class="b p" data-deb="${e.id}">Débloquer</button></div>` : ""}
       <details class="bm" data-bm="${e.id}" ${bmOuverts.has(e.id) ? "open" : ""}><summary>${ico("plus")}${ico("minus")} Bonus / malus${ico("chevron-down", "chev")}</summary><div class="contenu">
         <div class="bm-g">${comps.map(c => `<button class="b ${c.xp >= 0 ? "plus" : "moins"}" data-e="${e.id}" data-c="${c.code}">${c.xp >= 0 ? "+" : ""}${c.xp} ${esc(c.nom)}</button>`).join("")}</div>
         <details class="sur-mesure"><summary class="b">${ico("plus")} Ajustement sur mesure</summary>
@@ -672,7 +686,7 @@ function boutique() {
         <div class="plein" style="display:flex;gap:8px;flex-wrap:wrap"><label class="b" style="flex-direction:row;display:inline-flex;align-items:center;gap:6px;color:var(--txt)">${ico("camera")} ${x.photo ? "Changer la photo" : "Ajouter une photo"}<input type="file" accept="image/*" data-photo="${i}" hidden></label>
           ${x.photo ? `<button class="b moins" data-sansphoto="${i}">${ico("x")} Retirer la photo</button>` : ""}</div>
       </div>` : ""}`).join("")}
-      <div class="barre-save" id="bsave"><button class="b" id="ajout">${ico("plus")} Ajouter un lot</button> <button class="b p" id="save">${ico("save")} Enregistrer</button></div></div>
+      <div class="barre-save actions" id="bsave"><button class="b" id="ajout">${ico("plus")} Ajouter un lot</button><button class="b p" id="save">${ico("save")} Enregistrer</button></div></div>
       <details class="carte"><summary><b>Achats des enfants</b> <span class="doux">(${D.achats.filter(a => a.statut !== "fait").length} à préparer)</span></summary>${D.achats.slice(0, 40).map(ligneAchat).join("") || `<p class="doux">Pas encore d'achat.</p>`}</details>`;
     brancherAchats();
     if (modif) $("#bsave").classList.add("modif");
@@ -706,15 +720,15 @@ function fonds() {
   const pour = j => `<option value="">tous les enfants</option>${D.joueurs.filter(x => x.actif !== false).map(x => `<option value="${x.id}" ${j === x.id ? "selected" : ""}>${esc(x.nom)}</option>`).join("")}`;
   const dessin = () => {
     m.innerHTML = `<div class="carte"><h2>Fonds d'écran personnalisés</h2>
-      <p class="doux">Ajoute tes propres images (📷 : photo ou galerie) — un GIF animé ou une petite vidéo (MP4, 12 Mo max) font un fond animé. Chaque fond se débloque à un niveau, pour tous les enfants ou pour un seul. Les enfants le choisissent dans « Avatars et fonds ».</p>
+      <p class="doux">Ajoute tes propres images (photo ou galerie) — un GIF animé ou une petite vidéo (MP4, 12 Mo max) font un fond animé. Chaque fond se débloque à un niveau, pour tous les enfants ou pour un seul. Les enfants le choisissent dans « Avatars et fonds ».</p>
       ${L.map((x, i) => `<div class="ligne">
-        <label class="vignette grande" title="Changer l'image">${x.image ? (/\.(mp4|webm)$/.test(x.image) ? `<video src="${esc(x.image)}" muted autoplay loop playsinline></video>` : `<img src="${esc(x.image)}" alt="">`) : "📷"}<input type="file" accept="image/*,video/mp4,video/webm" data-img="${i}" hidden></label>
+        <label class="vignette grande" title="Changer l'image">${x.image ? (/\.(mp4|webm)$/.test(x.image) ? `<video src="${esc(x.image)}" muted autoplay loop playsinline></video>` : `<img src="${esc(x.image)}" alt="">`) : ico("camera")}<input type="file" accept="image/*,video/mp4,video/webm" data-img="${i}" hidden></label>
         <input class="nom" data-i="${i}" data-k="nom" value="${esc(x.nom || "")}" placeholder="nom du fond" maxlength="30">
         <label class="doux">niveau <input type="number" min="1" max="50" data-i="${i}" data-k="niveau" value="${x.niveau || 1}" style="width:64px"></label>
         <select data-i="${i}" data-k="enfant">${pour(x.enfant)}</select>
-        <button class="b moins" data-suppr="${i}" title="Retirer ce fond">✖</button>
+        <button class="b danger" data-suppr="${i}" title="Retirer ce fond">${ico("trash-2")}</button>
       </div>`).join("") || `<p class="doux">Aucun fond pour l'instant.</p>`}
-      <p><label class="b">${ico("image")} Ajouter une image<input type="file" accept="image/*,video/mp4,video/webm" id="nouveau" hidden></label> <button class="b p" id="save">${ico("save")} Enregistrer</button></p></div>`;
+      <div class="actions"><label class="b">${ico("image")} Ajouter une image<input type="file" accept="image/*,video/mp4,video/webm" id="nouveau" hidden></label><button class="b p" id="save">${ico("save")} Enregistrer</button></div></div>`;
     m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => { L[+inp.dataset.i][inp.dataset.k] = inp.type === "number" ? +inp.value : inp.value || null; });
     const brut = f => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(new Error("lecture impossible")); r.readAsDataURL(f); });
     const envoyer = async (f) => {
@@ -757,7 +771,7 @@ function joueurs() {
           <p>${choix.map(emoCode).join(" ") || "…"} <button class="b" data-sanscode="${i}">Pas de code</button> <button class="b" data-fermer="1">Annuler</button></p></div>` : ""}
       </div>`).join("")}
       <p class="doux">${ico("lock")} Le code secret : deux images à toucher pour ouvrir son profil (après 3 erreurs, le profil est bloqué 5 minutes). ${ico("timer")} Temps par jour : vide = réglage général (Réglages → Temps d'écran), 0 = sans limite.</p>
-      <div class="barre-save" id="bsave"><button class="b" id="ajout">${ico("plus")} Ajouter un enfant</button> <button class="b" id="ajtest">${ico("flask-conical")} Compte de test</button> <button class="b p" id="save">${ico("save")} Enregistrer</button></div></div>`;
+      <div class="barre-save actions" id="bsave"><button class="b" id="ajout">${ico("plus")} Ajouter un enfant</button><button class="b" id="ajtest">${ico("flask-conical")} Compte de test</button><button class="b p plein" id="save">${ico("save")} Enregistrer</button></div></div>`;
     m.querySelectorAll("[data-i]").forEach(inp => inp.onchange = () => {
       $("#bsave").classList.add("modif");
       const k = inp.dataset.k; J[+inp.dataset.i][k] = inp.type === "checkbox" ? inp.checked : k === "temps_max_minutes" ? (inp.value === "" ? null : +inp.value) : inp.value;
@@ -814,6 +828,7 @@ function md(t) {
     if (p) blocs.push({ niv: p[1].length >= 2 ? 1 : 0, txt: p[2] });
     else if (!l.trim()) blocs.push(null);
     else if (/^\s/.test(l) && blocs.length && blocs[blocs.length - 1]) blocs[blocs.length - 1].txt += " " + l.trim();
+    else if (blocs.length && blocs[blocs.length - 1] && blocs[blocs.length - 1].niv < 0) blocs[blocs.length - 1].txt += " " + l.trim();   // même paragraphe
     else blocs.push({ niv: -1, txt: l.trim() });
   }
   let h = ""; const ouvert = [];
@@ -833,24 +848,24 @@ function rApropos() {
   const mode = !window.AUTONOME ? "serveur" : window.REVISIONS_RELAIS ? "hors ligne" : "tablette";
   const lienLic = a.lien_licence ? `<a href="${esc(a.lien_licence)}" target="_blank" rel="noopener">${esc(a.licence)}</a>` : esc(a.licence);
   m.innerHTML = `<style>.md ul{margin:.3em 0 .3em 1.2em;padding:0}.md li{margin:.2em 0}.md p{margin:.5em 0}.md code{font-size:.9em}
-    #apropos details{margin:.5em 0;border-top:1px solid rgba(127,127,127,.25);padding-top:.4em}#apropos summary{cursor:pointer}#bug-texte{width:100%;min-height:90px;box-sizing:border-box}</style>
+    #apropos details{margin:.5em 0;border-top:1px solid rgba(127,127,127,.25);padding-top:.4em}#apropos summary{cursor:pointer}#bug-texte{width:100%;min-height:110px;box-sizing:border-box}</style>
   <div id="apropos">
-  <div class="carte"><h2>📚 Révisions ${esc(a.version)}</h2>
-    <p class="doux">Version ${esc(mode)}${a.version.startsWith("0.") ? " · 🚧 en construction : tout peut encore bouger" : ""}</p>
+  <div class="carte"><h2>Révisions ${esc(a.version)}</h2>
+    <p class="doux">Version ${esc(mode)}${a.version.startsWith("0.") ? " · en construction : tout peut encore bouger" : ""}</p>
     <p>${esc(a.copyright)}${a.lien ? ` · <a href="${esc(a.lien)}" target="_blank" rel="noopener">${esc(a.lien.replace(/^https?:\/\//, ""))}</a>` : ""}<br>
     <span class="doux">Licence ${lienLic} : libre pour les familles et les écoles, pas d'usage commercial. Pas de compte, pas de publicité, rien n'est envoyé nulle part.</span></p></div>
-  <div class="carte"><h2>🐞 Signaler un bug ou proposer une idée</h2>
+  <div class="carte"><h2>${ico("bug")} Signaler un bug ou proposer une idée</h2>
     <p class="doux">Décris ce qui s'est passé (quel enfant, quel jeu, ce que tu attendais). La version et le type d'appareil sont ajoutés au message ; rien n'est envoyé tant que tu ne l'envoies pas toi-même.</p>
     <textarea id="bug-texte" placeholder="Ex. : en CE1, jeu des tables, la voix lit 7 × 8 mais la question affiche 7 × 9…"></textarea>
-    <p><button class="b p" id="bug-mail">✉️ Envoyer par e-mail</button> <button class="b" id="bug-copier">📋 Copier</button>
-    <a class="b" href="${BUG_GITHUB}" target="_blank" rel="noopener">GitHub</a></p>
+    <div class="actions"><button class="b p plein" id="bug-mail">${ico("mail")} Envoyer par e-mail</button><button class="b" id="bug-copier">${ico("copy")} Copier</button>
+    <a class="b" href="${BUG_GITHUB}" target="_blank" rel="noopener">${ico("external-link")} GitHub</a></div>
     <p class="doux">Par e-mail : ${BUG_EMAIL}. Avec un compte GitHub, tu peux aussi ouvrir un ticket (bouton GitHub).</p></div>
-  <div class="carte"><h2>Ce que fait l'appli</h2><div class="md">${md(a.presentation)}</div></div>
-  <div class="carte"><h2>📝 Nouveautés</h2>${a.nouveautes.map((n, i) => `<details${i === 0 ? " open" : ""}><summary><b>${esc(n.version)}</b>${n.date ? ` <span class="doux">— ${esc(n.date)}</span>` : ""}${n.version === a.version ? " · <span class=\"doux\">installée</span>" : ""}</summary><div class="md">${md(n.texte)}</div></details>`).join("")}</div>
+  <details class="carte"><summary><b>Ce que fait l'appli</b></summary><div class="md">${md(a.presentation)}</div></details>
+  <div class="carte"><h2>Nouveautés</h2>${a.nouveautes.map((n, i) => `<details${i === 0 ? " open" : ""}><summary><b>${esc(n.version)}</b>${n.date ? ` <span class="doux">— ${esc(n.date)}</span>` : ""}${n.version === a.version ? " · <span class=\"doux\">installée</span>" : ""}</summary><div class="md">${md(n.texte)}</div></details>`).join("")}</div>
   </div>`;
   const message = () => `${$("#bug-texte").value.trim() || "(décris le problème ici)"}\n\n---\nRévisions ${a.version} (${mode})\nAppareil : ${navigator.userAgent}\nÉcran : ${screen.width}×${screen.height}`;
   $("#bug-mail").onclick = () => { location.href = `mailto:${BUG_EMAIL}?subject=${encodeURIComponent(`Révisions ${a.version} : bug ou idée`)}&body=${encodeURIComponent(message())}`; };
-  $("#bug-copier").onclick = async () => { try { await navigator.clipboard.writeText(message()); toast("Copié ✅ : colle-le dans un message"); } catch (x) { toast("Copie impossible sur cet appareil"); } };
+  $("#bug-copier").onclick = async () => { try { await navigator.clipboard.writeText(message()); toast("Copié : colle-le dans un message"); } catch (x) { toast("Copie impossible sur cet appareil"); } };
 }
 
 function reglages() {
@@ -901,11 +916,11 @@ function rGains() {
 function rComport() {
   const r = D.reglages, C = r.comportements.map(x => ({ ...x }));
   m.innerHTML = `<div class="carte"><h2>Bonus et malus de comportement</h2><p class="doux">Les boutons de l'onglet Aujourd'hui (et de Home Assistant).</p><div id="comps"></div>
-    <p><button class="b" id="addc">${ico("plus")} Ajouter</button> <button class="b p" id="saver">${ico("save")} Enregistrer</button></p></div>`;
+    <div class="actions"><button class="b" id="addc">${ico("plus")} Ajouter</button><button class="b p" id="saver">${ico("save")} Enregistrer</button></div></div>`;
   const dc = () => {
-    $("#comps").innerHTML = C.map((c, i) => `<div class="ligne"><input class="nom" data-ci="${i}" data-k="nom" value="${esc(c.nom)}">
+    $("#comps").innerHTML = C.map((c, i) => `<div class="ligne"><input class="nom" style="flex-basis:100%" data-ci="${i}" data-k="nom" value="${esc(c.nom)}" placeholder="ex. Range sans broncher">
       <label class="doux">XP <input type="number" data-ci="${i}" data-k="xp" value="${c.xp}"></label>
-      <span class="doux">= ${Math.trunc(c.xp * r.ratio_comportement)} 🪙</span><button class="b" data-del="${i}">✖</button></div>`).join("");
+      <span class="doux">= ${Math.trunc(c.xp * r.ratio_comportement)} ${ico("coins")}</span><button class="b danger" data-del="${i}" title="Retirer" style="margin-left:auto">${ico("trash-2")}</button></div>`).join("");
     $("#comps").querySelectorAll("[data-ci]").forEach(inp => inp.onchange = () => { C[+inp.dataset.ci][inp.dataset.k] = inp.type === "number" ? +inp.value : inp.value; dc(); });
     $("#comps").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { C.splice(+b.dataset.del, 1); dc(); });
   };
@@ -920,7 +935,7 @@ async function rMaj(forcer) {
   if (!m.innerHTML.includes("maj-carte")) m.innerHTML = `<div class="carte" id="maj-carte"><p class="doux">Recherche d'une nouvelle version…</p></div>`;
   let e;
   try { e = await api("/api/parent/maj" + (forcer ? "?forcer=true" : "")); }
-  catch (x) { m.innerHTML = `<div class="carte" id="maj-carte"><p>⏳ L'appli redémarre…</p></div>`; return suivreMaj(); }
+  catch (x) { m.innerHTML = `<div class="carte" id="maj-carte"><p>${ico("hourglass")} L'appli redémarre…</p></div>`; return suivreMaj(); }
   if (!(onglet === "reglages" && sous === "maj")) return;
   if (!e.disponible) {
     m.innerHTML = `<div class="carte" id="maj-carte"><h2>Mise à jour en un clic : pas encore installée</h2>
@@ -931,13 +946,13 @@ async function rMaj(forcer) {
   const r = e.resultat, notes = (e.nouveautes || []).map(n => `<p><b>${esc(n.version)}</b></p><pre style="white-space:pre-wrap;font-family:inherit;margin:0 0 8px">${esc(n.texte)}</pre>`).join("");
   m.innerHTML = `<div class="carte" id="maj-carte">
     <p>Installée : <b>${esc(e.actuelle)}</b>${e.derniere && e.derniere !== e.actuelle ? ` · disponible : <b>${esc(e.derniere)}</b>` : ""}</p>
-    ${e.en_cours ? `<p>⏳ <b>${esc(e.etape || "Mise à jour en cours")}…</b></p><p class="doux">L'appli va redémarrer : garde cette page ouverte, elle se recharge toute seule à la fin.</p>`
-      : e.maj ? `${notes}<p><button class="b p" id="maj-go">⬆️ Mettre à jour vers ${esc(e.derniere)}</button></p>
+    ${e.en_cours ? `<p>${ico("hourglass")} <b>${esc(e.etape || "Mise à jour en cours")}…</b></p><p class="doux">L'appli va redémarrer : garde cette page ouverte, elle se recharge toute seule à la fin.</p>`
+      : e.maj ? `${notes}<p class="pleine"><button class="b p" id="maj-go">${ico("circle-arrow-up")} Mettre à jour vers ${esc(e.derniere)}</button></p>
         <p class="doux">Une copie des données est faite avant. Si la nouvelle version ne démarre pas, la version d'avant est remise toute seule. Les enfants ne perdent rien.</p>`
       : `<p>${ico("shield-check")} Révisions est à jour.</p>`}
-    ${r && !e.en_cours ? `<p>${r.ok ? "✅" : "⚠️"} ${esc(r.texte)} <span class="doux">${esc(e.fin || "")}</span></p>` : ""}
-    ${e.erreur ? `<p class="doux">⚠️ ${esc(e.erreur)}</p>` : ""}
-    <p>${e.en_cours ? "" : `<button class="b" id="maj-verif">🔄 Vérifier maintenant</button>`} <span class="doux">${e.verifie ? `dernière vérification : ${esc(e.verifie)}` : ""}</span></p>
+    ${r && !e.en_cours ? `<p class="etat-l ${r.ok ? "ok" : "ko"}">${ico(r.ok ? "circle-check" : "triangle-alert")}<span>${esc(r.texte)} <span class="doux">${esc(e.fin || "")}</span></span></p>` : ""}
+    ${e.erreur ? `<p class="doux etat-l ko">${ico("triangle-alert")}<span>${esc(e.erreur)}</span></p>` : ""}
+    ${e.en_cours ? "" : `<p class="pleine"><button class="b" id="maj-verif">${ico("refresh-cw")} Vérifier maintenant</button></p>`}${e.verifie ? `<p class="doux" style="text-align:center;margin-top:-4px">Dernière vérification : ${esc(e.verifie)}</p>` : ""}
     ${(e.journal || []).length ? `<details ${e.en_cours ? "open" : ""}><summary class="doux">Journal</summary><pre style="white-space:pre-wrap;font-size:.78rem;max-height:240px;overflow:auto">${esc(e.journal.join("\n"))}</pre></details>` : ""}</div>`;
   if ($("#maj-go")) $("#maj-go").onclick = async () => {
     $("#maj-go").disabled = true;
@@ -952,13 +967,13 @@ function suivreMaj() { clearTimeout(suiviMaj); suiviMaj = setTimeout(() => { if 
 // ---------- la voix : c'est la synthèse vocale de l'appareil qui parle ; le choix est gardé sur cet appareil ----------
 function blocHorsLigne() {
   const ici = (() => { try { return localStorage.getItem("revisions_appareil"); } catch (x) { return null; } })();
-  if (!window.isSecureContext) return `<div class="carte"><h2>📴 Hors ligne sur un téléphone</h2><p class="doux">Ouvre Révisions avec son adresse <b>https://</b> sur le téléphone, puis reviens ici pour l'activer.</p></div>`;
-  return `<div class="carte"><h2>📴 Hors ligne sur cet appareil</h2>
+  if (!window.isSecureContext) return `<div class="carte"><h2>${ico("wifi-off")} Hors ligne sur un téléphone</h2><p class="doux">Ouvre Révisions avec son adresse <b>https://</b> sur le téléphone, puis reviens ici pour l'activer.</p></div>`;
+  return `<div class="carte"><h2>${ico("wifi-off")} Hors ligne sur cet appareil</h2>
     <p class="doux">Sans le réseau de la maison (voiture, vacances), les enfants continuent à jouer : parties, XP, récré, temps d'écran et réglages parents.
     La boutique et les bonus/malus attendent le retour. Tout part au serveur dès que l'appareil revient sur le Wi-Fi de la maison ;
     après <b>7 jours</b> sans y repasser, les jeux se bloquent jusqu'à la prochaine synchro.</p>
-    ${ici ? `<p>✅ Activé sur cet appareil.</p><p><button class="b" id="hl-off">Désactiver sur cet appareil</button></p>`
-      : `<div class="ligne"><label style="flex:2">Nom de l'appareil <input id="hl-nom" placeholder="Téléphone de …"></label></div><p><button class="b p" id="hl-on">Activer sur cet appareil</button></p>`}
+    ${ici ? `<p class="etat-l ok">${ico("circle-check")}<span>Activé sur cet appareil.</span></p><p><button class="b" id="hl-off">Désactiver sur cet appareil</button></p>`
+      : `<div class="ligne"><label style="flex:2">Nom de l'appareil <input id="hl-nom" placeholder="Téléphone de …"></label></div><p class="pleine"><button class="b p" id="hl-on">${ico("wifi-off")} Activer sur cet appareil</button></p>`}
     <div id="hl-liste"></div></div>`;
 }
 async function brancherHorsLigne() {
@@ -989,31 +1004,31 @@ async function brancherHorsLigne() {
 async function rHttps() {
   let e; try { e = await api("/api/https"); } catch (x) { e = { actif: false }; }
   const suggestion = e.actif ? e.adresses.join(", ") : location.hostname;
-  m.innerHTML = `<div class="carte"><h2>🔒 HTTPS et hors ligne</h2>
+  m.innerHTML = `<div class="carte"><h2>${ico("shield-check")} HTTPS et hors ligne</h2>
     <p class="doux">En HTTPS, Révisions s'installe sur les téléphones et marche <b>sans réseau</b>. Pas de nom de domaine à acheter :
     Révisions crée <b>l'autorité de la maison</b>, valable seulement pour l'adresse choisie ici. On l'installe une fois par appareil
     (page d'installation avec QR code). L'adresse en HTTP continue de marcher comme avant.</p>
-    ${e.actif ? `<p>✅ Actif : <a href="${esc(e.url)}">${esc(e.url)}</a><br><span class="doux">Certificat renouvelé tout seul (expire le ${esc(e.certificat_expire)}) ·
-      empreinte de l'autorité <code>${esc(e.empreinte)}</code></span></p>
-      <div id="h-verif" class="doux">🔎 Vérification de l'adresse…</div>
-      <p><a class="b p" href="/installer" target="_blank">📲 Page d'installation (QR code)</a></p>` : ""}
+    ${e.actif ? `<p class="etat-l ok">${ico("circle-check")}<span>Actif : <a href="${esc(e.url)}">${esc(e.url)}</a><br><span class="doux">Certificat renouvelé tout seul (expire le ${esc(e.certificat_expire)}) ·
+      empreinte de l'autorité <code>${esc(e.empreinte)}</code></span></span></p>
+      <div id="h-verif" class="doux">Vérification de l'adresse…</div>
+      <p class="pleine"><a class="b" href="/installer" target="_blank">${ico("qr-code")} Page d'installation (QR code)</a></p>` : ""}
     <div class="ligne"><label style="flex:2">Adresse(s) pour ouvrir Révisions <input id="h-adr" value="${esc(suggestion)}" placeholder="revisions.home, 192.168.1.20"></label>
       <label style="flex:1">Port HTTPS <input id="h-port" type="number" value="${esc(e.port || 8443)}"></label></div>
     <p class="doux">Le nom ou l'IP que vous tapez pour ouvrir Révisions (plusieurs possibles, séparés par des virgules). Port : 8443
       si Révisions est ouvert directement, 443 s'il passe par un proxy (Caddy, nginx…) qui utilise son certificat.</p>
-    ${e.actif ? `<p class="doux">⚠️ Changer les adresses crée une <b>nouvelle autorité</b> : il faudra la réinstaller sur chaque téléphone.</p>` : ""}
-    <p><button class="b p" id="h-ok">${e.actif ? "Mettre à jour" : "Activer le HTTPS"}</button></p><div id="h-retour"></div></div>${blocHorsLigne()}`;
+    ${e.actif ? `<p class="doux">Attention : changer les adresses crée une <b>nouvelle autorité</b> : il faudra la réinstaller sur chaque téléphone.</p>` : ""}
+    <p class="pleine"><button class="b p" id="h-ok">${ico("shield-check")} ${e.actif ? "Mettre à jour" : "Activer le HTTPS"}</button></p><div id="h-retour"></div></div>${blocHorsLigne()}`;
   brancherHorsLigne();
   if (e.actif) api("/api/parent/https/verifier").then(v => {
     const z = $("#h-verif"); if (!z) return;
-    z.innerHTML = v.resultats.map(r => `<p>${r.ok ? "✅" : "⚠️"} ${esc(r.message)}</p>`).join("");
+    z.innerHTML = v.resultats.map(r => `<p class="etat-l ${r.ok ? "ok" : "ko"}">${ico(r.ok ? "circle-check" : "triangle-alert")}<span>${esc(r.message)}</span></p>`).join("");
     z.classList.toggle("doux", v.resultats.every(r => r.ok));
   }).catch(() => { const z = $("#h-verif"); if (z) z.textContent = ""; });
   $("#h-ok").onclick = async () => {
     $("#h-ok").disabled = true;
     try {
       const r = await api("/api/parent/https", { adresses: $("#h-adr").value, port: +$("#h-port").value || 8443 });
-      $("#h-retour").innerHTML = `<p class="doux">${r.nouvelle_autorite ? "🔑 Autorité créée." : "Certificat renouvelé."} Révisions redémarre (quelques secondes)…</p>`;
+      $("#h-retour").innerHTML = `<p class="doux">${r.nouvelle_autorite ? "Autorité créée." : "Certificat renouvelé."} Révisions redémarre (quelques secondes)…</p>`;
       setTimeout(rHttps, 8000);
     } catch (x) { toast(x.message); $("#h-ok").disabled = false; }
   };
@@ -1026,7 +1041,7 @@ function rVoix() {
   const aide = android ? `<ol>
       <li>Ouvre <b>Paramètres</b> et tape <b>« synthèse »</b> dans la recherche (le menu <b>Synthèse vocale</b> change de place selon la marque).</li>
       <li><b>Moteur préféré</b> : <b>Services vocaux Google</b> (sur Samsung, le moteur Samsung est souvent choisi par défaut : sa voix est moins naturelle).</li>
-      <li>Touche la roue ⚙️ à côté du moteur → <b>Installer les données vocales</b> → <b>Français (France)</b>.</li>
+      <li>Touche la roue des réglages à côté du moteur → <b>Installer les données vocales</b> → <b>Français (France)</b>.</li>
       <li>Écoute les voix proposées, choisis-en une et <b>télécharge-la</b> (elle marchera aussi sans Internet).</li>
       <li>Reviens dans Révisions, ferme-le complètement et rouvre-le.</li></ol>
       <p class="doux">Où trouver Synthèse vocale : Samsung → Gestion globale ; Pixel → Système → Langues ; Xiaomi → Paramètres supplémentaires → Accessibilité.</p>`
@@ -1037,12 +1052,12 @@ function rVoix() {
     : `<p>Sur un ordinateur, les voix viennent du système : Windows → Paramètres → Heure et langue → Voix (ajouter une voix française) ; Mac → Réglages Système → Accessibilité → Contenu énoncé.</p>`;
   const afficher = () => {
     const fr = ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.startsWith("fr")), pref = lire();
-    m.innerHTML = `<div class="carte"><h2>🔊 La voix de cet appareil</h2>
+    m.innerHTML = `<div class="carte"><h2>${ico("volume-2")} La voix de cet appareil</h2>
       <p class="doux">Révisions parle avec la synthèse vocale de l'appareil : le réglage se fait sur chaque tablette ou téléphone, et vaut pour tous les enfants qui l'utilisent.</p>
-      ${!("speechSynthesis" in window) ? `<p>⚠️ Ce navigateur ne sait pas parler. Utilise Chrome (Android) ou Safari (iPad).</p>`
-        : !fr.length ? `<p>⚠️ <b>Aucune voix française</b> sur cet appareil : installe-en une (étapes ci-dessous), puis reviens ici.</p>`
+      ${!("speechSynthesis" in window) ? `<p class="etat-l ko">${ico("triangle-alert")}<span>Ce navigateur ne sait pas parler. Utilise Chrome (Android) ou Safari (iPad).</span></p>`
+        : !fr.length ? `<p class="etat-l ko">${ico("triangle-alert")}<span><b>Aucune voix française</b> sur cet appareil : installe-en une (étapes ci-dessous), puis reviens ici.</span></p>`
         : `<div class="ligne"><select id="vchoix"><option value="">Voix par défaut de l'appareil</option>${fr.map(v => `<option value="${v.voiceURI.replace(/"/g, "&quot;")}"${v.voiceURI === pref ? " selected" : ""}>${v.name}${v.localService === false ? " (en ligne)" : ""}</option>`).join("")}</select>
-          <button class="b" id="vtest">▶️ Écouter</button></div>`}
+          <button class="b" id="vtest">${ico("play")} Écouter</button></div>`}
       </div>
       <div class="carte"><h2>Changer ou améliorer la voix</h2>${aide}</div>`;
     const s = $("#vchoix");
@@ -1061,8 +1076,8 @@ function rVoix() {
 }
 
 function rCode() {
-  m.innerHTML = `<div class="carte"><h2>Code parent</h2><div class="ligne"><input id="npin" type="tel" inputmode="numeric" maxlength="8" placeholder="nouveau code" style="-webkit-text-security:disc">
-      <button class="b" id="cpin">Changer le code</button><button class="b" id="logout">Se déconnecter</button></div></div>`;
+  m.innerHTML = `<div class="carte"><h2>Code parent</h2><p class="doux">De 4 à 8 chiffres.</p><input id="npin" class="pleine-l" type="tel" inputmode="numeric" maxlength="8" placeholder="nouveau code" style="-webkit-text-security:disc">
+      <div class="actions"><button class="b p plein" id="cpin">${ico("key-round")} Changer le code</button><button class="b danger plein" id="logout">${ico("log-out")} Se déconnecter</button></div></div>`;
   $("#cpin").onclick = async () => { try { await api("/api/parent/pin", { pin: $("#npin").value }); toast("Code changé ✅"); } catch (x) { toast(x.message); } };
   $("#logout").onclick = async () => { await api("/api/parent/logout", {}); demarrer(); };
 }
@@ -1081,7 +1096,7 @@ demarrer().catch(e => m.textContent = "Erreur : " + e.message);
   }
   if (!url) return;
   const d = document.createElement("div"); d.className = "carte bandeau-maj";
-  d.innerHTML = `<b>🔒 Révisions existe en HTTPS</b> : plus sûr, et utilisable sans réseau sur les téléphones. <a href="${url}">${url.startsWith("https") ? "Ouvrir en HTTPS" : "Installer sur les téléphones"}</a>`;
+  d.innerHTML = `<b>${ico("shield-check")} Révisions existe en HTTPS</b> : plus sûr, et utilisable sans réseau sur les téléphones. <a href="${url}">${url.startsWith("https") ? "Ouvrir en HTTPS" : "Installer sur les téléphones"}</a>`;
   $("#maj").before(d);
 })();
 </script>

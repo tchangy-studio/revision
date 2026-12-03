@@ -2,6 +2,13 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.8 — 03/12/2026
+- Finitions de l'espace parents : barres de boutons sur 2 niveaux (Enfants), boutons 50/50 ou pleine largeur partout (bonus et malus, fonds d'écran, Home Assistant, mise à jour, HTTPS, code parent).
+- Home Assistant : le jeton est rangé (titre, jeton, puis Afficher / Copier / Nouveau). Mise à jour : la date de vérification passe sous le bouton.
+- À propos : « Ce que fait l'appli » replié par défaut, champ du bug au thème sombre, GitHub en vrai bouton ; texte mis à jour (cinq onglets) et paragraphes recollés.
+- Code parent : champ pleine largeur, « Changer le code » en bouton principal, « Se déconnecter » en contour rouge. Sauvegarde : grande zone « Choisir un fichier ».
+- Plus aucun emoji dans l'interface parents : tout est en icônes dessinées (les emojis des enfants et du chrono restent).
+
 ## 0.10.7 — 03/12/2026
 - « Qui joue ? » : l'anneau indigo des profils endormis reste un anneau fin (plus d'effet camembert derrière l'avatar).
 - Enfants et Boutique : la barre Ajouter / Enregistrer est collée au-dessus de la navigation du bas, sur fond plein ; on peut descendre jusqu'au dernier élément.
