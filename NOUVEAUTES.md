@@ -2,6 +2,14 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.9 — 03/12/2026
+- Espace enfants : bouton retour rond et pastille compacte (bleu nuit bordé d'or) : le prénom garde sa place dans l'en-tête.
+- Boutique, Avatars et Mes points en 3 boutons juste sous la carte de progression (plus besoin de descendre sous tous les jeux).
+- Une couleur par matière sur les cartes de jeux ; en mode « Tous les jeux », un badge de classe dans le coin (CP, CE1…).
+- Mes points : chaque ligne sur 2 niveaux (jeu et date à gauche, gains à droite, sans retour à la ligne).
+- Boutique : spéciaux (temps d'écran, tirage) en pleine largeur, puis les jouets en grille de 2 ; la photo reste vive même trop chère, avec une jauge vers le prix.
+- Fonds animés : les étoiles ne passent plus devant les cartes atténuées. Fonds verrouillés : couleurs du thème visibles derrière le cadenas.
+
 ## 0.10.8 — 03/12/2026
 - Finitions de l'espace parents : barres de boutons sur 2 niveaux (Enfants), boutons 50/50 ou pleine largeur partout (bonus et malus, fonds d'écran, Home Assistant, mise à jour, HTTPS, code parent).
 - Home Assistant : le jeton est rangé (titre, jeton, puis Afficher / Copier / Nouveau). Mise à jour : la date de vérification passe sous le bouton.

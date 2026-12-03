@@ -178,3 +178,39 @@ td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 .cl-r{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;background:#0f1329;flex:none}
 .cl-l.or .cl-r{background:#f5b700;color:#2b1b00}.cl-l.argent .cl-r{background:#c0c7d6;color:#1c2133}.cl-l.bronze .cl-r{background:#d08a4e;color:#2b1400}
 .cl-a{font-size:1.8rem}.cl-l b{flex:1;font-size:1.15rem;min-width:0;overflow:hidden;text-overflow:ellipsis}.cl-x{font-weight:800;color:var(--vert)}
+/* ---------- 0.10.9 : espace enfants ---------- */
+/* en-tête : retour rond, pastille XP bleu nuit bordée d'or, titre sur une ligne */
+#retour{width:52px;height:52px;padding:0;border-radius:50%;justify-content:center;flex:none}#retour .ic{width:26px;height:26px}
+header h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(1.15rem,5vw,1.5rem)}
+#badge-xp{background:#0f1329;color:var(--jaune);border:2px solid var(--jaune);white-space:nowrap;padding:4px 10px;font-size:.9rem;flex:none}
+/* raccourcis Boutique / Avatars / Mes points sous la progression */
+.raccourcis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.carte.rac{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;font-weight:800;font-size:1rem}
+.carte.rac .ic{width:30px;height:30px;color:var(--jaune)}.rac-av{font-size:1.9rem;line-height:1.1}
+/* liseré de couleur par matière, badge de classe en mode « Tous les jeux » */
+.grille.jeux .jeu{position:relative;border-top:4px solid var(--cat,var(--bleu))}
+.niv-jeu{position:absolute;top:6px;right:8px;font-size:.7rem;font-weight:900;background:#0f1329;color:var(--cat,#fff);border-radius:999px;padding:2px 7px}
+/* cartes bloquées ou trop chères : fond opaque (le fond animé ne passe plus au travers), seul le contenu est atténué */
+.jeu.bloque{opacity:1;filter:none}.jeu.bloque>*{opacity:.45;filter:grayscale(.7)}
+.article.cher{opacity:1}
+.avatars button.verrou{opacity:1;filter:grayscale(1) brightness(.55)}
+/* Mes points : 2 niveaux */
+.points-l{text-align:left;padding:6px 16px}.pt-l{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}.pt-l:last-child{border-bottom:0}
+.pt-g{flex:1;min-width:0}.pt-g b{display:block;font-size:1.05rem}.pt-d{font-weight:600;opacity:.75}.pt-g small{opacity:.7}
+.pt-r{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap;font-weight:800}
+/* boutique enfants : spéciaux en pleine largeur, jouets en grille de 2, photo vive, prix grisé + jauge quand c'est trop cher */
+.speciaux{display:grid;gap:12px;margin-top:16px}.speciaux .article{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;text-align:left}
+.speciaux .article .ico{font-size:2.6rem;grid-row:span 2}.speciaux .article .art-nom{font-size:1.05rem}.speciaux .article .prix{grid-row:span 2}
+.speciaux .article .jauge-prix,.speciaux .article .info{grid-column:2}
+.grille-boutique{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+@media (min-width:720px){.grille-boutique{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
+.grille-boutique .article{padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:1rem}
+.grille-boutique .article img.photo{width:100%;margin:0;aspect-ratio:1;border-radius:14px}.grille-boutique .article .ico{font-size:3rem}
+.art-nom{font-weight:800;line-height:1.2}
+.article .prix{margin:0}.article.cher .prix{background:#3a4166;color:#c9cee6}
+.jauge-prix{width:100%;height:8px;border-radius:99px;background:#0f1329;overflow:hidden}.jauge-prix i{display:block;height:100%;background:var(--jaune)}
+.article .info{font-size:.8rem}
+/* fonds verrouillés : les couleurs du thème restent visibles derrière le cadenas */
+.fond-choix.verrou{filter:none}
+.fond-choix .cadenas{display:inline-flex;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.45);align-items:center;justify-content:center}.fond-choix .cadenas .ic{width:22px;height:22px;color:#fff}
+.fond-choix small{background:rgba(0,0,0,.45);border-radius:8px;padding:1px 8px}

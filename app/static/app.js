@@ -81,8 +81,9 @@ const eur = c => `${c} 🪙`;
 const eurDit = c => `${c} pièce${Math.abs(c) > 1 ? "s" : ""} de platine`;
 function majBadge() {
   if (!enfant) { badge.hidden = true; return; } badge.hidden = false;
-  const t = enfantSurTablette() && tempsEtat && tempsEtat.restant_s !== null ? ` · ⏱️ ${Math.ceil(tempsEtat.restant_s / 60)} min` : "";
-  badge.textContent = `⭐ ${enfant.xp_semaine} XP · ${eur(enfant.tirelire)}${t}`;
+  // 0.10.9 : pastille compacte (le prénom garde sa place dans l'en-tête)
+  const t = enfantSurTablette() && tempsEtat && tempsEtat.restant_s !== null ? ` · ⏱️${Math.ceil(tempsEtat.restant_s / 60)}′` : "";
+  badge.textContent = `⭐${enfant.xp_semaine} · ${enfant.tirelire}🪙${t}`; badge.title = `${enfant.xp_semaine} XP cette semaine · ${eurDit(enfant.tirelire)}`;
 }
 
 async function accueil() {
@@ -153,7 +154,7 @@ function finTemps() {
   ecran.innerHTML = `<div class="fin carte"><div class="gros">${plage ? "🌙" : "⏰"}</div>
     <h2>${plage ? "Ce n'est pas l'heure de jouer" : "C'est fini pour aujourd'hui !"}</h2>
     <p>${plage ? `Révisions est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "Tu as bien travaillé ! Va jouer, lire ou dessiner, et reviens demain."}</p>
-    <button class="primaire" id="fin-ok">👋 À bientôt</button></div>`;
+    <button class="primaire" id="fin-ok">${ico("house")} À bientôt</button></div>`;
   dire(plage ? `Ce n'est pas l'heure de jouer. Révisions est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "C'est fini pour aujourd'hui ! Tu as bien travaillé. Reviens demain !");
   $("#fin-ok").onclick = () => { speechSynthesis && speechSynthesis.cancel(); pile = [accueil]; afficher(accueil); };
 }
@@ -174,6 +175,8 @@ async function majTemps(tic) {
 }
 setInterval(() => { if (document.visibilityState === "visible" && enfant && pile.length > 1 && pile[pile.length - 1] !== finTemps) majTemps(true); }, 30000);
 
+// 0.10.9 : une couleur par matière (liseré en haut des cartes de jeux)
+const COULEUR_CAT = { sons: "#ff8a5c", francais: "#ff6b8b", nombres: "#38bdf8", problemes: "#2ee59d", anglais: "#a78bfa", monde: "#2dd4bf" };
 function pageEnfant() {
   if (enfantSurTablette() && tempsEtat && tempsEtat.bloque) { pile = [accueil, finTemps]; return afficher(finTemps); }
   titre.textContent = `${enfant.avatar} ${enfant.nom}`; majBadge(); appliquerFond(enfant.fond);
@@ -183,6 +186,9 @@ function pageEnfant() {
       <div class="barre"><div style="width:${Math.min(100, 100 * enfant.gagne_jour / enfant.max_jour)}%"></div></div>
       <div class="info" style="margin-top:8px">Révisions du jour : ${Math.min(enfant.xp_quiz_jour, enfant.xp_max_jour)} / ${enfant.xp_max_jour} XP · 🎮 récré à ${enfant.xp_objectif_jour} XP</div>
       <div class="barre repere" style="--obj:${100 * enfant.xp_objectif_jour / enfant.xp_max_jour}%"><div style="width:${Math.min(100, 100 * enfant.xp_quiz_jour / enfant.xp_max_jour)}%;background:linear-gradient(90deg,var(--bleu),var(--vert))"></div></div></div></div>
+    <div class="raccourcis"><button class="carte rac" id="b-bo">${ico("shopping-bag")}<span>Boutique</span></button>
+      <button class="carte rac" id="b-av"><span class="rac-av">${enfant.avatar}</span><span>Avatars</span></button>
+      <button class="carte rac" id="b-hi">${ico("scroll-text")}<span>Mes points</span></button></div>
     <button class="carte recre ${enfant.recre_libre || enfant.xp_quiz_jour >= enfant.xp_objectif_jour ? "ouverte" : ""}" id="b-recre">${enfant.recre_libre ? "🎮 <b>Récré illimitée</b> <small>· compte de test</small>"
       : enfant.xp_quiz_jour >= enfant.xp_objectif_jour
       ? (enfant.recre_bonus_minutes && enfant.xp_quiz_jour >= enfant.xp_max_jour
@@ -192,13 +198,9 @@ function pageEnfant() {
     ${enfant.xp_quiz_jour >= enfant.xp_max_jour ? `<div class="carte fini-jour">🎉 <b>Bravo, tes révisions du jour sont finies !</b><br>${enfant.recre_bonus_minutes ? `Tu as gagné <b>${enfant.recre_bonus_minutes} minutes de récré</b> en plus ! ` : ""}Tu peux encore t'entraîner, mais sans gagner de points ni de pièces. Le mieux maintenant : va jouer, lire ou dessiner, et reviens demain !</div>` : ""}
     ${jeux.length ? "" : `<div class="carte fini-jour">🚧 <b>Les jeux de ta classe arrivent bientôt !</b><br>En attendant, demande à papa ou maman de choisir une autre classe dans l'espace parents.</div>`}
     ${CATS.map(([c, t]) => [t, jeux.filter(([, j]) => (j.cat || "nombres") === c)]).filter(([, l]) => l.length).map(([t, l]) => `<p class="section">${t}</p>
-    <div class="grille jeux">${l.map(([k, j]) => { const b = bloque(j); return `<button class="carte jeu ${b ? "bloque" : ""}" data-k="${k}"><span class="ico">${b === "parfait" ? "⭐" : b ? "🔁" : j.ico}</span>${j.nom}${b ? `<small>${b === "meme" ? "fais un autre jeu" : b === "parfait" ? "déjà 100 % aujourd'hui" : "fini pour aujourd'hui"}</small>` : (enfant.bonus_a_revoir > 1 && (enfant.a_revoir || []).includes(j.nom) ? `<small>✨ points bonus</small>` : (enfant.maitrises || []).includes(j.nom) && [].concat(j.niveau).every(x => CRAN_CLASSES.includes(x)) ? `<small>💪 version champion</small>` : "")}</button>`; }).join("")}</div>`).join("")}
-    <p class="section">Mes trucs :</p>
-    <div class="grille">
-      <button class="carte jeu" id="b-bo"><span class="ico">🛍️</span>La boutique</button>
-      <button class="carte jeu" id="b-av"><span class="ico">${enfant.avatar}</span>Avatars et fonds</button>
-      <button class="carte jeu" id="b-hi"><span class="ico">📜</span>Mes points</button>
-    </div>`;
+    <div class="grille jeux">${l.map(([k, j]) => { const b = bloque(j); const nv = [].concat(j.niveau || []), cl = nv.length > 2 ? `${nv[0]}–${nv[nv.length - 1]}` : nv.join("·");
+      return `<button class="carte jeu ${b ? "bloque" : ""}" data-k="${k}" style="--cat:${COULEUR_CAT[j.cat || "nombres"] || "var(--bleu)"}">${enfant.niveau_scolaire === "TOUS" && cl ? `<span class="niv-jeu">${cl}</span>` : ""}<span class="ico">${b === "parfait" ? "⭐" : b ? "🔁" : j.ico}</span>${j.nom}${b ? `<small>${b === "meme" ? "fais un autre jeu" : b === "parfait" ? "déjà 100 % aujourd'hui" : "fini pour aujourd'hui"}</small>` : (enfant.bonus_a_revoir > 1 && (enfant.a_revoir || []).includes(j.nom) ? `<small>✨ points bonus</small>` : (enfant.maitrises || []).includes(j.nom) && [].concat(j.niveau).every(x => CRAN_CLASSES.includes(x)) ? `<small>💪 version champion</small>` : "")}</button>`; }).join("")}</div>`).join("")}
+`;
   ecran.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
     const raison = bloque(JEUX[b.dataset.k]);
     if (raison) { b.classList.add("secoue"); setTimeout(() => b.classList.remove("secoue"), 600); return dire(raison === "meme" ? "Tu viens de faire ce jeu ! Choisis-en un autre." : "Ce jeu est fini pour aujourd'hui. Choisis-en un autre !"); }
@@ -460,18 +462,20 @@ function avatars() {
   const perso = (enfant.fonds_perso || []).map(p => {
     const ok = (enfant.fonds_debloques || []).includes(p.id);
     return `<button class="fond-choix ${ok ? "" : "verrou"} ${p.id === enfant.fond ? "sel" : ""}" data-f="${p.id}" ${ok ? "" : "disabled"} style="background:url('${p.image}') center / cover">
-      <span class="fe">${ok ? (/\.(mp4|webm)$/.test(p.image) ? "🎬" : "") : "🔒"}</span><span class="fond-nom">${p.nom}</span>${ok ? "" : `<small>niveau ${p.niveau}</small>`}</button>`; }).join("");
-  ecran.innerHTML += `<p class="section">🖼️ Mes fonds d'écran</p><div class="fonds">${perso}${ORDRE_FONDS.map(id => [id, FONDS[id]]).map(([id, f]) => {
+      <span class="fe">${ok ? (/\.(mp4|webm)$/.test(p.image) ? "🎬" : "") : `<span class="cadenas">${ico("lock")}</span>`}</span><span class="fond-nom">${p.nom}</span>${ok ? "" : `<small>niveau ${p.niveau}</small>`}</button>`; }).join("");
+  ecran.innerHTML += `<p class="section">Mes fonds d'écran</p><div class="fonds">${perso}${ORDRE_FONDS.map(id => [id, FONDS[id]]).map(([id, f]) => {
       const ok = (enfant.fonds_debloques || ["nuit"]).includes(id), niv = (enfant.fonds_niveaux || {})[id] || 1;
-      return `<button class="fond-choix ${ok ? "" : "verrou"} ${id === enfant.fond ? "sel" : ""}" data-f="${id}" ${ok ? "" : "disabled"} style="background:${motif(f.e)}, ${f.fond}">
-        <span class="fe">${ok ? f.e : "🔒"}</span><span>${f.nom}</span>${ok ? "" : `<small>niveau ${niv}</small>`}</button>`; }).join("")}</div>`;
+      return `<button class="fond-choix ${ok ? "" : "verrou"} ${id === enfant.fond ? "sel" : ""}" data-f="${id}" ${ok ? "" : "disabled"} style="background:${motif(f.e).replace(/"/g, "&quot;")}, ${f.fond}">
+        <span class="fe">${ok ? f.e : `<span class="cadenas">${ico("lock")}</span>`}</span><span class="fond-nom">${f.nom}</span>${ok ? "" : `<small>niveau ${niv}</small>`}</button>`; }).join("")}</div>`;
   ecran.querySelectorAll("[data-a]:not([disabled])").forEach(b => b.onclick = async () => { enfant = await api("/api/avatar", { enfant: enfant.id, avatar: b.dataset.a }); titre.textContent = `${enfant.avatar} ${enfant.nom}`; avatars(); pluie([enfant.avatar], 10); });
   ecran.querySelectorAll("[data-f]:not([disabled])").forEach(b => b.onclick = async () => { enfant = await api("/api/fond", { enfant: enfant.id, fond: b.dataset.f }); appliquerFond(enfant.fond); avatars(); pluie([FONDS[enfant.fond] ? FONDS[enfant.fond].e : "🌟"], 10); });
 }
 
 async function historique() {
   const h = await api(`/api/historique?enfant=${enfant.id}`);
-  ecran.innerHTML = `<div class="carte" style="text-align:left"><table>${h.map(x => `<tr><td>${x.ts.slice(5, 16).replace("-", "/")}</td><td>${x.raison}${x.detail ? ` (${x.detail})` : ""}</td><td class="${x.delta >= 0 ? "plus" : "moins"}">${x.delta >= 0 ? "+" : ""}${x.delta} XP</td><td class="${x.cents >= 0 ? "plus" : "moins"}">${x.cents ? (x.cents > 0 ? "+" : "−") + eur(Math.abs(x.cents)) : ""}</td></tr>`).join("") || "<tr><td>Rien pour l'instant</td></tr>"}</table></div>`;
+  ecran.innerHTML = `<div class="carte points-l">${h.map(x => `<div class="pt-l"><div class="pt-g"><b>${x.raison}${x.detail ? ` <span class="pt-d">(${x.detail})</span>` : ""}</b>
+      <small>le ${x.ts.slice(8, 10)}/${x.ts.slice(5, 7)} à ${x.ts.slice(11, 16)}</small></div>
+      <div class="pt-r"><span class="${x.delta >= 0 ? "plus" : "moins"}">${x.delta >= 0 ? "+" : ""}${x.delta} XP</span>${x.cents ? `<span class="${x.cents >= 0 ? "plus" : "moins"}">${(x.cents > 0 ? "+" : "−") + eur(Math.abs(x.cents))}</span>` : ""}</div></div>`).join("") || "<p>Rien pour l'instant</p>"}</div>`;
 }
 
 async function classement() {
@@ -495,12 +499,16 @@ async function boutique() {
   const b = await api(`/api/boutique?enfant=${enfant.id}`); enfant.tirelire = b.tirelire; majBadge();
   ecran.innerHTML = `<div class="carte tirelire"><span class="ico">🐷</span><div><b>Mes pièces de platine : ${eur(b.tirelire)}</b>
       <div class="info">Économise pour t'offrir ce que tu veux !</div></div></div>
-    <div class="grille" style="margin-top:16px">${b.articles.map(a => {
-      const ok = b.tirelire >= a.prix && !a.prochain, manque = a.prix - b.tirelire;
-      return `<button class="carte jeu article ${ok ? "" : "cher"}" data-id="${a.id}">${visuel(a)}${a.nom}
-        <div class="prix">${eur(a.prix)}</div>${a.prochain ? `<div class="info">⏳ De nouveau le ${jourMois(a.prochain)}</div>` : ok ? "" : `<div class="info">Encore ${eur(manque)} à économiser</div>`}</button>`; }).join("")}</div>
+    ${(() => {
+      const carte = a => {
+        const ok = b.tirelire >= a.prix && !a.prochain, pc = Math.min(100, Math.round(100 * b.tirelire / a.prix));
+        return `<button class="carte jeu article ${a.type !== "jouet" ? "special" : ""} ${ok ? "" : "cher"}" data-id="${a.id}">${visuel(a)}<span class="art-nom">${a.nom}</span>
+          <div class="prix">${eur(a.prix)}</div>${a.prochain ? `<div class="info">De nouveau le ${jourMois(a.prochain)}</div>`
+          : ok ? "" : `<div class="jauge-prix"><i style="width:${pc}%"></i></div><div class="info">${b.tirelire} / ${a.prix}</div>`}</button>`; };
+      const spec = b.articles.filter(a => a.type !== "jouet"), jouets = b.articles.filter(a => a.type === "jouet");
+      return `${spec.length ? `<div class="speciaux">${spec.map(carte).join("")}</div>` : ""}<div class="grille-boutique">${jouets.map(carte).join("")}</div>`; })()}
     <p class="section">Mes achats :</p>
-    <div class="carte" style="text-align:left"><table>${b.achats.map(x => `<tr><td>${x.ico} ${x.nom}</td><td>${eur(x.prix)}</td><td>${x.statut === "fait" ? "✅ reçu" : "⏳ en préparation"}</td></tr>`).join("") || "<tr><td>Pas encore d'achat</td></tr>"}</table></div>`;
+    <div class="carte" style="text-align:left"><table>${b.achats.map(x => `<tr><td>${x.ico} ${x.nom}</td><td>${eur(x.prix)}</td><td style="white-space:nowrap">${x.statut === "fait" ? "✅ reçu" : "⏳ en préparation"}</td></tr>`).join("") || "<tr><td>Pas encore d'achat</td></tr>"}</table></div>`;
   ecran.querySelectorAll(".article").forEach(btn => btn.onclick = () => {
     const a = b.articles.find(x => x.id === btn.dataset.id);
     if (a.prochain) { dire(`Tu l'as déjà eu. Tu pourras le reprendre le ${jourMoisDit(a.prochain)}.`); btn.classList.add("secoue"); setTimeout(() => btn.classList.remove("secoue"), 400); return; }
