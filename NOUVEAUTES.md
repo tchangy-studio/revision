@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.16 — 04/12/2026
+- Passage de niveau : grande carte de fête par-dessus la fin de partie. Un fêtard animé souffle dans sa langue de belle-mère et lance des confettis (on peut le toucher pour le faire sauter), « NIVEAU N ! » en lettres d'or, le nouvel avatar sur son socle lumineux, les XP et les pièces gagnées, une petite fanfare.
+- Bouton « Mettre mon nouvel avatar » pour l'adopter tout de suite.
+
 ## 0.10.15 — 04/12/2026
 - La récré a ses propres illustrations : une icône dessinée pour chaque mini-jeu (menu, règle, en-tête) et la manette pour le bouton d'accès et l'en-tête de la récré.
 - Memory : les cartes montrent des images illustrées (chat, renard, grenouille, tortue, dragon, fusée, pizza, glace, éclair, arc-en-ciel, ballon, couronne) au lieu des emojis. La tortue et la pizza du labyrinthe et les tuiles du Taquin des petits aussi.

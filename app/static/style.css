@@ -314,3 +314,38 @@ html{background:var(--fond)}body{min-height:100vh;min-height:100dvh}
 .pion img{width:100%;height:100%;object-fit:contain}
 .tq2 .tq-e img{width:2.4rem;height:2.4rem;object-fit:contain;display:block}
 @media (max-width:719px){.jeux-recre>.jeu:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 8px)}}
+/* 0.10.16 : passage de niveau */
+.niveau-fete{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;padding:58px 18px 18px;background:rgba(8,11,28,.72);backdrop-filter:blur(4px);overflow-y:auto}
+.nf-carte{position:relative;width:100%;max-width:380px;margin:auto;padding:64px 20px 20px;text-align:center;border-radius:26px;background:linear-gradient(#1b2350,#141a3d);border:2px solid #f5c84a;box-shadow:0 0 0 1px rgba(255,220,120,.25),0 0 28px rgba(245,183,0,.45),inset 0 0 40px rgba(0,0,0,.3);animation:nfEntre .45s cubic-bezier(.2,1.4,.5,1)}
+@keyframes nfEntre{from{transform:scale(.6) translateY(30px);opacity:0}}
+.nf-fete{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);font-size:5.2rem;line-height:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45));animation:nfFete 1.6s ease-in-out infinite}
+@keyframes nfFete{0%,100%{transform:translate(-50%,-55%) rotate(-6deg)}50%{transform:translate(-50%,-62%) rotate(6deg)}}
+.nf-plus{font-weight:800;opacity:.8;font-size:1rem;letter-spacing:.5px}
+.nf-niv{font-size:clamp(2.3rem,11vw,3rem);font-weight:1000;line-height:1.1;margin:2px 0 6px;background:linear-gradient(#fff3b0,#f5b700 60%,#e08a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(245,183,0,.55));animation:pop .5s .2s both}
+.nf-scene{position:relative;height:190px;margin:4px auto 0;width:220px}
+.nf-cone{position:absolute;left:50%;bottom:22px;width:200px;height:170px;transform:translateX(-50%);background:linear-gradient(to top,rgba(245,215,110,.35),rgba(245,215,110,0));clip-path:polygon(32% 0,68% 0,100% 100%,0 100%);filter:blur(2px)}
+.nf-bulle{position:absolute;left:50%;top:6px;width:138px;height:138px;transform:translateX(-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#bdf7df,#62d6a8 70%,#3fb88b);box-shadow:0 0 0 4px rgba(190,255,225,.35),0 0 34px rgba(46,229,157,.7);animation:nfFlotte 2.2s ease-in-out infinite}
+@keyframes nfFlotte{50%{transform:translateX(-50%) translateY(-6px)}}
+.nf-img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}.nf-emo{font-size:4.4rem;line-height:1}
+.nf-socle{position:absolute;left:50%;bottom:6px;width:180px;height:34px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#3a4580,#1a2048 70%);box-shadow:0 0 0 3px rgba(245,200,74,.7),0 0 18px rgba(245,200,74,.5),0 8px 0 #0f1330}
+.nf-av{font-size:1.35rem;font-weight:900;margin-top:6px;text-shadow:0 0 12px rgba(95,240,180,.6)}
+.nf-gains{display:flex;justify-content:center;gap:22px;margin:14px 0 4px;font-size:2.1rem;font-weight:1000;color:var(--jaune);text-shadow:0 2px 0 #7a4a00,0 0 14px rgba(245,183,0,.5)}
+.nf-tire{font-size:1.1rem;margin:4px 0 14px}.nf-tire b{color:var(--jaune)}
+.nf-carte .primaire,.nf-carte .secondaire{width:100%;margin:6px 0;justify-content:center}
+/* le fêtard animé (cycle de 1,8 s : souffle, langue qui se déroule, confettis) */
+.nf-fete{font-size:0;width:124px;cursor:pointer;-webkit-tap-highlight-color:transparent}.ft{width:100%;display:block;overflow:visible}
+.ft *{transform-box:fill-box}
+.ft-corps{transform-origin:50% 100%;animation:ftRebond 1.8s ease-in-out infinite}
+@keyframes ftRebond{0%,100%{transform:scale(1,1)}8%{transform:scale(1.06,.93)}18%{transform:scale(.95,1.06) translateY(-5px)}30%{transform:scale(1.02,.98)}}
+.ft-chapeau{transform-origin:20% 90%;animation:ftChapeau 1.8s ease-in-out infinite}
+@keyframes ftChapeau{0%,100%{transform:rotate(0)}15%{transform:rotate(-14deg)}30%{transform:rotate(9deg)}45%{transform:rotate(-5deg)}60%{transform:rotate(0)}}
+.ft-joue{transform-origin:center;animation:ftJoue 1.8s ease-in-out infinite}
+@keyframes ftJoue{0%,6%,62%,100%{transform:scale(1)}14%,50%{transform:scale(1.45,1.3)}}
+.ft-yeux path{transform-origin:center;animation:ftYeux 1.8s ease-in-out infinite}
+@keyframes ftYeux{0%,100%{transform:scaleY(1)}14%,50%{transform:scaleY(.55) translateY(2px)}}
+.ft-langue{transform-origin:0 50%;animation:ftLangue 1.8s cubic-bezier(.3,1.5,.6,1) infinite}
+@keyframes ftLangue{0%,6%{transform:scaleX(.08)}20%,48%{transform:scaleX(1)}62%,100%{transform:scaleX(.08)}}
+.ft-rouleau{transform-origin:center;animation:ftRouleau 1.8s ease-in-out infinite}
+@keyframes ftRouleau{0%,6%,62%,100%{transform:scale(1);opacity:1}18%,50%{transform:scale(.2);opacity:0}}
+.nf-fete.saute{animation:ftSaute .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ftSaute{0%{transform:translate(-50%,-55%)}35%{transform:translate(-50%,-95%) rotate(-12deg) scale(1.12)}70%{transform:translate(-50%,-50%) rotate(8deg) scale(.95)}100%{transform:translate(-50%,-55%)}}

@@ -384,7 +384,7 @@ async function fin(k, res, vit, bonus = {}) {
       ${r.bonus_a_revoir ? `<p>✨ Bonus « jeu à revoir » : +${r.bonus_a_revoir} XP en plus. Continue, tu progresses !</p>` : ""}
       ${r.entrainement ? `<p>🏋️ C'était de l'entraînement : tes révisions du jour étaient déjà finies. Bravo quand même !</p>` : ""}
       ${r.xp_fini ? `<p>🎉 Tu as fini tes révisions du jour ! Va jouer, et reviens demain pour gagner encore des points.</p>` : ""}
-      ${monte ? `<p class="xp">⬆ Niveau ${enfant.niveau} ! Nouvel avatar : ${enfant.avatars_debloques.slice(-1)[0]}</p>` : ""}
+      ${monte ? `<p class="xp">Niveau ${enfant.niveau} ! Nouvel avatar : ${enfant.avatars_debloques.slice(-1)[0]}</p>` : ""}
       <p>Dans ta tirelire : <b>${eur(enfant.tirelire)}</b></p>
       ${r.repetition ? `<p>🔁 ${r.repetition === "meme" ? "Ce jeu vient d'être fait : pas de points cette fois." : r.repetition === "parfait" ? "Tu as déjà réussi ce jeu sans faute aujourd'hui : pas de points cette fois." : "Ce jeu a déjà rapporté assez de points aujourd'hui."} Choisis un autre jeu !</p>` : ""}
       ${tempsEtat && tempsEtat.bloque && enfantSurTablette() ? `<p>⏰ C'était la dernière partie pour aujourd'hui !</p>` : ""}
@@ -394,6 +394,67 @@ async function fin(k, res, vit, bonus = {}) {
   dire(`${bonnes} sur ${total} ! Tu gagnes ${r.xp} points` + (r.cents ? ` et ${eurDit(r.cents)}.` : ".") + (monte ? ` Niveau ${enfant.niveau} !` : ""));
   if ($("#rejouer")) $("#rejouer").onclick = () => jouer(k, true);
   $("#menu").onclick = () => { pile.pop(); pageEnfant(); };
+  if (monte) celebrerNiveau(r);
+}
+
+// 0.10.16 : passage de niveau en carte de fête par-dessus la fin de partie (nouvel avatar sur son socle, gains, fanfare)
+const NOM_AV = { "🐣": "Poussin", "🐱": "Chat", "🐶": "Chien", "🦊": "Renard", "🐼": "Panda", "🐨": "Koala", "🐯": "Tigre", "🦁": "Lion", "🐸": "Grenouille", "🐙": "Pieuvre", "🦄": "Licorne", "🐲": "Dragon", "🦖": "Dino", "🚀": "Fusée", "🤖": "Robot", "👑": "Couronne" };
+const IMG_AV = { "🐱": "chat", "🦊": "renard", "🐸": "grenouille", "🐲": "dragon", "🚀": "fusee", "👑": "couronne" };   // ceux qui ont une illustration
+function fanfare() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523, 659, 784, 1047].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * .13; o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + (i === 3 ? .7 : .25)); o.start(t); o.stop(t + .75); });
+  } catch (e) {}
+}
+// le fêtard : visage en SVG animé (rebond, chapeau qui gigote, joues qui gonflent, langue de belle-mère qui se déroule)
+function fetard() {
+  return `<svg class="ft" viewBox="0 0 140 130" aria-hidden="true"><defs>
+    <radialGradient id="ftV" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff2a0"/><stop offset=".55" stop-color="#ffc928"/><stop offset="1" stop-color="#ef9a00"/></radialGradient>
+    <pattern id="ftR" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#7c4dff"/><rect width="4" height="8" fill="#22d3ee"/></pattern>
+    <pattern id="ftC" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="10" height="10" fill="#ff5d9e"/><rect width="5" height="10" fill="#38e1c4"/></pattern></defs>
+    <g class="ft-corps">
+      <circle cx="58" cy="72" r="44" fill="url(#ftV)" stroke="#c87400" stroke-width="2"/>
+      <ellipse class="ft-joue" cx="33" cy="84" rx="9" ry="6" fill="#ff7a5c" opacity=".5"/><ellipse class="ft-joue" cx="80" cy="84" rx="9" ry="6" fill="#ff7a5c" opacity=".5"/>
+      <g class="ft-yeux" fill="none" stroke="#5a3300" stroke-width="4.5" stroke-linecap="round"><path d="M30 66q9-10 18 0"/><path d="M62 66q9-10 18 0"/></g>
+      <path d="M56 86q8 2 3 6q6 3-1 7" fill="none" stroke="#5a3300" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <g class="ft-langue"><rect x="62" y="90" width="58" height="8" rx="4" fill="url(#ftR)"/><circle class="ft-bout" cx="119" cy="94" r="5" fill="#22d3ee"/></g>
+      <circle class="ft-rouleau" cx="70" cy="94" r="7" fill="none" stroke="url(#ftR)" stroke-width="6"/>
+      <g class="ft-chapeau"><path d="M56 32 L92 8 L80 46 Z" fill="url(#ftC)" stroke="#a0306a" stroke-width="2" stroke-linejoin="round"/><circle cx="92" cy="8" r="6" fill="#ffd84d" stroke="#d99a00" stroke-width="1.5"/></g>
+    </g></svg>`;
+}
+function pouet(ctx) {
+  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.type = "sawtooth"; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(520, t + .18); o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.start(t); o.stop(t + .32); } catch (e) {}
+}
+function animerFetard(o) {
+  const f = o.querySelector(".nf-fete"), bout = () => o.querySelector(".ft-bout");
+  const confettis = () => { if (typeof eclats === "function" && bout()) eclats(bout(), ["#ff5d9e", "#38e1c4", "#ffd84d", "#7c4dff", "#2ee59d"], 9); };
+  let n = 0; const t = setInterval(() => { if (!document.body.contains(o)) return clearInterval(t); confettis(); if (n++ < 1) pouet(); }, 1800);
+  setTimeout(confettis, 450);
+  f.onclick = () => { f.classList.remove("saute"); void f.offsetWidth; f.classList.add("saute"); pouet(); confettis(); };
+}
+function celebrerNiveau(r) {
+  document.querySelectorAll(".niveau-fete").forEach(x => x.remove());
+  const av = (enfant.avatars_debloques || []).slice(-1)[0], nom = NOM_AV[av] || "";
+  const visuel = av ? (IMG_AV[av] && typeof imgR === "function" ? imgR(IMG_AV[av], "nf-img") : `<span class="nf-emo">${av}</span>`) : "";
+  const o = document.createElement("div"); o.className = "niveau-fete";
+  o.innerHTML = `<div class="nf-carte"><div class="nf-fete" title="Touche-moi !">${fetard()}</div>
+      <div class="nf-plus">Tu montes d'un niveau</div><div class="nf-niv">NIVEAU ${enfant.niveau} !</div>
+      ${av ? `<div class="nf-scene"><div class="nf-cone"></div><div class="nf-bulle">${visuel}</div><div class="nf-socle"></div></div>
+      <div class="nf-av">Nouvel avatar${nom ? ` : ${nom}` : ""} !</div>` : ""}
+      <div class="nf-gains"><span>+${r.xp} XP</span>${r.cents ? `<span>+${r.cents} 🪙</span>` : ""}</div>
+      <p class="nf-tire">Dans ta tirelire : <b>${eur(enfant.tirelire)}</b></p>
+      <button class="primaire nf-ok">Génial ! ➜</button>
+      ${av ? `<button class="secondaire nf-av-b">Mettre mon nouvel avatar</button>` : ""}</div>`;
+  document.body.appendChild(o); animerFetard(o);
+  fanfare(); pluie(["⭐", "🎉", "✨", av || "🏆"], 36);
+  setTimeout(() => dire(`Bravo ! Tu passes au niveau ${enfant.niveau} !` + (nom ? ` Tu débloques un nouvel avatar : ${nom} !` : "")), 700);
+  o.querySelector(".nf-ok").onclick = () => o.remove();
+  const b = o.querySelector(".nf-av-b");
+  if (b) b.onclick = async () => {
+    b.disabled = true;
+    try { enfant = await api("/api/avatar", { enfant: enfant.id, avatar: av }); majBadge(); b.textContent = "C'est fait !"; setTimeout(() => o.remove(), 700); }
+    catch (e) { b.textContent = "Va dans Avatars pour le choisir"; }
+  };
 }
 
 // fonds d'écran : dégradé + petit motif d'émojis en filigrane
