@@ -2,6 +2,14 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.14 — 03/12/2026
+- Nouveau mini-jeu dans la récré : le Casse-briques. Briques néon, balle comète, raquette qui suit le doigt n'importe où sur le jeu, capsules bonus (raquette géante, balles en plus, balle lente), 3 vies et des niveaux qui s'enchaînent.
+- Memory : vraies cartes qui se retournent en 3D, paire trouvée qui rebondit avec des éclats, badge « Combo » quand on enchaîne les paires.
+- Attrape-étoiles : étoiles à traînée lumineuse, éclats et « +1 » à chaque étoile attrapée, « −2 » et tremblement sur un nuage.
+- Labyrinthe : murs néon, la tortue glisse de case en case et laisse une traînée, la pizza pulse ; on peut aussi glisser du doigt sur le labyrinthe.
+- Chemin des nombres : tracé lumineux, bout du chemin qui pulse sous le doigt, vague de lumière quand la grille est remplie.
+- Simon et Taquin : couleurs plus vives, reflets et tuiles « bien placées » en vert menthe.
+
 ## 0.10.13 — 03/12/2026
 - Simon façon borne d'arcade : plateau rond en 4 quarts autour d'un moyeu qui affiche le score et « Regarde » / « À toi ! », halo néon quand une couleur s'allume, effet d'enfoncement au toucher.
 - Taquin : tuiles en relief qui glissent jusqu'à leur nouvelle place ; une tuile à sa bonne place devient verte ; petite secousse si on touche une tuile qui ne peut pas bouger.

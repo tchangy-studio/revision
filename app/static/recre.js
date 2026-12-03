@@ -13,6 +13,8 @@ const MINIS = {
     regle: "Aide la tortue 🐢 à trouver la pizza 🍕 ! Touche les flèches pour la faire avancer. Elle ne peut pas traverser les murs : cherche le bon chemin." },
   taquin: { nom: "Taquin", ico: "🧩", jeu: miniTaquin,
     regle: "Il y a une case vide. Touche une case juste à côté du trou pour la faire glisser. Remets toutes les cases dans l'ordre : 1, 2, 3… jusqu'à 8." },
+  casse: { nom: "Casse-briques", ico: "🧱", jeu: miniCasse,
+    regle: "Glisse ton doigt n'importe où sur le jeu pour bouger la raquette. Touche l'écran pour lancer la balle et casse toutes les briques ! Attrape les capsules qui tombent : raquette géante, balles en plus ou balle au ralenti. Tu as 3 vies." },
   chemin: { nom: "Chemin des nombres", ico: "🐍", jeu: miniChemin,
     regle: "Pose ton doigt sur le 1 et glisse pour tracer un chemin : passe par le 2, puis le 3… jusqu'au dernier nombre. Le chemin doit passer par toutes les cases, une seule fois chacune ! Pour corriger, reviens en arrière avec ton doigt." },
 };
@@ -77,7 +79,7 @@ function recreFinie() {
 }
 // ---------- étoiles et classement de la semaine (entre frères et sœurs ; les comptes de test n'y sont pas) ----------
 const ETOILES = n => "⭐".repeat(n) + "☆".repeat(3 - n);
-const UNITE = { memory: "coups", simon: "points", etoiles: "étoiles attrapées", labyrinthe: "secondes", taquin: "coups", chemin: "secondes" };
+const UNITE = { memory: "coups", simon: "points", etoiles: "étoiles attrapées", labyrinthe: "secondes", taquin: "coups", chemin: "secondes", casse: "points" };
 async function majClassement() {
   const el = $("#mini-classement"); if (!el) return;
   let r; try { r = await api(`/api/mini/${enfant.id}`); } catch (e) { return el.remove(); }
@@ -111,19 +113,43 @@ async function finMini(zone, jeu, variante, etoiles, valeur, texte, rejouer) {
 // la carte de fin disparaît si on quitte le jeu (bouton retour)
 document.getElementById("retour").addEventListener("click", () => document.querySelectorAll(".mini-fin").forEach(x => x.remove()));
 
+// ---------- effets communs (0.10.14) ----------
+// éclats de particules et texte flottant (+1, −2…) posés en position fixe au-dessus d'un élément
+function eclats(el, coul, n = 10) {
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let k = 0; k < n; k++) {
+    const s = document.createElement("i"), a = Math.PI * 2 * k / n + Math.random() * .6, d = rnd(28, 70);
+    s.className = "eclat"; s.style.cssText = `left:${cx}px;top:${cy}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;background:${pick(coul)}`;
+    document.body.appendChild(s); setTimeout(() => s.remove(), 650);
+  }
+}
+function flotte(el, txt, cls = "") {
+  const r = el.getBoundingClientRect(), s = document.createElement("b");
+  s.className = "flotte " + cls; s.textContent = txt; s.style.left = r.left + r.width / 2 + "px"; s.style.top = r.top + r.height / 2 + "px";
+  document.body.appendChild(s); setTimeout(() => s.remove(), 850);
+}
+const relance = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+
 // ---------- Memory ----------
+// 0.10.14 : vraies cartes 3D (dos étoilé), paire trouvée qui rebondit avec des éclats, badge « Combo ×N » sur les paires d'affilée
 function miniMemory(zone) {
   const n = grand() ? 8 : 6, emo = melange(["🐢", "🍕", "🐉", "🦄", "⚡", "🐱", "🚀", "🌈", "🍦", "🎈", "🦊", "🐸"]).slice(0, n);
-  const cartes = melange([...emo, ...emo]); let ouvertes = [], trouvees = 0, coups = 0, bloque = false;
-  zone.innerHTML = `<p class="centre">Retrouve les paires ! <span class="pastille-r"><span id="mm-coups">0</span> coups</span></p><div class="memory" style="grid-template-columns:repeat(4,1fr)">${cartes.map((e, i) => `<button class="mm" data-i="${i}"><span>${e}</span></button>`).join("")}</div>`;
+  const cartes = melange([...emo, ...emo]); let ouvertes = [], trouvees = 0, coups = 0, bloque = false, combo = 0;
+  zone.innerHTML = `<p class="centre mm-haut">Retrouve les paires ! <span class="pastille-r"><span id="mm-coups">0</span> coups</span><span class="combo" id="mm-combo" hidden></span></p>
+    <div class="memory" style="grid-template-columns:repeat(4,1fr)">${cartes.map((e, i) => `<button class="mm" data-i="${i}" aria-label="carte"><span class="mm-in"><span class="mm-dos">${ico("star")}</span><span class="mm-face">${e}</span></span></button>`).join("")}</div>`;
+  const badge = $("#mm-combo");
   zone.querySelectorAll(".mm").forEach(b => b.onclick = () => {
     if (bloque || b.classList.contains("ouverte")) return;
     b.classList.add("ouverte"); ouvertes.push(b);
     if (ouvertes.length < 2) return;
     coups++; $("#mm-coups").textContent = coups;
     const [a, c] = ouvertes; ouvertes = [];
-    if (cartes[a.dataset.i] === cartes[c.dataset.i]) { a.classList.add("ok"); c.classList.add("ok"); if (++trouvees === n) finMini(zone, "memory", n, coups <= 1.6 * n ? 3 : coups <= 2.3 * n ? 2 : 1, coups, `Bravo, en ${coups} coups !`, () => miniMemory(zone)); }
-    else { bloque = true; setTimeout(() => { a.classList.remove("ouverte"); c.classList.remove("ouverte"); bloque = false; }, 800); }
+    if (cartes[a.dataset.i] === cartes[c.dataset.i]) {
+      combo++; setTimeout(() => { a.classList.add("ok"); c.classList.add("ok"); [a, c].forEach(x => eclats(x, ["#2ee59d", "#f5b700", "#38bdf8", "#ff7ad9"], 8)); }, 380);
+      if (combo >= 2) { badge.textContent = `Combo ×${combo} !`; badge.hidden = false; relance(badge, "pop"); }
+      if (++trouvees === n) setTimeout(() => finMini(zone, "memory", n, coups <= 1.6 * n ? 3 : coups <= 2.3 * n ? 2 : 1, coups, `Bravo, en ${coups} coups !`, () => miniMemory(zone)), 900);
+    }
+    else { combo = 0; badge.hidden = true; bloque = true; setTimeout(() => { a.classList.remove("ouverte"); c.classList.remove("ouverte"); bloque = false; }, 900); }
   });
 }
 
@@ -150,17 +176,23 @@ function miniSimon(zone) {
 }
 
 // ---------- Attrape-étoiles ----------
+// 0.10.14 : étoiles à traînée lumineuse, éclats et « +1 » flottant à l'attrape, « −2 » rouge et tremblement sur un nuage
 function miniEtoiles(zone) {
   let score = 0, fin = false, temps = 30;
-  zone.innerHTML = `<p class="centre">Touche les étoiles ⭐, évite les nuages 🌧️ !</p><div class="hud"><span class="pastille-r">⭐ <b id="et-score">0</b></span><span class="pastille-r">${ico("timer")} <b id="et-t">30</b>&nbsp;s</span></div><div class="ciel" id="ciel"></div>`;
+  zone.innerHTML = `<div class="hud2"><span>Score : <b id="et-score">0</b></span><span>${ico("timer")} <b id="et-t">30</b>&nbsp;s</span></div><div class="ciel" id="ciel"></div>`;
   const ciel = $("#ciel");
-  const chrono = setInterval(() => { if (!document.body.contains(ciel)) return clearInterval(chrono); temps--; $("#et-t").textContent = temps; if (temps <= 0) { clearInterval(chrono); fin = true; ciel.innerHTML = ""; const g = grand(); finMini(zone, "etoiles", g ? "g" : "p", score >= (g ? 25 : 18) ? 3 : score >= (g ? 15 : 10) ? 2 : score >= (g ? 5 : 3) ? 1 : 0, score, `Fini ! ${score} étoiles attrapées !`, () => miniEtoiles(zone)); } }, 1000);
+  const chrono = setInterval(() => { if (!document.body.contains(ciel)) return clearInterval(chrono); temps--; $("#et-t").textContent = temps; if (temps <= 5) $("#et-t").parentNode.classList.add("presse"); if (temps <= 0) { clearInterval(chrono); fin = true; ciel.innerHTML = ""; const g = grand(); finMini(zone, "etoiles", g ? "g" : "p", score >= (g ? 25 : 18) ? 3 : score >= (g ? 15 : 10) ? 2 : score >= (g ? 5 : 3) ? 1 : 0, score, `Fini ! ${score} étoiles attrapées !`, () => miniEtoiles(zone)); } }, 1000);
   const tombe = () => {
     if (fin || !document.body.contains(ciel)) return;
     const mauvais = Math.random() < 0.2, d = document.createElement("button");
-    d.className = "tombe"; d.textContent = mauvais ? "🌧️" : pick(["⭐", "🌟", "✨"]);
-    d.style.left = rnd(2, 86) + "%"; d.style.animationDuration = (grand() ? rnd(20, 32) : rnd(28, 42)) / 10 + "s";
-    d.onpointerdown = () => { if (d.dataset.fait) return; d.dataset.fait = 1; score += mauvais ? -2 : 1; score = Math.max(0, score); $("#et-score").textContent = score; d.textContent = mauvais ? "💦" : "💥"; setTimeout(() => d.remove(), 200); };
+    d.className = "tombe " + (mauvais ? "nuage" : "etoile"); d.innerHTML = `<span>${mauvais ? "🌧️" : pick(["⭐", "🌟", "⭐"])}</span>`;
+    d.style.left = rnd(2, 84) + "%"; d.style.animationDuration = (grand() ? rnd(20, 32) : rnd(28, 42)) / 10 + "s";
+    d.onpointerdown = () => {
+      if (d.dataset.fait) return; d.dataset.fait = 1; score = Math.max(0, score + (mauvais ? -2 : 1)); $("#et-score").textContent = score;
+      if (mauvais) { flotte(d, "−2", "moins"); relance(ciel, "secousse"); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {} }
+      else { eclats(d, ["#f5b700", "#ffe27a", "#fff"], 12); flotte(d, "+1"); }
+      d.style.visibility = "hidden"; setTimeout(() => d.remove(), 100);
+    };
     d.addEventListener("animationend", () => d.remove()); ciel.appendChild(d);
     setTimeout(tombe, grand() ? rnd(350, 700) : rnd(550, 950));
   };
@@ -168,6 +200,8 @@ function miniEtoiles(zone) {
 }
 
 // ---------- Labyrinthe ----------
+// 0.10.14 : murs néon en SVG, tortue qui glisse d'une case à l'autre, traînée pointillée, pizza qui pulse,
+// glisser du doigt sur le labyrinthe (en plus des flèches et du clavier), petite secousse contre un mur
 function miniLabyrinthe(zone) {
   const N = grand() ? 11 : 7, mur = Array.from({ length: N }, () => Array.from({ length: N }, () => [1, 1, 1, 1])); // haut droite bas gauche
   const vu = Array.from({ length: N }, () => Array(N).fill(false)), pile = [[0, 0]]; vu[0][0] = true;
@@ -177,18 +211,36 @@ function miniLabyrinthe(zone) {
     if (!v.length) { pile.pop(); continue; }
     const [dy, dx, m, o] = v[0], a = y + dy, b = x + dx; mur[y][x][m] = 0; mur[a][b][o] = 0; vu[a][b] = true; pile.push([a, b]);
   }
-  let py = 0, px = 0; const t0 = Date.now();
-  const dessin = () => {
-    zone.querySelector(".laby").innerHTML = mur.map((l, y) => l.map((m, x) => `<div class="case" style="border-width:${m.map(w => w ? "3px" : "0").join(" ")}">${y === py && x === px ? "🐢" : y === N - 1 && x === N - 1 ? "🍕" : ""}</div>`).join("")).join("");
-  };
-  zone.innerHTML = `<p class="centre">Amène la tortue jusqu'à la pizza !</p><div class="laby" style="grid-template-columns:repeat(${N},1fr)"></div>
-    <div class="fleches"><span></span><button data-d="0" aria-label="haut">${ico("arrow-up")}</button><span></span><button data-d="3" aria-label="gauche">${ico("arrow-left")}</button><button data-d="2" aria-label="bas">${ico("arrow-down")}</button><button data-d="1" aria-label="droite">${ico("arrow-right")}</button></div>`;
+  let segs = "";
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (mur[y][x][0]) segs += `M${x} ${y}H${x + 1}`; if (mur[y][x][3]) segs += `M${x} ${y}V${y + 1}`;
+    if (x === N - 1 && mur[y][x][1]) segs += `M${x + 1} ${y}V${y + 1}`; if (y === N - 1 && mur[y][x][2]) segs += `M${x} ${y + 1}H${x + 1}`;
+  }
+  let py = 0, px = 0, trace = [[0, 0]], fini = false; const t0 = Date.now();
+  const pos = (el, y, x) => { el.style.left = (x + .15) / (N + .3) * 100 + "%"; el.style.top = (y + .15) / (N + .3) * 100 + "%"; };
+  zone.innerHTML = `<p class="centre">Amène la tortue jusqu'à la pizza !</p>
+    <div class="laby2" style="--n:${N}"><svg viewBox="-.15 -.15 ${N + .3} ${N + .3}"><path d="${segs}" class="lb-halo"/><path d="${segs}" class="lb-mur"/><polyline id="lb-trace" class="lb-trace"/></svg>
+      <span class="pion pizza">🍕</span><span class="pion tortue" id="lb-tortue">🐢</span></div>
+    <div class="fleches2"><button data-d="0" style="grid-area:h" aria-label="haut">${ico("arrow-up")}</button><button data-d="3" style="grid-area:g" aria-label="gauche">${ico("arrow-left")}</button><button data-d="1" style="grid-area:d" aria-label="droite">${ico("arrow-right")}</button><button data-d="2" style="grid-area:b" aria-label="bas">${ico("arrow-down")}</button></div>`;
+  const tortue = $("#lb-tortue"), lab = zone.querySelector(".laby2");
+  pos(zone.querySelector(".pizza"), N - 1, N - 1); pos(tortue, 0, 0);
+  const dessin = () => { $("#lb-trace").setAttribute("points", trace.map(([y, x]) => `${x + .5},${y + .5}`).join(" ")); pos(tortue, py, px); };
   const bouge = d => {
-    if (mur[py][px][d]) return; py += D[d][0]; px += D[d][1]; dessin();
-    if (py === N - 1 && px === N - 1) { const s = Math.round((Date.now() - t0) / 1000); finMini(zone, "labyrinthe", N, s <= N * 4 ? 3 : s <= N * 8 ? 2 : 1, s, `Miam, la tortue a trouvé la pizza en ${s} secondes !`, () => miniLabyrinthe(zone)); }
+    if (fini) return;
+    if (mur[py][px][d]) { relance(tortue, "bute"); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} return; }
+    py += D[d][0]; px += D[d][1];
+    const av = trace[trace.length - 2]; if (av && av[0] === py && av[1] === px) trace.pop(); else trace.push([py, px]);   // revenir en arrière efface la traînée
+    if (d === 1) tortue.classList.add("droite"); else if (d === 3) tortue.classList.remove("droite");
+    dessin();
+    if (py === N - 1 && px === N - 1) { fini = true; eclats(tortue, ["#f5b700", "#ff7ad9", "#2ee59d"], 14); const s = Math.round((Date.now() - t0) / 1000); setTimeout(() => finMini(zone, "labyrinthe", N, s <= N * 4 ? 3 : s <= N * 8 ? 2 : 1, s, `Miam, la tortue a trouvé la pizza en ${s} secondes !`, () => miniLabyrinthe(zone)), 450); }
   };
   zone.querySelectorAll("[data-d]").forEach(b => b.onclick = () => bouge(+b.dataset.d));
-  const touches = e => { if (!document.body.contains(zone)) return document.removeEventListener("keydown", touches); const d = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key]; if (d !== undefined) { e.preventDefault(); bouge(d); } };
+  // glisser du doigt : un pas par glissé, et on peut enchaîner sans lever le doigt (un pas tous les ~28 px)
+  let dep = null;
+  lab.onpointerdown = e => { dep = [e.clientX, e.clientY]; lab.setPointerCapture(e.pointerId); };
+  lab.onpointermove = e => { if (!dep) return; const dx = e.clientX - dep[0], dy = e.clientY - dep[1], pas = Math.max(22, lab.clientWidth / N * .8); if (Math.max(Math.abs(dx), Math.abs(dy)) < pas) return; bouge(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); dep = [e.clientX, e.clientY]; };
+  lab.onpointerup = lab.onpointercancel = () => dep = null;
+  const touches = e => { if (!document.body.contains(zone) || !zone.querySelector(".laby2")) return document.removeEventListener("keydown", touches); const d = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 }[e.key]; if (d !== undefined) { e.preventDefault(); bouge(d); } };
   document.addEventListener("keydown", touches);
   dessin();
 }
@@ -243,10 +295,10 @@ function miniChemin(zone) {
   const attendu = () => { let n = 1; trace.forEach(c => { if (nums[c] === n) n++; }); return n; };
   const dessin = () => {
     let s = "";
-    for (let c = 0; c < N * N; c++) { const [y, x] = yx(c); s += `<rect x="${x + .03}" y="${y + .03}" width=".94" height=".94" rx=".12" class="${trace.includes(c) ? "ch-on" : "ch-off"}"/>`; }
-    if (trace.length) s += `<polyline points="${trace.map(centre).join(" ")}" class="ch-ligne"/>`;
-    if (trace.length === 1) { const [y, x] = yx(trace[0]); s += `<circle cx="${x + .5}" cy="${y + .5}" r=".2" fill="var(--vert)"/>`; }
-    for (const [c, n] of Object.entries(nums)) { const [y, x] = yx(+c); s += `<circle cx="${x + .5}" cy="${y + .5}" r=".34" class="ch-num ${trace.includes(+c) ? "fait" : ""}"/><text x="${x + .5}" y="${y + .62}" class="ch-txt">${n}</text>`; }
+    for (let c = 0; c < N * N; c++) { const [y, x] = yx(c), k = trace.indexOf(c); s += `<rect x="${x + .05}" y="${y + .05}" width=".9" height=".9" rx=".16" class="${k >= 0 ? "ch-on" : "ch-off"}" style="--k:${k}"/>`; }
+    if (trace.length) { const pts = trace.map(centre).join(" "); s += `<polyline points="${pts}" class="ch-halo"/><polyline points="${pts}" class="ch-ligne"/>`; }
+    if (trace.length && !gagne()) { const [y, x] = yx(trace[trace.length - 1]); s += `<circle cx="${x + .5}" cy="${y + .5}" r=".3" class="ch-tete"/>`; }   // le bout du chemin, sous le doigt
+    for (const [c, n] of Object.entries(nums)) { const [y, x] = yx(+c); s += `<circle cx="${x + .5}" cy="${y + .5}" r=".32" class="ch-num ${trace.includes(+c) ? "fait" : ""}"/><text x="${x + .5}" y="${y + .63}" class="ch-txt ${trace.includes(+c) ? "fait" : ""}">${n}</text>`; }
     svg.innerHTML = s;
   };
   const gagne = () => trace.length === N * N && attendu() === K + 1;
@@ -260,7 +312,7 @@ function miniChemin(zone) {
     if (attendu() > K) return;                                // le dernier numéro est déjà atteint
     trace.push(c); dessin();
     if (!debut) debut = Date.now();
-    if (gagne()) { suivre = false; const s = Math.round((Date.now() - debut) / 1000); finMini(zone, "chemin", N, s <= 1.5 * N * N ? 3 : s <= 3 * N * N ? 2 : 1, s, `Bravo, grille remplie en ${s} secondes !`, () => miniChemin(zone)); }
+    if (gagne()) { suivre = false; svg.classList.add("gagne"); const s = Math.round((Date.now() - debut) / 1000); setTimeout(() => finMini(zone, "chemin", N, s <= 1.5 * N * N ? 3 : s <= 3 * N * N ? 2 : 1, s, `Bravo, grille remplie en ${s} secondes !`, () => miniChemin(zone)), Math.min(1600, 35 * N * N + 500)); }
     else if (attendu() > K) dire("Il reste des cases vides ! Reviens en arrière et passe partout.");
   };
   const caseSous = e => { const r = svg.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * N), y = Math.floor((e.clientY - r.top) / r.height * N); return x >= 0 && y >= 0 && x < N && y < N ? id(y, x) : null; };
@@ -276,4 +328,103 @@ function miniChemin(zone) {
   $("#ch-annule").onclick = () => { if (!gagne()) { trace.pop(); dessin(); } };
   $("#ch-raz").onclick = () => { if (!gagne()) { trace = []; dessin(); } };
   dessin();
+}
+
+// ---------- Casse-briques (0.10.14) ----------
+// Canvas néon : raquette cyan qui suit le doigt sur toute la zone, balle comète, éclats à chaque brique,
+// capsules bonus (raquette géante, multi-balle, balle lente), 3 vies, niveaux qui s'enchaînent
+function miniCasse(zone) {
+  const g = grand(), COUL = ["#ff4d6d", "#f5b700", "#5ff0b4", "#3b8bff", "#b45cff", "#ff8a3d"];
+  zone.innerHTML = `<div class="hud2"><span>Score : <b id="cb-score">0</b></span><span id="cb-vies"></span></div><div class="casse"><canvas id="cb"></canvas></div>`;
+  const cv = $("#cb"), cx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1;
+  const r0 = cv.getBoundingClientRect(), W = r0.width, H = r0.height; cv.width = W * dpr; cv.height = H * dpr; cx.scale(dpr, dpr);
+  const k = W / 360, R = 7 * k, PH = 12 * k, PY = H - 34 * k;
+  let score = 0, vies = 3, niveau = 1, briques = [], balles = [], caps = [], parts = [], fini = false, colle = true;
+  let px = W / 2, pw0 = (g ? .22 : .28) * W, pw = pw0, geantJusqua = 0, lentJusqua = 0, dernier = performance.now();
+  const vitesse = () => (g ? 330 : 260) * k * (1 + .1 * (niveau - 1)) * (performance.now() < lentJusqua ? .6 : 1);
+  const majHud = () => { $("#cb-score").textContent = score; $("#cb-vies").innerHTML = "❤️".repeat(vies) + `<span class="perdu">${"🖤".repeat(3 - vies)}</span>`; };
+  const niveauNeuf = () => {
+    const lignes = Math.min(7, (g ? 5 : 4) + niveau - 1), col = 6, m = 16 * k, gap = 6 * k, bw = (W - 2 * m - gap * (col - 1)) / col, bh = 18 * k;
+    briques = [];
+    for (let l = 0; l < lignes; l++) for (let c = 0; c < col; c++) if (niveau === 1 || Math.random() > .12)
+      briques.push({ x: m + c * (bw + gap), y: 22 * k + l * (bh + gap), w: bw, h: bh, c: COUL[l % COUL.length], cap: Math.random() < (g ? .12 : .18) });
+  };
+  const surRaquette = () => { balles = [{ x: px, y: PY - R - 1, vx: 0, vy: 0, t: [] }]; colle = true; };
+  const lance = () => { if (!colle || fini) return; colle = false; const a = (Math.random() - .5) * .8, v = vitesse(); balles.forEach(b => { b.vx = v * Math.sin(a); b.vy = -v * Math.cos(a); }); };
+  // la raquette suit le doigt n'importe où dans la zone ; toucher lance la balle
+  const suit = e => { const r = cv.getBoundingClientRect(); px = Math.max(pw / 2, Math.min(W - pw / 2, e.clientX - r.left)); };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); suit(e); }; cv.onpointermove = suit; cv.onpointerup = () => lance();
+  const eclate = (x, y, c, n = 10) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = rnd(60, 180) * k; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c, v: 1 }); } };
+  const bonus = t => {
+    if (t === "geant") { geantJusqua = performance.now() + 10000; }
+    else if (t === "lent") { lentJusqua = performance.now() + 8000; balles.forEach(b => { const n = Math.hypot(b.vx, b.vy) || 1, v = vitesse(); b.vx *= v / n; b.vy *= v / n; }); }
+    else if (t === "multi" && !colle) { const b = balles[0]; if (b) for (const a of [-.5, .5]) { const v = vitesse(), ang = Math.atan2(b.vx, -b.vy) + a; balles.push({ x: b.x, y: b.y, vx: v * Math.sin(ang), vy: -v * Math.cos(ang), t: [] }); } }
+  };
+  const CAP = { geant: ["#2ee59d", "↔"], multi: ["#38bdf8", "×3"], lent: ["#ff7ad9", "🐢"] };
+  const finPartie = () => {
+    fini = true; const e = score >= (g ? 450 : 300) ? 3 : score >= (g ? 220 : 150) ? 2 : score >= (g ? 60 : 40) ? 1 : 0;
+    setTimeout(() => finMini(zone, "casse", g ? "g" : "p", e, score, `Partie finie ! ${score} points (niveau ${niveau})`, () => miniCasse(zone)), 500);
+  };
+  const pas = dt => {
+    const now = performance.now(); pw += ((now < geantJusqua ? pw0 * 1.6 : pw0) - pw) * Math.min(1, dt * 8);
+    px = Math.max(pw / 2, Math.min(W - pw / 2, px));
+    if (colle) balles.forEach(b => { b.x = px; b.y = PY - R - 1; });
+    // vitesse cible (balle lente qui se termine)
+    if (!colle) balles.forEach(b => { const n = Math.hypot(b.vx, b.vy) || 1, v = vitesse(); if (Math.abs(n - v) > 1) { const f = n + (v - n) * Math.min(1, dt * 3); b.vx *= f / n; b.vy *= f / n; } });
+    for (const b of balles) {
+      if (colle) continue;
+      b.t.push([b.x, b.y]); if (b.t.length > 12) b.t.shift();
+      const sub = 3; for (let s = 0; s < sub; s++) {
+        b.x += b.vx * dt / sub; b.y += b.vy * dt / sub;
+        if (b.x < R) { b.x = R; b.vx = Math.abs(b.vx); } if (b.x > W - R) { b.x = W - R; b.vx = -Math.abs(b.vx); } if (b.y < R) { b.y = R; b.vy = Math.abs(b.vy); }
+        if (b.vy > 0 && b.y + R >= PY && b.y + R <= PY + PH + 8 * k && Math.abs(b.x - px) <= pw / 2 + R) {      // raquette : l'angle dépend de l'endroit touché
+          const o = Math.max(-1, Math.min(1, (b.x - px) / (pw / 2))), v = Math.hypot(b.vx, b.vy), a = o * 1.05;
+          b.vx = v * Math.sin(a); b.vy = -v * Math.cos(a); b.y = PY - R;
+        }
+        for (let i = 0; i < briques.length; i++) {
+          const q = briques[i], nx = Math.max(q.x, Math.min(b.x, q.x + q.w)), ny = Math.max(q.y, Math.min(b.y, q.y + q.h));
+          if ((b.x - nx) ** 2 + (b.y - ny) ** 2 > R * R) continue;
+          const ox = Math.min(b.x + R - q.x, q.x + q.w - (b.x - R)), oy = Math.min(b.y + R - q.y, q.y + q.h - (b.y - R));
+          if (ox < oy) b.vx = b.x < q.x + q.w / 2 ? -Math.abs(b.vx) : Math.abs(b.vx); else b.vy = b.y < q.y + q.h / 2 ? -Math.abs(b.vy) : Math.abs(b.vy);
+          briques.splice(i, 1); score += 10; majHud(); eclate(q.x + q.w / 2, q.y + q.h / 2, q.c);
+          if (q.cap) caps.push({ x: q.x + q.w / 2, y: q.y + q.h / 2, t: pick(g ? ["geant", "multi", "multi", "lent"] : ["geant", "multi", "lent", "lent"]) });
+          break;
+        }
+      }
+    }
+    const avant = balles.length; balles = balles.filter(b => b.y < H + R * 2);
+    if (avant && !balles.length) { vies--; majHud(); try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} cv.parentNode.classList.remove("secousse"); void cv.offsetWidth; cv.parentNode.classList.add("secousse"); if (vies <= 0) return finPartie(); geantJusqua = lentJusqua = 0; caps = []; surRaquette(); }
+    caps.forEach(c => c.y += 130 * k * dt);
+    caps = caps.filter(c => { if (c.y > PY - 8 * k && c.y < PY + PH + 8 * k && Math.abs(c.x - px) < pw / 2 + 10 * k) { bonus(c.t); eclate(c.x, PY, CAP[c.t][0], 14); return false; } return c.y < H + 20; });
+    parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * k * dt; p.v -= dt * 1.8; }); parts = parts.filter(p => p.v > 0);
+    if (!briques.length && !fini) { score += 50; niveau++; majHud(); pluie(["⭐", "✨"], 8); dire(`Niveau ${niveau} !`); niveauNeuf(); caps = []; surRaquette(); }
+  };
+  const pilule = (x, y, w, h, r) => { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); };
+  const dessine = () => {
+    cx.clearRect(0, 0, W, H);
+    for (const q of briques) {
+      cx.shadowColor = q.c; cx.shadowBlur = 12 * k; cx.fillStyle = q.c + "cc"; pilule(q.x, q.y, q.w, q.h, 5 * k); cx.fill();
+      cx.shadowBlur = 0; cx.fillStyle = "rgba(255,255,255,.35)"; pilule(q.x + 4 * k, q.y + 3 * k, q.w - 8 * k, q.h * .3, 3 * k); cx.fill();
+      if (q.cap) { cx.fillStyle = "rgba(255,255,255,.8)"; cx.beginPath(); cx.arc(q.x + q.w / 2, q.y + q.h * .6, 2.2 * k, 0, 6.28); cx.fill(); }
+    }
+    for (const c of caps) { const [col, t] = CAP[c.t]; cx.shadowColor = col; cx.shadowBlur = 14 * k; cx.fillStyle = col; pilule(c.x - 13 * k, c.y - 8 * k, 26 * k, 16 * k, 8 * k); cx.fill(); cx.shadowBlur = 0; cx.fillStyle = "#0b0e1f"; cx.font = `900 ${10 * k}px Nunito, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(t, c.x, c.y + .5); }
+    for (const p of parts) { cx.globalAlpha = Math.max(0, p.v); cx.fillStyle = p.c; cx.fillRect(p.x - 2 * k, p.y - 2 * k, 4 * k, 4 * k); } cx.globalAlpha = 1;
+    // raquette cyan
+    cx.shadowColor = "#22e1ff"; cx.shadowBlur = 18 * k; cx.fillStyle = "#22d3ee"; pilule(px - pw / 2, PY, pw, PH, PH / 2); cx.fill();
+    cx.shadowBlur = 0; cx.fillStyle = "rgba(255,255,255,.55)"; pilule(px - pw / 2 + 6 * k, PY + 2 * k, pw - 12 * k, PH * .3, 3 * k); cx.fill();
+    // balles comètes
+    const lente = performance.now() < lentJusqua;
+    for (const b of balles) {
+      b.t.forEach(([x, y], i) => { const f = (i + 1) / b.t.length; cx.globalAlpha = f * .45; cx.fillStyle = lente ? "#ff7ad9" : "#f5b700"; cx.beginPath(); cx.arc(x, y, R * f, 0, 6.28); cx.fill(); });
+      cx.globalAlpha = 1; cx.shadowColor = lente ? "#ff7ad9" : "#ffd257"; cx.shadowBlur = 20 * k; cx.fillStyle = "#fff6d6"; cx.beginPath(); cx.arc(b.x, b.y, R, 0, 6.28); cx.fill(); cx.shadowBlur = 0;
+    }
+    if (colle && !fini) { cx.fillStyle = "rgba(255,255,255,.75)"; cx.font = `800 ${15 * k}px Nunito, sans-serif`; cx.textAlign = "center"; cx.fillText("Touche pour lancer !", W / 2, PY - 46 * k); }
+  };
+  const boucle = t => {
+    if (!document.body.contains(cv)) return;
+    const dt = Math.min(.033, (t - dernier) / 1000); dernier = t;
+    if (!fini) pas(dt); dessine();
+    if (!fini || parts.length) requestAnimationFrame(boucle);
+  };
+  niveauNeuf(); surRaquette(); majHud(); requestAnimationFrame(t => { dernier = t; boucle(t); });
 }
