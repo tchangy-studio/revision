@@ -391,3 +391,6 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none}
 
 /* 0.10.21 : fin de mini-jeu — « Changer de jeu » en bouton principal, « Rejouer » en simple contour discret */
 .mini-act .discret{width:auto;align-self:center;margin:10px 0 2px;padding:8px 18px;font-size:1rem;background:transparent;color:rgba(255,255,255,.75);border:2px solid rgba(255,255,255,.28);border-radius:999px;box-shadow:none}
+/* 0.10.22 : « Parents » sous le classement (plus à côté) ; classement de la récré décollé des tuiles de jeux */
+.bas-accueil{flex-direction:column;gap:14px}
+#mini-classement{margin-top:22px}

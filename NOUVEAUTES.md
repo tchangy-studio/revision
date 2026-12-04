@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.22 — 04/12/2026
+- « Qui joue ? » : le bouton « Parents » passe sous « Classement de la semaine » au lieu d'être à côté.
+- Récré : le classement de la semaine ne mord plus sur la dernière rangée de jeux.
+
 ## 0.10.21 — 04/12/2026
 - Une partie commencée se termine : après « C'est parti », plus de bouton retour, et le geste « retour » de la tablette est rattrapé (« Termine ta partie d'abord »), même si tout est faux. Le retour revient sur l'écran de fin.
 - Fin d'un mini-jeu de la récré : « Changer de jeu » devient le gros bouton, « Rejouer » passe en petit bouton discret en dessous.
