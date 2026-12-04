@@ -474,7 +474,7 @@ function celebrerNiveau(r) {
 // fonds d'écran : dégradé + petit motif d'émojis en filigrane
 const motif = e => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><text x='10' y='40' font-size='26' opacity='.16'>${e}</text><text x='70' y='100' font-size='22' opacity='.12'>${e}</text></svg>`)}")`;
 const FONDS = {
-  nuit: { nom: "Nuit étoilée", fond: "radial-gradient(circle at 20% 0%,#3b2a8f 0,#1e1650 55%)", e: "✨" },
+  nuit: { nom: "Nuit étoilée", fond: "radial-gradient(circle at 20% 0%,#3b2a8f 0,#1e1650 55%)", e: "✨", img: "nuit" },
   ocean: { nom: "Océan", fond: "linear-gradient(180deg,#0a4f8a,#06253f)", e: "🐠" },
   jungle: { nom: "Jungle", fond: "linear-gradient(180deg,#1f6b3a,#0b2e19)", e: "🌿" },
   bonbons: { nom: "Bonbons", fond: "linear-gradient(160deg,#b8327a,#5a1a6b)", e: "🍬" },
@@ -520,12 +520,19 @@ function animerFond(id, p) {
     d.appendChild(s);
   }
 }
+const FONDS_BASE = AV_BASE.replace(/avatars\/$/, "fonds/");
+function coucheImg() { let d = document.getElementById("fond-img"); if (!d) { d = document.createElement("div"); d.id = "fond-img"; document.body.prepend(d); } return d; }
 function appliquerFond(id) {
   const p = fondPerso(id);
+  if (p) { coucheImg().style.backgroundImage = ""; document.documentElement.style.background = ""; }
   animerFond(id, p);
   if (p) { document.body.style.background = /\.(mp4|webm)$/.test(p.image) ? "#1e1650" : `linear-gradient(rgba(20,12,60,.35),rgba(20,12,60,.55)), url("${p.image}") center / cover no-repeat, #1e1650`; document.body.style.backgroundAttachment = "fixed"; return; }
   const f = FONDS[id] || FONDS.nuit;
-  document.body.style.background = id && FONDS[id] ? `${motif(f.e)}, ${f.fond}` : "";
+  // 0.10.24 : fonds illustrés — l'image est sur un calque fixe (background-attachment:fixed ne marche pas sur Android)
+  coucheImg().style.backgroundImage = id && FONDS[id] && f.img ? `linear-gradient(rgba(10,8,40,.28),rgba(10,8,40,.42)), url("${FONDS_BASE}${f.img}.webp")` : "";
+  // le fond de <body> se peindrait par-dessus le calque : avec une image, la couleur passe sur <html> et <body> devient transparent
+  document.documentElement.style.background = id && FONDS[id] && f.img ? f.fond : "";
+  document.body.style.background = id && FONDS[id] ? (f.img ? "transparent" : `${motif(f.e)}, ${f.fond}`) : "";
   document.body.style.backgroundAttachment = "fixed";
 }
 function avatars() {
@@ -540,8 +547,8 @@ function avatars() {
       <span class="fe">${ok ? (/\.(mp4|webm)$/.test(p.image) ? "🎬" : "") : `<span class="cadenas">${ico("lock")}</span>`}</span><span class="fond-nom">${p.nom}</span>${ok ? "" : `<small>niveau ${p.niveau}</small>`}</button>`; }).join("");
   ecran.innerHTML += `<p class="section">Mes fonds d'écran</p><div class="fonds">${perso}${ORDRE_FONDS.map(id => [id, FONDS[id]]).map(([id, f]) => {
       const ok = (enfant.fonds_debloques || ["nuit"]).includes(id), niv = (enfant.fonds_niveaux || {})[id] || 1;
-      return `<button class="fond-choix ${ok ? "" : "verrou"} ${id === enfant.fond ? "sel" : ""}" data-f="${id}" ${ok ? "" : "disabled"} style="background:${motif(f.e).replace(/"/g, "&quot;")}, ${f.fond}">
-        <span class="fe">${ok ? f.e : `<span class="cadenas">${ico("lock")}</span>`}</span><span class="fond-nom">${f.nom}</span>${ok ? "" : `<small>niveau ${niv}</small>`}</button>`; }).join("")}</div>`;
+      return `<button class="fond-choix ${ok ? "" : "verrou"} ${id === enfant.fond ? "sel" : ""} ${f.img ? "illu" : ""}" data-f="${id}" ${ok ? "" : "disabled"} style="background:${f.img ? `url('${FONDS_BASE}${f.img}_v.webp') center / cover, ${f.fond}` : `${motif(f.e).replace(/"/g, "&quot;")}, ${f.fond}`}">
+        <span class="fe">${ok ? (f.img ? "" : f.e) : `<span class="cadenas">${ico("lock")}</span>`}</span><span class="fond-nom">${f.nom}</span>${ok ? "" : `<small>niveau ${niv}</small>`}</button>`; }).join("")}</div>`;
   ecran.querySelectorAll("[data-a]:not([disabled])").forEach(b => b.onclick = async () => { enfant = await api("/api/avatar", { enfant: enfant.id, avatar: b.dataset.a }); titre.innerHTML = titreProfil(enfant); avatars(); pluie([enfant.avatar], 10); });
   ecran.querySelectorAll("[data-f]:not([disabled])").forEach(b => b.onclick = async () => { enfant = await api("/api/fond", { enfant: enfant.id, fond: b.dataset.f }); appliquerFond(enfant.fond); avatars(); pluie([FONDS[enfant.fond] ? FONDS[enfant.fond].e : "🌟"], 10); });
 }

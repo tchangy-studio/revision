@@ -402,3 +402,15 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none}
 .avatars button .av-img{width:1.3em;height:1.3em}
 .avatars button.verrou .av-img{filter:grayscale(1) brightness(.55);opacity:.7}
 .nf-img{width:100%;height:100%;object-fit:contain}
+
+/* 0.10.24 : fonds illustrés (calque fixe) et cartes de fonds façon maquette : 2 colonnes, pastilles, cadenas rond, cadre doré */
+#fond-img{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center top;background-repeat:no-repeat;pointer-events:none}
+.fonds{grid-template-columns:repeat(2,1fr);gap:16px}
+.fond-choix{height:auto;aspect-ratio:1.75;border-radius:22px;border:4px solid transparent;gap:8px;justify-content:center;overflow:hidden;position:relative}
+.fond-choix.sel{border-color:var(--jaune);box-shadow:0 0 0 2px #0006,0 0 18px #ffc83d66}
+.fond-choix .fe:empty{display:none}
+.fond-choix .fond-nom{background:rgba(15,18,40,.72);border-radius:14px;padding:4px 14px;font-size:1.15rem}
+.fond-choix small{background:rgba(15,18,40,.72);border-radius:12px;padding:2px 12px;font-size:.95rem;opacity:1}
+.fond-choix .cadenas{width:46px;height:46px;background:rgba(15,18,40,.6)}
+.fond-choix.illu.verrou::after{content:"";position:absolute;inset:0;background:rgba(10,10,30,.18);pointer-events:none}
+@media (min-width:900px){.fonds{grid-template-columns:repeat(3,1fr)}}

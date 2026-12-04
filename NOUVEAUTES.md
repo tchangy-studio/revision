@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.24 — 04/12/2026
+- Fonds d'écran illustrés : le premier, « Nuit étoilée » (forêt, lanternes et ciel étoilé), est un vrai dessin derrière l'appli ; les autres suivront.
+- Page « Avatars et fonds » : les fonds en grandes cartes sur 2 colonnes, avec le nom et le niveau en pastilles, un cadenas rond et un cadre doré sur le fond choisi.
+
 ## 0.10.23 — 04/12/2026
 - Avatars illustrés : les 16 avatars sont maintenant de vrais dessins (poussin, chat, chien, renard, panda…) à la place des emojis, partout (« Qui joue ? », en-tête, avatars, classements, récré, passage de niveau).
 - 4 nouveaux avatars à débloquer après la couronne : singe, chat fêtard, lapin et cochon (niveaux 17 à 20).

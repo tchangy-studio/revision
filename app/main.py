@@ -1270,7 +1270,7 @@ def service_worker():
     pol = os.path.join(ici, "static", "polices")
     if os.path.isdir(pol):
         urls += ["/static/polices/" + f for f in sorted(os.listdir(pol)) if f.endswith(".woff2")]
-    for sous in ("recre", "avatars"):   # 0.10.15 : images des mini-jeux ; 0.10.23 : avatars illustrés
+    for sous in ("recre", "avatars", "fonds"):   # 0.10.15 : images des mini-jeux ; 0.10.23 : avatars illustrés
         img = os.path.join(ici, "static", "img", sous)
         if os.path.isdir(img):
             urls += [f"/static/img/{sous}/" + f for f in sorted(os.listdir(img)) if f.endswith(".webp")]
