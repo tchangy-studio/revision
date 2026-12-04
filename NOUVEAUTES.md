@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.18 — 04/12/2026
+- Espace enfants : plus de surlignage de texte ni de menu « appui long » (Copier, Dictionnaire, Google Lens…) quand on laisse le doigt appuyé. Les champs de saisie restent normaux.
+
 ## 0.10.17 — 04/12/2026
 - Nouveau mini-jeu dans la récré : le Morpion contre l'ordi (idée de Raphaël). Croix cyan contre ronds roses, un petit robot qui réfléchit, rit ou boude, un trait laser sur la ligne gagnante. Trois adversaires : Facile, Moyen et Imbattable (contre lui, le match nul est déjà une victoire). Le score des manches est gardé pendant la récré et le record compte les victoires d'affilée.
 

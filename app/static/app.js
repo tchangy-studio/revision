@@ -613,3 +613,7 @@ function pluie(emojis, n) {
 }
 
 pile = [accueil]; accueil().catch(e => { ecran.innerHTML = `<p>Erreur de connexion : ${e.message}</p>`; });
+
+// 0.10.18 : appui long sans menu contextuel (sauf dans les champs de saisie)
+document.addEventListener("contextmenu", e => { if (!e.target.closest("input,textarea,[contenteditable]")) e.preventDefault(); });
+document.addEventListener("selectstart", e => { if (!e.target.closest || !e.target.closest("input,textarea,[contenteditable]")) e.preventDefault(); });
