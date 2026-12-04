@@ -61,7 +61,7 @@
     { id: "figurine", nom: "Figurine", ico: "🦖", prix: 200, grammes: 40 }, { id: "gros_jouet", nom: "Gros jouet articulé", ico: "🐉", prix: 350, grammes: 150 }];
   const FONDS = [["nuit", 1], ["ocean", 2], ["jungle", 3], ["bonbons", 4], ["orage", 5], ["espace", 6], ["champignons", 7], ["coucher", 8], ["cubes", 9], ["neige", 10], ["sorciers", 11], ["lave", 12],
     ["concert", 13], ["arcenciel", 14], ["tambours", 15], ["ninja", 16], ["vaisseaux", 17], ["galaxie", 18], ["royal", 20]];
-  const AVATARS = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑"];
+  const AVATARS = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑", "🐵", "🥳", "🐰", "🐷"];
   const VIDE = () => ({ format: 1, joueurs: [], catalogue: CATALOGUE_DEFAUT, reglages: {}, fonds_perso: [], parent: {}, xp: [], achat: [], profil: {}, fond: {}, recre: {}, temps: {}, mini: [], parties: [], seq: 0 });
   const IMAGES_CODE = [["chien", "🐶", "chien"], ["chat", "🐱", "chat"], ["lion", "🦁", "lion"], ["grenouille", "🐸", "grenouille"], ["fraise", "🍓", "fraise"],
     ["banane", "🍌", "banane"], ["voiture", "🚗", "voiture"], ["fusee", "🚀", "fusée"], ["ballon", "⚽", "ballon"]], CODES_OK = new Set(IMAGES_CODE.map(x => x[0]));

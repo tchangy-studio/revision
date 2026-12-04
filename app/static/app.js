@@ -108,7 +108,7 @@ async function accueil() {
   ecran.innerHTML = `<div class="grille profils">${enfants.map(e => {
       const bloque = e.temps && e.temps.bloque && e.niveau_scolaire !== "TOUS";
       return `<button class="carte enfant ${bloque ? "hors" : ""}" data-id="${e.id}">${bloque ? `<span class="coin">${ico(e.temps.raison === "plage" ? "moon" : "clock")}</span>` : ""}
-      <div class="av-rond" style="--p:${100 - Math.min(100, e.xp_niveau_suivant)}"><span>${e.avatar}</span><b class="niv">Niv. ${e.niveau}</b></div>
+      <div class="av-rond" style="--p:${100 - Math.min(100, e.xp_niveau_suivant)}"><span>${avImg(e.avatar)}</span><b class="niv">Niv. ${e.niveau}</b></div>
       <div class="nom">${e.nom}</div>
       <div class="info">${e.code_actif ? ico("lock") + " " : ""}${e.xp_semaine} XP cette semaine</div>
       ${bloque ? `<div class="etat">${e.temps.raison === "plage" ? "pas maintenant" : "fini pour aujourd'hui"}</div>` : ""}
@@ -125,7 +125,7 @@ const IMAGES_CODE = [["chien", "🐶", "chien"], ["chat", "🐱", "chat"], ["lio
 function codeSecret(e) {
   const IM = CONFIG.images_code || IMAGES_CODE; let choix = [];
   nav(() => {
-    choix = []; titre.textContent = `${e.avatar} ${e.nom}`;
+    choix = []; titre.innerHTML = titreProfil(e);
     ecran.innerHTML = `<div class="carte code-secret"><h2>🔐 Ton code secret</h2><p>Touche tes deux images secrètes</p>
       <div class="code-cases"><span class="code-case" id="cc0"></span><span class="code-case" id="cc1"></span></div>
       <div class="code-grille">${IM.map(([id, emo]) => `<button class="rep img" data-c="${id}">${emo}</button>`).join("")}</div>
@@ -163,7 +163,7 @@ async function entrer(e) {
 function finTemps() {
   const t = tempsEtat || {}, plage = t.raison === "plage", h = x => String(x || "").replace(":", " h ").replace(/ h 00$/, " h");
   laisserEteindre(); badge.hidden = true;
-  titre.textContent = enfant ? `${enfant.avatar} ${enfant.nom}` : "RéviXP";
+  titre.innerHTML = titreProfil(enfant);
   ecran.innerHTML = `<div class="fin carte"><div class="gros">${plage ? "🌙" : "⏰"}</div>
     <h2>${plage ? "Ce n'est pas l'heure de jouer" : "C'est fini pour aujourd'hui !"}</h2>
     <p>${plage ? `RéviXP est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "Tu as bien travaillé ! Va jouer, lire ou dessiner, et reviens demain."}</p>
@@ -192,7 +192,7 @@ setInterval(() => { if (document.visibilityState === "visible" && enfant && pile
 const COULEUR_CAT = { sons: "#ff8a5c", francais: "#ff6b8b", nombres: "#38bdf8", problemes: "#2ee59d", anglais: "#a78bfa", monde: "#2dd4bf" };
 function pageEnfant() {
   if (enfantSurTablette() && tempsEtat && tempsEtat.bloque) { pile = [accueil, finTemps]; return afficher(finTemps); }
-  titre.textContent = `${enfant.avatar} ${enfant.nom}`; majBadge(); appliquerFond(enfant.fond);
+  titre.innerHTML = titreProfil(enfant); majBadge(); appliquerFond(enfant.fond);
   const jeux = Object.entries(JEUX).filter(([, j]) => enfant.niveau_scolaire === "TOUS" || [].concat(j.niveau).includes(enfant.niveau_scolaire));
   ecran.innerHTML = `<div class="carte tirelire"><span class="ico">🐷</span><div><b>Mes pièces de platine : ${eur(enfant.tirelire)}</b>
       <div class="info">Gagné aujourd'hui : ${eur(enfant.gagne_jour)} sur ${eur(enfant.max_jour)} maximum</div>
@@ -200,7 +200,7 @@ function pageEnfant() {
       <div class="info" style="margin-top:8px">Révisions du jour : ${Math.min(enfant.xp_quiz_jour, enfant.xp_max_jour)} / ${enfant.xp_max_jour} XP · 🎮 récré à ${enfant.xp_objectif_jour} XP</div>
       <div class="barre repere" style="--obj:${100 * enfant.xp_objectif_jour / enfant.xp_max_jour}%"><div style="width:${Math.min(100, 100 * enfant.xp_quiz_jour / enfant.xp_max_jour)}%;background:linear-gradient(90deg,var(--bleu),var(--vert))"></div></div></div></div>
     <div class="raccourcis"><button class="carte rac" id="b-bo">${ico("shopping-bag")}<span>Boutique</span></button>
-      <button class="carte rac" id="b-av"><span class="rac-av">${enfant.avatar}</span><span>Avatars</span></button>
+      <button class="carte rac" id="b-av"><span class="rac-av">${avImg(enfant.avatar)}</span><span>Avatars</span></button>
       <button class="carte rac" id="b-hi">${ico("scroll-text")}<span>Mes points</span></button></div>
     <button class="carte recre ${enfant.recre_libre || enfant.xp_quiz_jour >= enfant.xp_objectif_jour ? "ouverte" : ""}" id="b-recre">${enfant.recre_libre ? imgR("recre", "rec-ico") + " <b>Récré illimitée</b> <small>· compte de test</small>"
       : enfant.xp_quiz_jour >= enfant.xp_objectif_jour
@@ -412,7 +412,7 @@ async function fin(k, res, vit, bonus = {}) {
 }
 
 // 0.10.16 : passage de niveau en carte de fête par-dessus la fin de partie (nouvel avatar sur son socle, gains, fanfare)
-const NOM_AV = { "🐣": "Poussin", "🐱": "Chat", "🐶": "Chien", "🦊": "Renard", "🐼": "Panda", "🐨": "Koala", "🐯": "Tigre", "🦁": "Lion", "🐸": "Grenouille", "🐙": "Pieuvre", "🦄": "Licorne", "🐲": "Dragon", "🦖": "Dino", "🚀": "Fusée", "🤖": "Robot", "👑": "Couronne" };
+const NOM_AV = { "🐣": "Poussin", "🐱": "Chat", "🐶": "Chien", "🦊": "Renard", "🐼": "Panda", "🐨": "Koala", "🐯": "Tigre", "🦁": "Lion", "🐸": "Grenouille", "🐙": "Pieuvre", "🦄": "Licorne", "🐲": "Dragon", "🦖": "Dino", "🚀": "Fusée", "🤖": "Robot", "👑": "Couronne", "🐵": "Singe", "🥳": "Chat fêtard", "🐰": "Lapin", "🐷": "Cochon" };
 const IMG_AV = { "🐱": "chat", "🦊": "renard", "🐸": "grenouille", "🐲": "dragon", "🚀": "fusee", "👑": "couronne" };   // ceux qui ont une illustration
 function fanfare() {
   try {
@@ -449,7 +449,7 @@ function animerFetard(o) {
 function celebrerNiveau(r) {
   document.querySelectorAll(".niveau-fete").forEach(x => x.remove());
   const av = (enfant.avatars_debloques || []).slice(-1)[0], nom = NOM_AV[av] || "";
-  const visuel = av ? (IMG_AV[av] && typeof imgR === "function" ? imgR(IMG_AV[av], "nf-img") : `<span class="nf-emo">${av}</span>`) : "";
+  const visuel = av ? (AV_FICHIER[av] ? avImg(av, "nf-img") : `<span class="nf-emo">${av}</span>`) : "";
   const o = document.createElement("div"); o.className = "niveau-fete";
   o.innerHTML = `<div class="nf-carte"><div class="nf-fete" title="Touche-moi !">${fetard()}</div>
       <div class="nf-plus">Tu montes d'un niveau</div><div class="nf-niv">NIVEAU ${enfant.niveau} !</div>
@@ -530,9 +530,9 @@ function appliquerFond(id) {
 }
 function avatars() {
   ecran.innerHTML = `<p class="section">Gagne des XP pour débloquer de nouveaux avatars (un tous les 100 XP).</p>
-    <div class="avatars">${["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑"].map(a => {
+    <div class="avatars">${AV_LISTE.map(a => {
       const ok = enfant.avatars_debloques.includes(a);
-      return `<button class="${ok ? "" : "verrou"} ${a === enfant.avatar ? "sel" : ""}" data-a="${a}" ${ok ? "" : "disabled"}>${a}</button>`; }).join("")}</div>
+      return `<button class="${ok ? "" : "verrou"} ${a === enfant.avatar ? "sel" : ""}" data-a="${a}" ${ok ? "" : "disabled"}>${avImg(a)}</button>`; }).join("")}</div>
     <p style="text-align:center">Encore <b>${enfant.xp_niveau_suivant} XP</b> pour le prochain !</p>`;
   const perso = (enfant.fonds_perso || []).map(p => {
     const ok = (enfant.fonds_debloques || []).includes(p.id);
@@ -542,7 +542,7 @@ function avatars() {
       const ok = (enfant.fonds_debloques || ["nuit"]).includes(id), niv = (enfant.fonds_niveaux || {})[id] || 1;
       return `<button class="fond-choix ${ok ? "" : "verrou"} ${id === enfant.fond ? "sel" : ""}" data-f="${id}" ${ok ? "" : "disabled"} style="background:${motif(f.e).replace(/"/g, "&quot;")}, ${f.fond}">
         <span class="fe">${ok ? f.e : `<span class="cadenas">${ico("lock")}</span>`}</span><span class="fond-nom">${f.nom}</span>${ok ? "" : `<small>niveau ${niv}</small>`}</button>`; }).join("")}</div>`;
-  ecran.querySelectorAll("[data-a]:not([disabled])").forEach(b => b.onclick = async () => { enfant = await api("/api/avatar", { enfant: enfant.id, avatar: b.dataset.a }); titre.textContent = `${enfant.avatar} ${enfant.nom}`; avatars(); pluie([enfant.avatar], 10); });
+  ecran.querySelectorAll("[data-a]:not([disabled])").forEach(b => b.onclick = async () => { enfant = await api("/api/avatar", { enfant: enfant.id, avatar: b.dataset.a }); titre.innerHTML = titreProfil(enfant); avatars(); pluie([enfant.avatar], 10); });
   ecran.querySelectorAll("[data-f]:not([disabled])").forEach(b => b.onclick = async () => { enfant = await api("/api/fond", { enfant: enfant.id, fond: b.dataset.f }); appliquerFond(enfant.fond); avatars(); pluie([FONDS[enfant.fond] ? FONDS[enfant.fond].e : "🌟"], 10); });
 }
 
@@ -557,11 +557,11 @@ async function classement() {
   const l = (await api("/api/enfants")).filter(e => !e.test).sort((a, b) => b.xp_semaine - a.xp_semaine);
   // 0.10.6 : vrai podium (2e · 1er · 3e) avec marches dorée, argentée et bronze, puis la liste complète
   const med = ["🥇", "🥈", "🥉"], cls = ["or", "argent", "bronze"], rang = ["1<sup>er</sup>", "2<sup>e</sup>", "3<sup>e</sup>"];
-  const place = i => l[i] ? `<div class="pod ${cls[i]}"><div class="pod-av"><span>${l[i].avatar}</span><i>${med[i]}</i></div>
+  const place = i => l[i] ? `<div class="pod ${cls[i]}"><div class="pod-av"><span>${avImg(l[i].avatar)}</span><i>${med[i]}</i></div>
       <b class="pod-nom">${l[i].nom}</b><div class="pod-xp">${l[i].xp_semaine} XP</div><div class="marche">${rang[i]}</div></div>` : "";
   ecran.innerHTML = `<div class="podium2">${place(1)}${place(0)}${place(2)}</div>
     <p class="pod-note">Classement de la semaine · remis à zéro chaque lundi</p>
-    <div class="carte cl-liste">${l.map((e, i) => `<div class="cl-l ${cls[i] || ""}"><span class="cl-r">${i + 1}</span><span class="cl-a">${e.avatar}</span>
+    <div class="carte cl-liste">${l.map((e, i) => `<div class="cl-l ${cls[i] || ""}"><span class="cl-r">${i + 1}</span><span class="cl-a">${avImg(e.avatar)}</span>
       <b>${e.nom}</b><span class="cl-x">${e.xp_semaine} XP</span></div>`).join("")}</div>`;
 }
 

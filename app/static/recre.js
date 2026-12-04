@@ -93,8 +93,8 @@ async function majClassement() {
   const med = ["🥇", "🥈", "🥉"];
   el.innerHTML = `<h3>🏆 Classement de la semaine</h3>` + r.classement.map(x => {
     const rang = r.classement.filter(y => y.etoiles > x.etoiles).length;
-    return `<div class="cl-ligne ${x.id === enfant.id ? "moi" : ""}"><span>${x.etoiles ? med[rang] || "" : ""} ${x.avatar} ${x.nom}</span><b>${x.etoiles} ⭐</b></div>`;
-  }).join("") + (r.champion ? `<p class="cl-info">👑 Champion de la semaine dernière : <b>${r.champion.avatar} ${r.champion.nom}</b> <span class="nw">(${r.champion.etoiles} ⭐)</span></p>` : "")
+    return `<div class="cl-ligne ${x.id === enfant.id ? "moi" : ""}"><span>${x.etoiles ? med[rang] || "" : ""} ${avImg(x.avatar)} ${echapNom(x.nom)}</span><b>${x.etoiles} ⭐</b></div>`;
+  }).join("") + (r.champion ? `<p class="cl-info">👑 Champion de la semaine dernière : <b>${avImg(r.champion.avatar)} ${echapNom(r.champion.nom)}</b> <span class="nw">(${r.champion.etoiles} ⭐)</span></p>` : "")
     + `<p class="cl-info">Gagne jusqu'à 3 ⭐ à chaque partie. Le classement repart à zéro le lundi.</p>`;
 }
 // fin d'une partie : étoiles gagnées, record perso (chaque taille de grille a son propre record)

@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.23 — 04/12/2026
+- Avatars illustrés : les 16 avatars sont maintenant de vrais dessins (poussin, chat, chien, renard, panda…) à la place des emojis, partout (« Qui joue ? », en-tête, avatars, classements, récré, passage de niveau).
+- 4 nouveaux avatars à débloquer après la couronne : singe, chat fêtard, lapin et cochon (niveaux 17 à 20).
+
 ## 0.10.22 — 04/12/2026
 - « Qui joue ? » : le bouton « Parents » passe sous « Classement de la semaine » au lieu d'être à côté.
 - Récré : le classement de la semaine ne mord plus sur la dernière rangée de jeux.

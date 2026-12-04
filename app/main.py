@@ -99,7 +99,7 @@ FONDS = [("nuit", 1), ("ocean", 2), ("jungle", 3), ("bonbons", 4), ("orage", 5),
          ("cubes", 9), ("neige", 10), ("sorciers", 11), ("lave", 12), ("concert", 13), ("arcenciel", 14), ("tambours", 15),
          ("ninja", 16), ("vaisseaux", 17), ("galaxie", 18), ("royal", 20)]
 def fonds_perso(): return _lire("fonds_perso.json", [])   # [{id, nom, image, niveau, enfant (None = tous)}]
-AVATARS = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑"]
+AVATARS = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑", "🐵", "🥳", "🐰", "🐷"]
 
 @contextmanager
 def db():
@@ -1270,9 +1270,10 @@ def service_worker():
     pol = os.path.join(ici, "static", "polices")
     if os.path.isdir(pol):
         urls += ["/static/polices/" + f for f in sorted(os.listdir(pol)) if f.endswith(".woff2")]
-    img = os.path.join(ici, "static", "img", "recre")   # 0.10.15 : images des mini-jeux
-    if os.path.isdir(img):
-        urls += ["/static/img/recre/" + f for f in sorted(os.listdir(img)) if f.endswith(".webp")]
+    for sous in ("recre", "avatars"):   # 0.10.15 : images des mini-jeux ; 0.10.23 : avatars illustrés
+        img = os.path.join(ici, "static", "img", sous)
+        if os.path.isdir(img):
+            urls += [f"/static/img/{sous}/" + f for f in sorted(os.listdir(img)) if f.endswith(".webp")]
     urls = list(dict.fromkeys(urls))
     js = f"""// Révisions {VERSION} : appli gardée sur l'appareil (mode hors ligne)
 const C = "revisions-serveur-{VERSION}", F = {json.dumps(urls)};
