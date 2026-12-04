@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.27 — 04/12/2026
+- 5 nouveaux fonds illustrés : Monde en cubes, Sorciers, Volcan, Concert et Arc-en-ciel.
+
 ## 0.10.26 — 04/12/2026
 - 3 nouveaux fonds illustrés : Espace, Champignons géants et Coucher de soleil.
 
