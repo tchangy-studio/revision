@@ -8,7 +8,7 @@ import { minify } from "terser";
 
 const ICI = dirname(fileURLToPath(import.meta.url)), RACINE = join(ICI, ".."), SRC = join(RACINE, "app", "static"), OUT = join(ICI, "www");
 const VERSION = readFileSync(join(RACINE, "VERSION"), "utf8").trim();
-const BANNIERE = `/* Révisions ${VERSION} — licence PolyForm Noncommercial 1.0.0 : libre pour les familles et les écoles, pas d'usage commercial. */\n`;
+const BANNIERE = `/* RéviXP ${VERSION} — licence PolyForm Noncommercial 1.0.0 : libre pour les familles et les écoles, pas d'usage commercial. */\n`;
 const lire = f => readFileSync(join(SRC, f), "utf8").replace(/<!--relais-->[\s\S]*?<!--\/relais-->\n?/g, "");   // le relais ne sert qu'à la version serveur
 const remplace = (s, a, b) => { if (!s.includes(a)) throw new Error(`motif introuvable : ${a}`); return s.split(a).join(b); };
 const mini = async code => BANNIERE + (await minify(code, { compress: { passes: 2 }, mangle: true, format: { comments: false } })).code;
@@ -37,7 +37,7 @@ let index = lire("index.html");
 index = remplace(index, "/static/", "");
 index = remplace(index, 'href="/manifest.webmanifest"', 'href="manifest.webmanifest"');
 index = index.replace(/<script src="/, '<script src="local.js"></script>\n<script src="');
-sortir("index.html", `<!-- Révisions ${VERSION} — licence PolyForm Noncommercial 1.0.0 -->\n` + index);
+sortir("index.html", `<!-- RéviXP ${VERSION} — licence PolyForm Noncommercial 1.0.0 -->\n` + index);
 
 let parents = lire("parents.html");
 parents = remplace(parents, 'href="/"', 'href="index.html"');
@@ -45,7 +45,7 @@ parents = remplace(parents, "/static/", "");
 const debut = parents.indexOf("<script>"), fin = parents.indexOf("</script>", debut);
 const interne = await mini(parents.slice(debut + 8, fin));
 parents = parents.slice(0, debut) + `<script src="local.js"></script>\n<script>${interne}</script>` + parents.slice(fin + 9);
-sortir("parents.html", `<!-- Révisions ${VERSION} — licence PolyForm Noncommercial 1.0.0 -->\n` + parents);
+sortir("parents.html", `<!-- RéviXP ${VERSION} — licence PolyForm Noncommercial 1.0.0 -->\n` + parents);
 
 const manifest = JSON.parse(lire("manifest.webmanifest"));
 sortir("manifest.webmanifest", JSON.stringify({ ...manifest, start_url: "./index.html", scope: "./", icons: manifest.icons.map(i => ({ ...i, src: i.src.replace("/static/", "") })) }));

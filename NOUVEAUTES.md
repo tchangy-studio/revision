@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.19 — 04/12/2026
+- L'appli s'appelle maintenant **RéviXP** (révise + XP). Le nouveau nom s'affiche dans l'en-tête, l'icône installée sur l'écran d'accueil, l'espace parents et la page d'installation. Les adresses (revisions.home), les sauvegardes et l'intégration Home Assistant ne changent pas.
+
 ## 0.10.18 — 04/12/2026
 - Espace enfants : plus de surlignage de texte ni de menu « appui long » (Copier, Dictionnaire, Google Lens…) quand on laisse le doigt appuyé. Les champs de saisie restent normaux.
 

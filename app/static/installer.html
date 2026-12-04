@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Révisions — installer la version hors ligne</title>
+<title>RéviXP — installer la version hors ligne</title>
 <style>
 :root{--fond:#f4f2ee;--carte:#fff;--texte:#1d1c1a;--doux:#6d6a64;--trait:#e2ded6;--accent:#6d28d9;--accent2:#f1ebff;--ok:#2f855a}
 @media (prefers-color-scheme:dark){:root{--fond:#141318;--carte:#1e1c24;--texte:#ece9f2;--doux:#a19cab;--trait:#34303c;--accent:#a78bfa;--accent2:#2a2338}}
@@ -26,9 +26,9 @@ code,.emp{font-family:ui-monospace,Menlo,monospace;font-size:.92rem;overflow-wra
 </head>
 <body>
 <main>
-<h1>📲 Révisions hors ligne</h1>
-<p class="doux">Pour que Révisions marche aussi sans réseau (en voiture, chez les grands-parents…), il s'ouvre en <b>HTTPS</b>.
-Une seule fois par appareil, on installe <b>l'autorité de la maison</b> : elle ne sert qu'à Révisions et ne peut rien certifier d'autre.</p>
+<h1>📲 RéviXP hors ligne</h1>
+<p class="doux">Pour que RéviXP marche aussi sans réseau (en voiture, chez les grands-parents…), il s'ouvre en <b>HTTPS</b>.
+Une seule fois par appareil, on installe <b>l'autorité de la maison</b> : elle ne sert qu'à RéviXP et ne peut rien certifier d'autre.</p>
 <div id="contenu"><p class="doux">Chargement…</p></div>
 </main>
 <script>
@@ -67,15 +67,15 @@ async function demarrer() {
   let e;
   try { e = await (await fetch("/api/https")).json(); } catch { e = {actif: false}; }
   if (!e.actif) {
-    $("#contenu").innerHTML = `<div class="carte"><h2>Pas encore réglé</h2><p>Un parent doit d'abord choisir l'adresse de Révisions :
+    $("#contenu").innerHTML = `<div class="carte"><h2>Pas encore réglé</h2><p>Un parent doit d'abord choisir l'adresse de RéviXP :
       <b>espace parents → Réglages → 🔒 HTTPS et hors ligne</b>.</p></div>`;
     return;
   }
   const deja = window.isSecureContext;   // https:// avec l'autorité, ou http:// autorisé dans Chrome (tablette Family Link)
   const ici = location.href.split("#")[0];
   $("#contenu").innerHTML = `
-    ${deja ? `<div class="carte"><p class="ok">✅ Cet appareil ouvre déjà Révisions de façon sécurisée : rien à installer.</p>
-      <p><a class="bouton" href="/">Ouvrir Révisions</a></p></div>` : ""}
+    ${deja ? `<div class="carte"><p class="ok">✅ Cet appareil ouvre déjà RéviXP de façon sécurisée : rien à installer.</p>
+      <p><a class="bouton" href="/">Ouvrir RéviXP</a></p></div>` : ""}
     <div class="carte"><h2>Sur un autre appareil ?</h2><div class="qr"><img src="/qr.svg?texte=${encodeURIComponent(ici)}" alt="QR code de cette page">
       <p class="doux">Scanne ce code avec le téléphone à installer : il ouvre cette page.<br><code>${esc(ici)}</code></p></div></div>
     <div class="carte"><h2>Installer sur cet appareil</h2>

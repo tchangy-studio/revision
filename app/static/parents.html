@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Révisions · Parents</title>
+<title>RéviXP · Parents</title>
 <meta name="theme-color" content="#1f2433">
 <link rel="icon" href="/static/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/icone-180.png">
@@ -132,20 +132,20 @@ textarea{font:inherit;color:var(--txt);background:var(--fond);border:1px solid v
 .barre-save.modif button.b.p{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 35%,transparent)}
 .barre-save .doux{flex-basis:100%}
 </style>
-<script src="/static/icones.js?v=0.10.18"></script>
+<script src="/static/icones.js?v=0.10.19"></script>
 </head>
 <body>
-<header><h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg> <span class="mq">Révisions · </span>Espace parents</h1><a class="retour-enfants" href="/" style="margin-left:auto;padding:8px 14px;border-radius:12px;background:#ffd54f;color:#2a1d00;font-weight:700;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>Retour aux enfants</a></header>
+<header><h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg> <span class="mq">RéviXP · </span>Espace parents</h1><a class="retour-enfants" href="/" style="margin-left:auto;padding:8px 14px;border-radius:12px;background:#ffd54f;color:#2a1d00;font-weight:700;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>Retour aux enfants</a></header>
 <nav id="nav" hidden>
   <button data-t="aujourdhui" class="on"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></svg>Aujourd'hui</button><button data-t="joueurs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg>Enfants</button><button data-t="stats"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>Stats</button><button data-t="boutique"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0" /><path d="M3.103 6.034h17.794" /><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></svg>Boutique</button><button data-t="reglages"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg>Réglages</button>
 </nav>
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.18"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.19"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
-<script src="/static/a_propos.js?v=0.10.18"></script>
+<script src="/static/a_propos.js?v=0.10.19"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
 const hauteurNav = () => { const n = $("#nav"); if (n && !n.hidden) document.documentElement.style.setProperty("--nav-h", n.offsetHeight + "px"); };
@@ -207,9 +207,9 @@ async function versionAppli() {
   try {   // service de mise à jour en un clic : bandeau avec un bouton
     const e = await api("/api/parent/maj");
     if (e.disponible) {
-      $("#version").textContent = `Révisions ${e.actuelle}${e.maj ? "" : e.erreur ? " · vérification des mises à jour impossible" : " · à jour"}`;
+      $("#version").textContent = `RéviXP ${e.actuelle}${e.maj ? "" : e.erreur ? " · vérification des mises à jour impossible" : " · à jour"}`;
       if (e.maj && !e.en_cours) {
-        $("#maj").innerHTML = `<div class="carte bandeau-maj"><b>🆕 Révisions ${esc(e.derniere)} est disponible</b> (installée : ${esc(e.actuelle)}) <button class="b p" id="maj-ouvrir">Voir et mettre à jour</button></div>`;
+        $("#maj").innerHTML = `<div class="carte bandeau-maj"><b>🆕 RéviXP ${esc(e.derniere)} est disponible</b> (installée : ${esc(e.actuelle)}) <button class="b p" id="maj-ouvrir">Voir et mettre à jour</button></div>`;
         $("#maj-ouvrir").onclick = () => { $("#maj").innerHTML = ""; document.querySelector('#nav button[data-t="reglages"]').click(); ouvrirSous("maj"); };
       }
       return;
@@ -217,7 +217,7 @@ async function versionAppli() {
   } catch (e) {}
   try {
     const v = await api("/api/parent/version");
-    $("#version").textContent = `Révisions ${v.actuelle}${v.configure ? (v.maj ? "" : v.erreur ? ` · vérification des mises à jour : ${v.erreur}` : " · à jour") : ""}`;
+    $("#version").textContent = `RéviXP ${v.actuelle}${v.configure ? (v.maj ? "" : v.erreur ? ` · vérification des mises à jour : ${v.erreur}` : " · à jour") : ""}`;
     if (v.alteree) $("#maj").innerHTML = `<div class="carte bandeau-maj" style="background:#fdecea;border-color:#e5484d"><b>${ico("triangle-alert")} Les données de cet appareil ont été modifiées en dehors de l'appli.</b>
       <p class="doux">Les points ou la tirelire ont peut-être été changés à la main. Vérifie les points des enfants ; au besoin, restaure une sauvegarde (Réglages → Sauvegarde).</p></div>`;
     if (!v.maj) return;
@@ -288,7 +288,7 @@ function haGenerer(url, notif) {
   const capteur = k => `sensor.${slugHA(`Révisions ${k.nom} pièces`)}`, achats = "sensor.revisions_achats_en_attente";
   const opts = l => l.map(([label, value]) => `\n              - label: ${q(label)}\n                value: ${q(value)}`).join("");
   const xp = c => `${c.xp > 0 ? "+" : ""}${c.xp} XP`;
-  const paquet = `# Révisions ${$("#version").textContent.replace("Révisions ", "").split(" ")[0]} — paquet Home Assistant pour : ${kids.map(k => k.nom).join(", ")}
+  const paquet = `# RéviXP ${$("#version").textContent.replace("RéviXP ", "").split(" ")[0]} — paquet Home Assistant pour : ${kids.map(k => k.nom).join(", ")}
 # Généré par l'espace parents (onglet Home Assistant). À refaire si tu ajoutes un joueur ou un comportement.
 # À enregistrer dans config/packages/revisions.yaml, puis redémarrer Home Assistant.
 # Le jeton se met dans config/secrets.yaml :  revisions_jeton: "Bearer <le jeton de l'onglet Home Assistant>"
@@ -401,7 +401,7 @@ automation:
 🎮 **Récré** : {% if r == 'fermee' %}encore {{ state_attr(s, 'objectif_recre') | int(0) - x }} XP{% else %}{{ 'ouverte + bonus 🎉' if r == 'bonus' else 'ouverte' }} · {{ state_attr(s, 'recre_restante_min') }} min restantes{% endif %}
 🐷 **Tirelire** : {{ states(s) }} pièces (+{{ state_attr(s, 'gagne_jour') }} aujourd'hui)
 {% if d %}🕑 {{ d.raison }} ({{ '+' if d.delta > 0 else '' }}{{ d.delta }} XP){% endif %}
-{% else %}Révisions est injoignable.{% endif %}`; };
+{% else %}RéviXP est injoignable.{% endif %}`; };
   const bloc = (t, n) => t.split("\n").map(l => " ".repeat(n) + l).join("\n");
   const dash = `title: Révisions
 views:
@@ -472,7 +472,7 @@ function ha() {
   m.innerHTML = `<div class="carte"><h2>Home Assistant : l'intégration Révisions (conseillé)</h2>
     <p class="doux">Tirelire, révisions du jour, récré et niveau de chaque enfant, un bouton par bonus / malus, les lots à préparer. Les nouveaux joueurs et comportements arrivent tout seuls, et les mises à jour se font depuis Home Assistant.</p>
     <ol class="doux"><li>Dans Home Assistant : <b>Paramètres → Marketplace</b> (ou HACS) → ⋮ → <b>Dépôts personnalisés</b> → <code>tchangy-studio/revisions-ha</code>, catégorie <b>Intégration</b> → installer, puis redémarrer.</li>
-    <li><b>Paramètres → Appareils et services → Ajouter une intégration → Révisions</b> : l'adresse directe de Révisions (par ex. <code>${esc(urlDefaut)}</code>) et le jeton ci-dessous.</li></ol>
+    <li><b>Paramètres → Appareils et services → Ajouter une intégration → Révisions</b> : l'adresse directe de RéviXP (par ex. <code>${esc(urlDefaut)}</code>) et le jeton ci-dessous.</li></ol>
     <h2 style="margin-top:14px">Jeton Home Assistant</h2>
     <pre id="ha-jeton" style="background:var(--fond);padding:10px;border-radius:8px;font-size:.85rem;overflow:auto;user-select:all;-webkit-user-select:all;white-space:pre-wrap;word-break:break-all">••••••••••••••••••••</pre>
     <div class="actions actions-3"><button class="b" id="ha-jeton-voir">${ico("eye")} Afficher</button><button class="b" id="ha-jeton-copier">${ico("copy")} Copier</button><button class="b" id="ha-jeton-nouveau">${ico("refresh-cw")} Nouveau</button></div>
@@ -480,7 +480,7 @@ function ha() {
     <details class="carte"><summary><b>Sans l'intégration : configuration YAML</b> (pour les habitués)</summary>
     <p class="doux">Prépare la configuration de Home Assistant pour ta famille : la tirelire, les révisions du jour et la récré de chaque enfant, des boutons de bonus / malus, les lots à préparer (avec une notification quand un enfant achète) et un tableau de bord prêt à coller.
     À refaire si tu ajoutes un joueur ou un comportement.</p>
-    <p><label>Adresse de Révisions vue par Home Assistant<br><input id="ha-url" style="width:min(420px,100%)" value="${esc(pref.url || urlDefaut)}"></label><br>
+    <p><label>Adresse de RéviXP vue par Home Assistant<br><input id="ha-url" style="width:min(420px,100%)" value="${esc(pref.url || urlDefaut)}"></label><br>
     <small class="doux">L'adresse directe du serveur (IP et port, par ex. http://192.168.1.20:8010), pas une adresse qui passe par un proxy. L'IP de Home Assistant doit être dans <code>HA_IPS</code> de revisions.conf, et le jeton dans <code>secrets.yaml</code> (voir le haut du paquet), sinon tout est refusé.</small></p>
     <p><label>Notification quand un enfant achète (facultatif)<br><input id="ha-notif" style="width:min(420px,100%)" placeholder="notify.mobile_app_mon_telephone" value="${esc(pref.notif || "")}"></label></p>
     <p class="pleine"><button class="b p" id="ha-gen">${ico("settings")} Générer</button></p><div id="ha-sortie"></div></details>`;
@@ -555,7 +555,7 @@ function importTablette() {
     const f = e.target.files[0], z = $("#imp"); if (!f) return;
     let s; try { s = JSON.parse(await f.text()); } catch (x) { return toast("Fichier illisible"); }
     const et = s && s.etat;
-    if (!s || s.format !== "revisions-sauvegarde" || !et || !Array.isArray(et.joueurs)) return toast("Ce n'est pas une sauvegarde de Révisions");
+    if (!s || s.format !== "revisions-sauvegarde" || !et || !Array.isArray(et.joueurs)) return toast("Ce n'est pas une sauvegarde de RéviXP");
     const ici = D.joueurs || [], simple = t => String(t || "").trim().toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, ""), som = (l, g) => l.reduce((a, x) => a + (+g(x) || 0), 0);
     const pris = new Set(), lignes = et.joueurs.filter(j => j && j.id).map(j => {
       const xp = (et.xp || []).filter(x => x.enfant === j.id), ach = (et.achat || []).filter(x => x.enfant === j.id);
@@ -850,7 +850,7 @@ function rApropos() {
   m.innerHTML = `<style>.md ul{margin:.3em 0 .3em 1.2em;padding:0}.md li{margin:.2em 0}.md p{margin:.5em 0}.md code{font-size:.9em}
     #apropos details{margin:.5em 0;border-top:1px solid rgba(127,127,127,.25);padding-top:.4em}#apropos summary{cursor:pointer}#bug-texte{width:100%;min-height:110px;box-sizing:border-box}</style>
   <div id="apropos">
-  <div class="carte"><h2>Révisions ${esc(a.version)}</h2>
+  <div class="carte"><h2>RéviXP ${esc(a.version)}</h2>
     <p class="doux">Version ${esc(mode)}${a.version.startsWith("0.") ? " · en construction : tout peut encore bouger" : ""}</p>
     <p>${esc(a.copyright)}${a.lien ? ` · <a href="${esc(a.lien)}" target="_blank" rel="noopener">${esc(a.lien.replace(/^https?:\/\//, ""))}</a>` : ""}<br>
     <span class="doux">Licence ${lienLic} : libre pour les familles et les écoles, pas d'usage commercial. Pas de compte, pas de publicité, rien n'est envoyé nulle part.</span></p></div>
@@ -863,8 +863,8 @@ function rApropos() {
   <details class="carte"><summary><b>Ce que fait l'appli</b></summary><div class="md">${md(a.presentation)}</div></details>
   <div class="carte"><h2>Nouveautés</h2>${a.nouveautes.map((n, i) => `<details${i === 0 ? " open" : ""}><summary><b>${esc(n.version)}</b>${n.date ? ` <span class="doux">— ${esc(n.date)}</span>` : ""}${n.version === a.version ? " · <span class=\"doux\">installée</span>" : ""}</summary><div class="md">${md(n.texte)}</div></details>`).join("")}</div>
   </div>`;
-  const message = () => `${$("#bug-texte").value.trim() || "(décris le problème ici)"}\n\n---\nRévisions ${a.version} (${mode})\nAppareil : ${navigator.userAgent}\nÉcran : ${screen.width}×${screen.height}`;
-  $("#bug-mail").onclick = () => { location.href = `mailto:${BUG_EMAIL}?subject=${encodeURIComponent(`Révisions ${a.version} : bug ou idée`)}&body=${encodeURIComponent(message())}`; };
+  const message = () => `${$("#bug-texte").value.trim() || "(décris le problème ici)"}\n\n---\nRéviXP ${a.version} (${mode})\nAppareil : ${navigator.userAgent}\nÉcran : ${screen.width}×${screen.height}`;
+  $("#bug-mail").onclick = () => { location.href = `mailto:${BUG_EMAIL}?subject=${encodeURIComponent(`RéviXP ${a.version} : bug ou idée`)}&body=${encodeURIComponent(message())}`; };
   $("#bug-copier").onclick = async () => { try { await navigator.clipboard.writeText(message()); toast("Copié : colle-le dans un message"); } catch (x) { toast("Copie impossible sur cet appareil"); } };
 }
 
@@ -928,7 +928,7 @@ function rComport() {
   $("#addc").onclick = () => { C.push({ nom: "", xp: 5 }); dc(); };
   $("#saver").onclick = async () => { await enregistrer({ comportements: C }); rComport(); };
 }
-// mise à jour en un clic : le service « majeur » télécharge, reconstruit et redémarre Révisions (retour arrière si besoin)
+// mise à jour en un clic : le service « majeur » télécharge, reconstruit et redémarre RéviXP (retour arrière si besoin)
 let suiviMaj = null;
 async function rMaj(forcer) {
   clearTimeout(suiviMaj);
@@ -949,7 +949,7 @@ async function rMaj(forcer) {
     ${e.en_cours ? `<p>${ico("hourglass")} <b>${esc(e.etape || "Mise à jour en cours")}…</b></p><p class="doux">L'appli va redémarrer : garde cette page ouverte, elle se recharge toute seule à la fin.</p>`
       : e.maj ? `${notes}<p class="pleine"><button class="b p" id="maj-go">${ico("circle-arrow-up")} Mettre à jour vers ${esc(e.derniere)}</button></p>
         <p class="doux">Une copie des données est faite avant. Si la nouvelle version ne démarre pas, la version d'avant est remise toute seule. Les enfants ne perdent rien.</p>`
-      : `<p>${ico("shield-check")} Révisions est à jour.</p>`}
+      : `<p>${ico("shield-check")} RéviXP est à jour.</p>`}
     ${r && !e.en_cours ? `<p class="etat-l ${r.ok ? "ok" : "ko"}">${ico(r.ok ? "circle-check" : "triangle-alert")}<span>${esc(r.texte)} <span class="doux">${esc(e.fin || "")}</span></span></p>` : ""}
     ${e.erreur ? `<p class="doux etat-l ko">${ico("triangle-alert")}<span>${esc(e.erreur)}</span></p>` : ""}
     ${e.en_cours ? "" : `<p class="pleine"><button class="b" id="maj-verif">${ico("refresh-cw")} Vérifier maintenant</button></p>`}${e.verifie ? `<p class="doux" style="text-align:center;margin-top:-4px">Dernière vérification : ${esc(e.verifie)}</p>` : ""}
@@ -967,7 +967,7 @@ function suivreMaj() { clearTimeout(suiviMaj); suiviMaj = setTimeout(() => { if 
 // ---------- la voix : c'est la synthèse vocale de l'appareil qui parle ; le choix est gardé sur cet appareil ----------
 function blocHorsLigne() {
   const ici = (() => { try { return localStorage.getItem("revisions_appareil"); } catch (x) { return null; } })();
-  if (!window.isSecureContext) return `<div class="carte"><h2>${ico("wifi-off")} Hors ligne sur un téléphone</h2><p class="doux">Ouvre Révisions avec son adresse <b>https://</b> sur le téléphone, puis reviens ici pour l'activer.</p></div>`;
+  if (!window.isSecureContext) return `<div class="carte"><h2>${ico("wifi-off")} Hors ligne sur un téléphone</h2><p class="doux">Ouvre RéviXP avec son adresse <b>https://</b> sur le téléphone, puis reviens ici pour l'activer.</p></div>`;
   return `<div class="carte"><h2>${ico("wifi-off")} Hors ligne sur cet appareil</h2>
     <p class="doux">Sans le réseau de la maison (voiture, vacances), les enfants continuent à jouer : parties, XP, récré, temps d'écran et réglages parents.
     La boutique et les bonus/malus attendent le retour. Tout part au serveur dès que l'appareil revient sur le Wi-Fi de la maison ;
@@ -1005,17 +1005,17 @@ async function rHttps() {
   let e; try { e = await api("/api/https"); } catch (x) { e = { actif: false }; }
   const suggestion = e.actif ? e.adresses.join(", ") : location.hostname;
   m.innerHTML = `<div class="carte"><h2>${ico("shield-check")} HTTPS et hors ligne</h2>
-    <p class="doux">En HTTPS, Révisions s'installe sur les téléphones et marche <b>sans réseau</b>. Pas de nom de domaine à acheter :
-    Révisions crée <b>l'autorité de la maison</b>, valable seulement pour l'adresse choisie ici. On l'installe une fois par appareil
+    <p class="doux">En HTTPS, RéviXP s'installe sur les téléphones et marche <b>sans réseau</b>. Pas de nom de domaine à acheter :
+    RéviXP crée <b>l'autorité de la maison</b>, valable seulement pour l'adresse choisie ici. On l'installe une fois par appareil
     (page d'installation avec QR code). L'adresse en HTTP continue de marcher comme avant.</p>
     ${e.actif ? `<p class="etat-l ok">${ico("circle-check")}<span>Actif : <a href="${esc(e.url)}">${esc(e.url)}</a><br><span class="doux">Certificat renouvelé tout seul (expire le ${esc(e.certificat_expire)}) ·
       empreinte de l'autorité <code>${esc(e.empreinte)}</code></span></span></p>
       <div id="h-verif" class="doux">Vérification de l'adresse…</div>
       <p class="pleine"><a class="b" href="/installer" target="_blank">${ico("qr-code")} Page d'installation (QR code)</a></p>` : ""}
-    <div class="ligne"><label style="flex:2">Adresse(s) pour ouvrir Révisions <input id="h-adr" value="${esc(suggestion)}" placeholder="revisions.home, 192.168.1.20"></label>
+    <div class="ligne"><label style="flex:2">Adresse(s) pour ouvrir RéviXP <input id="h-adr" value="${esc(suggestion)}" placeholder="revisions.home, 192.168.1.20"></label>
       <label style="flex:1">Port HTTPS <input id="h-port" type="number" value="${esc(e.port || 8443)}"></label></div>
-    <p class="doux">Le nom ou l'IP que vous tapez pour ouvrir Révisions (plusieurs possibles, séparés par des virgules). Port : 8443
-      si Révisions est ouvert directement, 443 s'il passe par un proxy (Caddy, nginx…) qui utilise son certificat.</p>
+    <p class="doux">Le nom ou l'IP que vous tapez pour ouvrir RéviXP (plusieurs possibles, séparés par des virgules). Port : 8443
+      si RéviXP est ouvert directement, 443 s'il passe par un proxy (Caddy, nginx…) qui utilise son certificat.</p>
     ${e.actif ? `<p class="doux">Attention : changer les adresses crée une <b>nouvelle autorité</b> : il faudra la réinstaller sur chaque téléphone.</p>` : ""}
     <p class="pleine"><button class="b p" id="h-ok">${ico("shield-check")} ${e.actif ? "Mettre à jour" : "Activer le HTTPS"}</button></p><div id="h-retour"></div></div>${blocHorsLigne()}`;
   brancherHorsLigne();
@@ -1028,7 +1028,7 @@ async function rHttps() {
     $("#h-ok").disabled = true;
     try {
       const r = await api("/api/parent/https", { adresses: $("#h-adr").value, port: +$("#h-port").value || 8443 });
-      $("#h-retour").innerHTML = `<p class="doux">${r.nouvelle_autorite ? "Autorité créée." : "Certificat renouvelé."} Révisions redémarre (quelques secondes)…</p>`;
+      $("#h-retour").innerHTML = `<p class="doux">${r.nouvelle_autorite ? "Autorité créée." : "Certificat renouvelé."} RéviXP redémarre (quelques secondes)…</p>`;
       setTimeout(rHttps, 8000);
     } catch (x) { toast(x.message); $("#h-ok").disabled = false; }
   };
@@ -1043,17 +1043,17 @@ function rVoix() {
       <li><b>Moteur préféré</b> : <b>Services vocaux Google</b> (sur Samsung, le moteur Samsung est souvent choisi par défaut : sa voix est moins naturelle).</li>
       <li>Touche la roue des réglages à côté du moteur → <b>Installer les données vocales</b> → <b>Français (France)</b>.</li>
       <li>Écoute les voix proposées, choisis-en une et <b>télécharge-la</b> (elle marchera aussi sans Internet).</li>
-      <li>Reviens dans Révisions, ferme-le complètement et rouvre-le.</li></ol>
+      <li>Reviens dans RéviXP, ferme-le complètement et rouvre-le.</li></ol>
       <p class="doux">Où trouver Synthèse vocale : Samsung → Gestion globale ; Pixel → Système → Langues ; Xiaomi → Paramètres supplémentaires → Accessibilité.</p>`
     : ios ? `<ol>
       <li>Ouvre <b>Réglages</b> → <b>Accessibilité</b> → <b>Contenu énoncé</b> → <b>Voix</b> → <b>Français</b>.</li>
       <li>Écoute les voix et télécharge une version <b>« améliorée »</b> ou <b>« premium »</b> : bien plus naturelle.</li>
-      <li>Reviens ici, ferme et rouvre Révisions, puis choisis-la dans la liste ci-dessus.</li></ol>`
+      <li>Reviens ici, ferme et rouvre RéviXP, puis choisis-la dans la liste ci-dessus.</li></ol>`
     : `<p>Sur un ordinateur, les voix viennent du système : Windows → Paramètres → Heure et langue → Voix (ajouter une voix française) ; Mac → Réglages Système → Accessibilité → Contenu énoncé.</p>`;
   const afficher = () => {
     const fr = ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.startsWith("fr")), pref = lire();
     m.innerHTML = `<div class="carte"><h2>${ico("volume-2")} La voix de cet appareil</h2>
-      <p class="doux">Révisions parle avec la synthèse vocale de l'appareil : le réglage se fait sur chaque tablette ou téléphone, et vaut pour tous les enfants qui l'utilisent.</p>
+      <p class="doux">RéviXP parle avec la synthèse vocale de l'appareil : le réglage se fait sur chaque tablette ou téléphone, et vaut pour tous les enfants qui l'utilisent.</p>
       ${!("speechSynthesis" in window) ? `<p class="etat-l ko">${ico("triangle-alert")}<span>Ce navigateur ne sait pas parler. Utilise Chrome (Android) ou Safari (iPad).</span></p>`
         : !fr.length ? `<p class="etat-l ko">${ico("triangle-alert")}<span><b>Aucune voix française</b> sur cet appareil : installe-en une (étapes ci-dessous), puis reviens ici.</span></p>`
         : `<div class="ligne"><select id="vchoix"><option value="">Voix par défaut de l'appareil</option>${fr.map(v => `<option value="${v.voiceURI.replace(/"/g, "&quot;")}"${v.voiceURI === pref ? " selected" : ""}>${v.name}${v.localService === false ? " (en ligne)" : ""}</option>`).join("")}</select>
@@ -1096,7 +1096,7 @@ demarrer().catch(e => m.textContent = "Erreur : " + e.message);
   }
   if (!url) return;
   const d = document.createElement("div"); d.className = "carte bandeau-maj";
-  d.innerHTML = `<b>${ico("shield-check")} Révisions existe en HTTPS</b> : plus sûr, et utilisable sans réseau sur les téléphones. <a href="${url}">${url.startsWith("https") ? "Ouvrir en HTTPS" : "Installer sur les téléphones"}</a>`;
+  d.innerHTML = `<b>${ico("shield-check")} RéviXP existe en HTTPS</b> : plus sûr, et utilisable sans réseau sur les téléphones. <a href="${url}">${url.startsWith("https") ? "Ouvrir en HTTPS" : "Installer sur les téléphones"}</a>`;
   $("#maj").before(d);
 })();
 </script>

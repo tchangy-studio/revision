@@ -1,4 +1,6 @@
-# Révisions
+# RéviXP
+
+> Anciennement « Révisions ». Les adresses (revisions.home), le dépôt et l'intégration Home Assistant gardent l'ancien nom.
 
 > 🚧 **Version 0.x : en construction.** Ça marche au quotidien, mais tout peut encore bouger (niveaux, jeux, réglages).
 

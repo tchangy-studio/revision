@@ -1,4 +1,4 @@
-"""Révisions — révisions gamifiées des enfants (XP, niveaux, avatars, comportement) + API pour Home Assistant."""
+"""RéviXP (ex-Révisions) — révisions gamifiées des enfants (XP, niveaux, avatars, comportement) + API pour Home Assistant."""
 import os, mimetypes
 mimetypes.add_type("image/webp", ".webp")   # 0.10.15 : sinon servi en text/plain dans l image Docker
 from pathlib import Path
@@ -194,7 +194,7 @@ def get_enfant(eid):
         if e["id"] == eid: return e
     raise HTTPException(404, "enfant inconnu")
 
-app = FastAPI(title="Révisions")
+app = FastAPI(title="RéviXP")
 
 @app.get("/api/config")
 def config():

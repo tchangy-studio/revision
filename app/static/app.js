@@ -75,7 +75,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 // ---------- écrans ----------
 function nav(f, t) { pile.push(f); afficher(f, t); }
-function afficher(f, t) { retour.hidden = pile.length <= 1; titre.textContent = t || "Révisions"; f(); window.scrollTo(0, 0); }
+function afficher(f, t) { retour.hidden = pile.length <= 1; titre.textContent = t || "RéviXP"; f(); window.scrollTo(0, 0); }
 retour.onclick = () => { speechSynthesis && speechSynthesis.cancel(); enJeu = false; pile.pop(); const f = pile[pile.length - 1]; if (f) f(); retour.hidden = pile.length <= 1; if (pile.length <= 1) { titre.textContent = "Révisions"; badge.hidden = true; } };
 const eur = c => `${c} 🪙`;
 const eurDit = c => `${c} pièce${Math.abs(c) > 1 ? "s" : ""} de platine`;
@@ -150,12 +150,12 @@ async function entrer(e) {
 function finTemps() {
   const t = tempsEtat || {}, plage = t.raison === "plage", h = x => String(x || "").replace(":", " h ").replace(/ h 00$/, " h");
   laisserEteindre(); badge.hidden = true;
-  titre.textContent = enfant ? `${enfant.avatar} ${enfant.nom}` : "Révisions";
+  titre.textContent = enfant ? `${enfant.avatar} ${enfant.nom}` : "RéviXP";
   ecran.innerHTML = `<div class="fin carte"><div class="gros">${plage ? "🌙" : "⏰"}</div>
     <h2>${plage ? "Ce n'est pas l'heure de jouer" : "C'est fini pour aujourd'hui !"}</h2>
-    <p>${plage ? `Révisions est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "Tu as bien travaillé ! Va jouer, lire ou dessiner, et reviens demain."}</p>
+    <p>${plage ? `RéviXP est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "Tu as bien travaillé ! Va jouer, lire ou dessiner, et reviens demain."}</p>
     <button class="primaire" id="fin-ok">${ico("house")} À bientôt</button></div>`;
-  dire(plage ? `Ce n'est pas l'heure de jouer. Révisions est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "C'est fini pour aujourd'hui ! Tu as bien travaillé. Reviens demain !");
+  dire(plage ? `Ce n'est pas l'heure de jouer. RéviXP est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "C'est fini pour aujourd'hui ! Tu as bien travaillé. Reviens demain !");
   $("#fin-ok").onclick = () => { speechSynthesis && speechSynthesis.cancel(); pile = [accueil]; afficher(accueil); };
 }
 // le temps passé dans son profil est compté sur le serveur, par tranches de 30 secondes, écran allumé
