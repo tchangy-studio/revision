@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.26 — 04/12/2026
+- 3 nouveaux fonds illustrés : Espace, Champignons géants et Coucher de soleil.
+
 ## 0.10.25 — 04/12/2026
 - 4 nouveaux fonds illustrés : Océan, Jungle, Bonbons et Orage électrique.
 
