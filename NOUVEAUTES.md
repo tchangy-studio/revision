@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.25 — 04/12/2026
+- 4 nouveaux fonds illustrés : Océan, Jungle, Bonbons et Orage électrique.
+
 ## 0.10.24 — 04/12/2026
 - Fonds d'écran illustrés : le premier, « Nuit étoilée » (forêt, lanternes et ciel étoilé), est un vrai dessin derrière l'appli ; les autres suivront.
 - Page « Avatars et fonds » : les fonds en grandes cartes sur 2 colonnes, avec le nom et le niveau en pastilles, un cadenas rond et un cadre doré sur le fond choisi.

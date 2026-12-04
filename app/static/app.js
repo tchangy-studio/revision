@@ -475,9 +475,9 @@ function celebrerNiveau(r) {
 const motif = e => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><text x='10' y='40' font-size='26' opacity='.16'>${e}</text><text x='70' y='100' font-size='22' opacity='.12'>${e}</text></svg>`)}")`;
 const FONDS = {
   nuit: { nom: "Nuit étoilée", fond: "radial-gradient(circle at 20% 0%,#3b2a8f 0,#1e1650 55%)", e: "✨", img: "nuit" },
-  ocean: { nom: "Océan", fond: "linear-gradient(180deg,#0a4f8a,#06253f)", e: "🐠" },
-  jungle: { nom: "Jungle", fond: "linear-gradient(180deg,#1f6b3a,#0b2e19)", e: "🌿" },
-  bonbons: { nom: "Bonbons", fond: "linear-gradient(160deg,#b8327a,#5a1a6b)", e: "🍬" },
+  ocean: { nom: "Océan", fond: "linear-gradient(180deg,#0a4f8a,#06253f)", e: "🐠", img: "ocean" },
+  jungle: { nom: "Jungle", fond: "linear-gradient(180deg,#1f6b3a,#0b2e19)", e: "🌿", img: "jungle" },
+  bonbons: { nom: "Bonbons", fond: "linear-gradient(160deg,#b8327a,#5a1a6b)", e: "🍬", img: "bonbons" },
   espace: { nom: "Espace", fond: "radial-gradient(circle at 70% 20%,#1b2a6b 0,#03030f 70%)", e: "🪐" },
   coucher: { nom: "Coucher de soleil", fond: "linear-gradient(180deg,#e2563f,#6b2a7a 60%,#241040)", e: "🌅" },
   neige: { nom: "Neige", fond: "linear-gradient(180deg,#3a6ea5,#1b3657)", e: "❄️" },
@@ -486,7 +486,7 @@ const FONDS = {
   ninja: { nom: "Égouts ninja", fond: "linear-gradient(180deg,#1d4d2b,#0e1f14)", e: "🐢" },
   galaxie: { nom: "Galaxie", fond: "radial-gradient(ellipse at 30% 30%,#7b2ff7 0,#1a0b3d 45%,#000 100%)", e: "🌌" },
   royal: { nom: "Trésor royal", fond: "linear-gradient(160deg,#7a5a00,#3d2a00)", e: "👑" },
-  orage: { nom: "Orage électrique", fond: "linear-gradient(180deg,#2b3a55,#11151f)", e: "⚡" },
+  orage: { nom: "Orage électrique", fond: "linear-gradient(180deg,#2b3a55,#11151f)", e: "⚡", img: "orage" },
   champignons: { nom: "Champignons géants", fond: "linear-gradient(180deg,#2e7d32,#123d16)", e: "🍄" },
   cubes: { nom: "Monde en cubes", fond: "linear-gradient(180deg,#4f8f3a 0,#4f8f3a 35%,#7a5230 35%,#4a3018)", e: "🟩" },
   sorciers: { nom: "Sorciers", fond: "radial-gradient(circle at 50% 10%,#5b3b8c 0,#1c0f33 70%)", e: "🧙" },
