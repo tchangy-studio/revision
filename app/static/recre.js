@@ -103,7 +103,7 @@ async function finMini(zone, jeu, variante, etoiles, valeur, texte, rejouer) {
   document.querySelectorAll(".mini-fin").forEach(x => x.remove());
   const o = document.createElement("div"); o.className = "mini-fin";
   o.innerHTML = `<div class="carte mini-fin-c"><div class="mini-et">${ETOILES(etoiles)}</div>${texte ? `<b class="mini-txt">${texte}</b>` : ""}<div class="mini-rec"></div>
-    <div class="mini-act">${rejouer ? `<button class="primaire" data-r="1">${ico("refresh-cw")} Rejouer</button>` : ""}<button class="secondaire" data-q="1">${ico("gamepad-2")} Autres jeux</button></div></div>`;
+    <div class="mini-act"><button class="primaire" data-q="1">${ico("gamepad-2")} Changer de jeu</button>${rejouer ? `<button class="discret" data-r="1">${ico("refresh-cw")} Rejouer</button>` : ""}</div></div>`;
   document.body.appendChild(o);
   const fermer = () => o.remove();
   if (rejouer) o.querySelector("[data-r]").onclick = () => { fermer(); rejouer(); };

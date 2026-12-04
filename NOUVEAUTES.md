@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.21 — 04/12/2026
+- Une partie commencée se termine : après « C'est parti », plus de bouton retour, et le geste « retour » de la tablette est rattrapé (« Termine ta partie d'abord »), même si tout est faux. Le retour revient sur l'écran de fin.
+- Fin d'un mini-jeu de la récré : « Changer de jeu » devient le gros bouton, « Rejouer » passe en petit bouton discret en dessous.
+- Espace parents, Enfants : les colonnes restent alignées que l'enfant ait un code en images ou non, et « min/j » n'est plus coupé sur tablette.
+
 ## 0.10.20 — 04/12/2026
 - Les 67 exercices ont de nouvelles icônes : des tuiles néon dans la couleur de leur matière, dans le même style que les icônes de la récré (fini les emojis).
 - Attrape-étoiles façon « Fruit Ninja » : les étoiles sont lancées dans le ciel et on les tranche d'un glissé de doigt (lame lumineuse, étoile coupée en deux, éclats). Plusieurs d'un coup = combo et point bonus ; trancher un nuage fait perdre 2 points.

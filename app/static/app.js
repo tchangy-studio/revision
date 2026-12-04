@@ -75,8 +75,21 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 // ---------- écrans ----------
 function nav(f, t) { pile.push(f); afficher(f, t); }
-function afficher(f, t) { retour.hidden = pile.length <= 1; titre.textContent = t || "RéviXP"; f(); window.scrollTo(0, 0); }
-retour.onclick = () => { speechSynthesis && speechSynthesis.cancel(); enJeu = false; pile.pop(); const f = pile[pile.length - 1]; if (f) f(); retour.hidden = pile.length <= 1; if (pile.length <= 1) { titre.textContent = "Révisions"; badge.hidden = true; } };
+// 0.10.21 : une partie commencée se termine (Nat quittait dès que c'était dur) : pas de bouton retour, et le geste
+// « retour » d'Android est rattrapé tant que la partie n'est pas finie (même avec tout faux)
+let partieVerrou = false;
+function verrouPartie(on) {
+  if (on === partieVerrou) return;
+  partieVerrou = on; retour.hidden = on || pile.length <= 1; document.body.classList.toggle("partie-verrou", on);
+  if (on) try { history.pushState({ rv: 1 }, ""); } catch (e) {}
+}
+window.addEventListener("popstate", () => {
+  if (!partieVerrou) return;
+  try { history.pushState({ rv: 1 }, ""); } catch (e) {}
+  dire("Termine ta partie d'abord, même si c'est dur. Tu peux y arriver !");
+});
+function afficher(f, t) { retour.hidden = partieVerrou || pile.length <= 1; titre.textContent = t || "RéviXP"; f(); window.scrollTo(0, 0); }
+retour.onclick = () => { if (partieVerrou) return; speechSynthesis && speechSynthesis.cancel(); enJeu = false; pile.pop(); const f = pile[pile.length - 1]; if (f) f(); retour.hidden = pile.length <= 1; if (pile.length <= 1) { titre.textContent = "Révisions"; badge.hidden = true; } };
 const eur = c => `${c} 🪙`;
 const eurDit = c => `${c} pièce${Math.abs(c) > 1 ? "s" : ""} de platine`;
 function majBadge() {
@@ -270,6 +283,7 @@ async function jouer(k, sansRegle) {
       break;
     }
     vues.add(cle(q)); recentes.push(String(q.bonne)); if (recentes.length > 2) recentes.shift();
+    verrouPartie(true);
     sel = null; verrou = false; t0 = null; cancelAnimationFrame(anim);
     const dit = (estDefi ? "Question défi ! " : "") + q.dire;
     const prog = `<div class="progression">${Array.from({ length: N }, (_, j) => `<span class="${j < i ? (res[j] ? "ok" : "ko") : j === i ? "cur" : ""}"></span>`).join("")}</div>${entrainement ? `<div class="entr">🏋️ Entraînement : sans points</div>` : ""}${estDefi ? `<div class="defi">${ico("zap")} Question défi !</div>` : ""}`;
@@ -367,7 +381,7 @@ async function jouer(k, sansRegle) {
 }
 
 async function fin(k, res, vit, bonus = {}) {
-  enJeu = false;
+  enJeu = false; verrouPartie(false);
   const bonnes = res.filter(Boolean).length, total = res.length;
   const corps = { enfant: enfant.id, jeu: JEUX[k].nom, bonnes, total, ...bonus }; if (vit) corps.vitesses = vit;
   let r; try { r = await api("/api/resultat", corps); } catch (e) { r = { xp: 0, erreur: true }; }

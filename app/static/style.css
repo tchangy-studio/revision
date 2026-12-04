@@ -388,3 +388,6 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none}
 .grille.jeux .jeu{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 .jeu.bloque>.tuile-neon{filter:grayscale(.6)}
 .ciel.ninja{touch-action:none;user-select:none;-webkit-user-select:none}.ciel.ninja canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+
+/* 0.10.21 : fin de mini-jeu — « Changer de jeu » en bouton principal, « Rejouer » en simple contour discret */
+.mini-act .discret{width:auto;align-self:center;margin:10px 0 2px;padding:8px 18px;font-size:1rem;background:transparent;color:rgba(255,255,255,.75);border:2px solid rgba(255,255,255,.28);border-radius:999px;box-shadow:none}
