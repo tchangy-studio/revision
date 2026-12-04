@@ -379,3 +379,12 @@ html{background:var(--fond)}body{min-height:100vh;min-height:100dvh}
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 img{-webkit-user-drag:none;-webkit-touch-callout:none}
+/* 0.10.20 : icônes des exercices en tuiles néon (même famille que les icônes de la récré) */
+.tuile-neon{display:flex;align-items:center;justify-content:center;width:62px;height:62px;margin:0 auto 8px;border-radius:17px;color:var(--cat,var(--bleu));
+  background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--cat,#38bdf8) 16%,#141a3d),#10153a 70%);
+  border:2px solid color-mix(in srgb,var(--cat,#38bdf8) 45%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--cat,#38bdf8) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.06)}
+.tuile-neon svg{width:58%;height:58%;filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px color-mix(in srgb,currentColor 60%,transparent))}
+.tuile-neon.grande{width:104px;height:104px;border-radius:26px;margin-bottom:6px}
+.grille.jeux .jeu{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.jeu.bloque>.tuile-neon{filter:grayscale(.6)}
+.ciel.ninja{touch-action:none;user-select:none;-webkit-user-select:none}.ciel.ninja canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}

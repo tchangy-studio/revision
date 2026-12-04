@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.20 — 04/12/2026
+- Les 67 exercices ont de nouvelles icônes : des tuiles néon dans la couleur de leur matière, dans le même style que les icônes de la récré (fini les emojis).
+- Attrape-étoiles façon « Fruit Ninja » : les étoiles sont lancées dans le ciel et on les tranche d'un glissé de doigt (lame lumineuse, étoile coupée en deux, éclats). Plusieurs d'un coup = combo et point bonus ; trancher un nuage fait perdre 2 points.
+
 ## 0.10.19 — 04/12/2026
 - L'appli s'appelle maintenant **RéviXP** (révise + XP). Le nouveau nom s'affiche dans l'en-tête, l'icône installée sur l'écran d'accueil, l'espace parents et la page d'installation. Les adresses (revisions.home), les sauvegardes et l'intégration Home Assistant ne changent pas.
 

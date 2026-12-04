@@ -199,7 +199,7 @@ function pageEnfant() {
     ${jeux.length ? "" : `<div class="carte fini-jour">🚧 <b>Les jeux de ta classe arrivent bientôt !</b><br>En attendant, demande à papa ou maman de choisir une autre classe dans l'espace parents.</div>`}
     ${CATS.map(([c, t]) => [t, jeux.filter(([, j]) => (j.cat || "nombres") === c)]).filter(([, l]) => l.length).map(([t, l]) => `<p class="section">${t}</p>
     <div class="grille jeux">${l.map(([k, j]) => { const b = bloque(j); const nv = [].concat(j.niveau || []), cl = nv.length > 2 ? `${nv[0]}–${nv[nv.length - 1]}` : nv.join("·");
-      return `<button class="carte jeu ${b ? "bloque" : ""}" data-k="${k}" style="--cat:${COULEUR_CAT[j.cat || "nombres"] || "var(--bleu)"}">${enfant.niveau_scolaire === "TOUS" && cl ? `<span class="niv-jeu">${cl}</span>` : ""}<span class="ico">${b === "parfait" ? "⭐" : b ? "🔁" : j.ico}</span>${j.nom}${b ? `<small>${b === "meme" ? "fais un autre jeu" : b === "parfait" ? "déjà 100 % aujourd'hui" : "fini pour aujourd'hui"}</small>` : (enfant.bonus_a_revoir > 1 && (enfant.a_revoir || []).includes(j.nom) ? `<small>✨ points bonus</small>` : (enfant.maitrises || []).includes(j.nom) && [].concat(j.niveau).every(x => CRAN_CLASSES.includes(x)) ? `<small>💪 version champion</small>` : "")}</button>`; }).join("")}</div>`).join("")}
+      return `<button class="carte jeu ${b ? "bloque" : ""}" data-k="${k}" style="--cat:${COULEUR_CAT[j.cat || "nombres"] || "var(--bleu)"}">${enfant.niveau_scolaire === "TOUS" && cl ? `<span class="niv-jeu">${cl}</span>` : ""}${tuileJeu(b === "parfait" ? "_parfait" : b ? "_bloque" : k)}${j.nom}${b ? `<small>${b === "meme" ? "fais un autre jeu" : b === "parfait" ? "déjà 100 % aujourd'hui" : "fini pour aujourd'hui"}</small>` : (enfant.bonus_a_revoir > 1 && (enfant.a_revoir || []).includes(j.nom) ? `<small>✨ points bonus</small>` : (enfant.maitrises || []).includes(j.nom) && [].concat(j.niveau).every(x => CRAN_CLASSES.includes(x)) ? `<small>💪 version champion</small>` : "")}</button>`; }).join("")}</div>`).join("")}
 `;
   ecran.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
     const raison = bloque(JEUX[b.dataset.k]);
@@ -356,7 +356,7 @@ async function jouer(k, sansRegle) {
   // avant la première question : la règle du jeu, affichée et lue (de la petite section au CP)
   if (!sansRegle && ["PS", "MS", "GS", "CP"].includes(enfant.niveau_scolaire) && typeof regleDe === "function") {
     const regle = regleDe(k, jeu), dit = `${jeu.nom}. ${regle}`;
-    ecran.innerHTML = `<div class="carte regle"><div class="gros">${jeu.ico}</div><h2>${jeu.nom}</h2><p>${regle}</p>
+    ecran.innerHTML = `<div class="carte regle" style="--cat:${COULEUR_CAT[jeu.cat || "nombres"] || "var(--bleu)"}">${tuileJeu(Object.keys(JEUX).find(x => JEUX[x] === jeu), "grande")}<h2>${jeu.nom}</h2><p>${regle}</p>
       <p><button class="haut-parleur" id="rregle">${ico("volume-2")} Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
     dire(dit);
     $("#rregle").onclick = () => dire(dit);

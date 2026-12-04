@@ -11,7 +11,7 @@ const MINIS = {
   simon: { nom: "Simon", ico: "🎹", jeu: miniSimon,
     regle: "Touche « C'est parti ». Les couleurs s'allument l'une après l'autre : regarde bien, puis touche-les dans le même ordre. À chaque tour, il y en a une de plus !" },
   etoiles: { nom: "Attrape-étoiles", ico: "🌟", jeu: miniEtoiles,
-    regle: "Des étoiles tombent du ciel : touche-les vite pour les attraper ! Mais ne touche pas les nuages de pluie 🌧️ : ils font perdre des points. Tu as 30 secondes." },
+    regle: "Des étoiles sont lancées dans le ciel : glisse ton doigt dessus pour les trancher ! Plusieurs d'un seul coup, c'est un combo. Mais ne tranche pas les nuages de pluie 🌧️ : ils font perdre des points. Tu as 30 secondes." },
   labyrinthe: { nom: "Labyrinthe", ico: "🌀", jeu: miniLabyrinthe,
     regle: "Aide la tortue 🐢 à trouver la pizza 🍕 ! Touche les flèches pour la faire avancer. Elle ne peut pas traverser les murs : cherche le bon chemin." },
   taquin: { nom: "Taquin", ico: "🧩", jeu: miniTaquin,
@@ -182,27 +182,102 @@ function miniSimon(zone) {
 }
 
 // ---------- Attrape-étoiles ----------
-// 0.10.14 : étoiles à traînée lumineuse, éclats et « +1 » flottant à l'attrape, « −2 » rouge et tremblement sur un nuage
+// 0.10.20 : façon « Fruit Ninja » — les étoiles sont lancées en cloche depuis le bas, on les tranche d'un glissé de doigt
+// (lame lumineuse), elles se coupent en deux avec des éclats ; plusieurs d'un coup = combo ; trancher un nuage = −2 et l'écran tremble.
 function miniEtoiles(zone) {
-  let score = 0, fin = false, temps = 30;
-  zone.innerHTML = `<div class="hud2"><span>Score : <b id="et-score">0</b></span><span>${ico("timer")} <b id="et-t">30</b>&nbsp;s</span></div><div class="ciel" id="ciel"></div>`;
-  const ciel = $("#ciel");
-  const chrono = setInterval(() => { if (!document.body.contains(ciel)) return clearInterval(chrono); temps--; $("#et-t").textContent = temps; if (temps <= 5) $("#et-t").parentNode.classList.add("presse"); if (temps <= 0) { clearInterval(chrono); fin = true; ciel.innerHTML = ""; const g = grand(); finMini(zone, "etoiles", g ? "g" : "p", score >= (g ? 25 : 18) ? 3 : score >= (g ? 15 : 10) ? 2 : score >= (g ? 5 : 3) ? 1 : 0, score, `Fini ! ${score} étoiles attrapées !`, () => miniEtoiles(zone)); } }, 1000);
-  const tombe = () => {
-    if (fin || !document.body.contains(ciel)) return;
-    const mauvais = Math.random() < 0.2, d = document.createElement("button");
-    d.className = "tombe " + (mauvais ? "nuage" : "etoile"); d.innerHTML = `<span>${mauvais ? "🌧️" : pick(["⭐", "🌟", "⭐"])}</span>`;
-    d.style.left = rnd(2, 84) + "%"; d.style.animationDuration = (grand() ? rnd(20, 32) : rnd(28, 42)) / 10 + "s";
-    d.onpointerdown = () => {
-      if (d.dataset.fait) return; d.dataset.fait = 1; score = Math.max(0, score + (mauvais ? -2 : 1)); $("#et-score").textContent = score;
-      if (mauvais) { flotte(d, "−2", "moins"); relance(ciel, "secousse"); try { navigator.vibrate && navigator.vibrate(80); } catch (e) {} }
-      else { eclats(d, ["#f5b700", "#ffe27a", "#fff"], 12); flotte(d, "+1"); }
-      d.style.visibility = "hidden"; setTimeout(() => d.remove(), 100);
-    };
-    d.addEventListener("animationend", () => d.remove()); ciel.appendChild(d);
-    setTimeout(tombe, grand() ? rnd(350, 700) : rnd(550, 950));
+  const g = grand();
+  zone.innerHTML = `<div class="hud2"><span>Score : <b id="et-score">0</b></span><span>${ico("timer")} <b id="et-t">30</b>&nbsp;s</span></div><div class="ciel ninja" id="ciel"><canvas id="et-cv"></canvas></div>`;
+  const ciel = $("#ciel"), cv = $("#et-cv"), cx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1;
+  const r0 = cv.getBoundingClientRect(), W = r0.width, H = r0.height; cv.width = W * dpr; cv.height = H * dpr; cx.scale(dpr, dpr);
+  const k = Math.min(W, H) / 400, GR = H * (g ? 1.15 : 0.9);
+  let score = 0, temps = 30, fin = false, objets = [], moities = [], parts = [], textes = [], lame = [], prochain = 0.4, dernier = performance.now(), flash = 0;
+  let coup = { n: 0, t: 0 };
+  const lance = () => {
+    const n = 1 + (Math.random() < (g ? .45 : .3)) + (Math.random() < (g ? .2 : .08));
+    for (let q = 0; q < n; q++) {
+      const nuage = Math.random() < (g ? .2 : .14), x = W * (.15 + Math.random() * .7), h = H * (.55 + Math.random() * .3);
+      objets.push({ x, y: H + 40 * k, vx: (W / 2 - x) * (.25 + Math.random() * .35) + (Math.random() - .5) * 60 * k, vy: -Math.sqrt(2 * GR * h),
+        r: (nuage ? 30 : 27) * k, nuage, a: Math.random() * 6, va: (Math.random() - .5) * 4, e: nuage ? "🌧️" : pick(["⭐", "🌟", "⭐", "💫"]) });
+    }
   };
-  tombe();
+  const maj = () => { $("#et-score").textContent = score; };
+  const texte = (x, y, t, c) => textes.push({ x, y, t, c, v: 1 });
+  const tranche = (o, ang) => {
+    o.mort = true;
+    if (o.nuage) {
+      score = Math.max(0, score - 2); maj(); texte(o.x, o.y, "−2", "#ff5d6c"); flash = 1;
+      ciel.classList.remove("secousse"); void ciel.offsetWidth; ciel.classList.add("secousse");
+      try { navigator.vibrate && navigator.vibrate(90); } catch (e) {}
+      for (let q = 0; q < 16; q++) { const a = Math.random() * 6.28, v = rnd(80, 260) * k; parts.push({ x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: "#7cc7ff", v: 1, r: 3 * k }); }
+      coup.n = 0; return;
+    }
+    score++; maj();
+    const now = performance.now(); coup = now - coup.t < 300 ? { n: coup.n + 1, t: now } : { n: 1, t: now };
+    if (coup.n >= 3) { score++; maj(); texte(o.x, o.y - 30 * k, `Combo ×${coup.n} !`, "#ff7ad9"); } else texte(o.x, o.y, "+1", "#ffd84d");
+    const nx = -Math.sin(ang), ny = Math.cos(ang);        // perpendiculaire à la lame : les deux moitiés s'écartent
+    for (const s2 of [1, -1]) moities.push({ x: o.x, y: o.y, vx: o.vx * .4 + nx * s2 * 110 * k, vy: o.vy * .3 + ny * s2 * 110 * k - 60 * k, a: o.a, va: s2 * 5, ang, s: s2, r: o.r, e: o.e, v: 1 });
+    for (let q = 0; q < 14; q++) { const a = Math.random() * 6.28, v = rnd(60, 240) * k; parts.push({ x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40 * k, c: pick(["#ffd84d", "#fff3b0", "#f5b700", "#ffffff"]), v: 1, r: rnd(2, 4) * k }); }
+  };
+  // la lame : on garde les derniers points du doigt ; chaque segment tranche ce qu'il traverse
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, performance.now()]; };
+  let appui = false;
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); appui = true; lame = [pos(e)]; coupe(lame[0], lame[0]); };
+  cv.onpointermove = e => { if (!appui || fin) return; const p = pos(e), a = lame[lame.length - 1]; lame.push(p); coupe(a, p); };
+  cv.onpointerup = cv.onpointercancel = () => { appui = false; };
+  const coupe = (a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, ang = Math.atan2(dy, dx);
+    for (const o of objets) {
+      if (o.mort) continue;
+      let t = L2 ? ((o.x - a[0]) * dx + (o.y - a[1]) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+      const px = a[0] + t * dx - o.x, py = a[1] + t * dy - o.y;
+      if (px * px + py * py < (o.r * 1.05) ** 2) tranche(o, L2 ? ang : Math.random() * 3);
+    }
+  };
+  const chrono = setInterval(() => {
+    if (!document.body.contains(cv)) return clearInterval(chrono);
+    temps--; $("#et-t").textContent = temps; if (temps <= 5) $("#et-t").parentNode.classList.add("presse");
+    if (temps <= 0) { clearInterval(chrono); fin = true; finMini(zone, "etoiles", g ? "g" : "p", score >= (g ? 30 : 20) ? 3 : score >= (g ? 18 : 12) ? 2 : score >= (g ? 6 : 4) ? 1 : 0, score, `Fini ! ${score} étoiles tranchées !`, () => miniEtoiles(zone)); }
+  }, 1000);
+  const emo = (e, x, y, r, a) => { cx.save(); cx.translate(x, y); cx.rotate(a); cx.font = `${r * 2}px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(e, 0, r * .08); cx.restore(); };
+  const boucle = t => {
+    if (!document.body.contains(cv)) return;
+    const dt = Math.min(.033, (t - dernier) / 1000); dernier = t;
+    if (!fin) { prochain -= dt; if (prochain <= 0) { lance(); prochain = g ? rnd(55, 95) / 100 : rnd(80, 130) / 100; } }
+    for (const o of objets) { o.vy += GR * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.a += o.va * dt; }
+    objets = objets.filter(o => !o.mort && o.y < H + 80 * k);
+    for (const m of moities) { m.vy += GR * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.a += m.va * dt; m.v -= dt * .9; }
+    moities = moities.filter(m => m.v > 0 && m.y < H + 80 * k);
+    for (const q of parts) { q.vy += GR * .6 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.v -= dt * 1.6; }
+    parts = parts.filter(q => q.v > 0);
+    for (const x of textes) { x.y -= 60 * k * dt; x.v -= dt * 1.1; } textes = textes.filter(x => x.v > 0);
+    const now = performance.now(); lame = lame.filter(p => now - p[2] < 140);
+    // dessin
+    cx.clearRect(0, 0, W, H);
+    if (flash > 0) { cx.fillStyle = `rgba(255,70,90,${flash * .25})`; cx.fillRect(0, 0, W, H); flash -= dt * 3; }
+    for (const o of objets) {
+      if (!o.nuage) { cx.save(); cx.shadowColor = "#f5b700"; cx.shadowBlur = 22 * k; emo(o.e, o.x, o.y, o.r, o.a); cx.restore(); }
+      else { cx.save(); cx.globalAlpha = .95; emo(o.e, o.x, o.y, o.r, 0); cx.restore(); }
+    }
+    for (const m of moities) {     // chaque moitié = l'étoile découpée par la ligne de la lame
+      cx.save(); cx.globalAlpha = Math.min(1, m.v * 1.6); cx.translate(m.x, m.y); cx.rotate(m.a * .15);
+      cx.beginPath(); const L = m.r * 3, c = Math.cos(m.ang), s = Math.sin(m.ang), nx = -s * m.s, ny = c * m.s;
+      cx.moveTo(-c * L, -s * L); cx.lineTo(c * L, s * L); cx.lineTo(c * L + nx * L, s * L + ny * L); cx.lineTo(-c * L + nx * L, -s * L + ny * L); cx.closePath(); cx.clip();
+      emo(m.e, 0, 0, m.r, m.a); cx.restore();
+    }
+    for (const q of parts) { cx.globalAlpha = Math.max(0, q.v); cx.fillStyle = q.c; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 6.28); cx.fill(); } cx.globalAlpha = 1;
+    if (lame.length > 1) {          // lame : trait effilé et lumineux
+      cx.save(); cx.lineCap = "round"; cx.lineJoin = "round"; cx.shadowColor = "#7ff5ff"; cx.shadowBlur = 18 * k;
+      for (let q = 1; q < lame.length; q++) {
+        const f = q / lame.length; cx.strokeStyle = `rgba(230,255,255,${.25 + .75 * f})`; cx.lineWidth = (2 + 9 * f) * k;
+        cx.beginPath(); cx.moveTo(lame[q - 1][0], lame[q - 1][1]); cx.lineTo(lame[q][0], lame[q][1]); cx.stroke();
+      }
+      cx.restore();
+    }
+    for (const x of textes) { cx.save(); cx.globalAlpha = Math.max(0, Math.min(1, x.v * 1.5)); cx.font = `900 ${30 * k}px Nunito, sans-serif`; cx.textAlign = "center";
+      cx.lineWidth = 5 * k; cx.strokeStyle = "rgba(0,0,0,.45)"; cx.strokeText(x.t, x.x, x.y); cx.fillStyle = x.c; cx.shadowColor = x.c; cx.shadowBlur = 12 * k; cx.fillText(x.t, x.x, x.y); cx.restore(); }
+    if (!fin || parts.length || moities.length) requestAnimationFrame(boucle);
+  };
+  requestAnimationFrame(t => { dernier = t; boucle(t); });
 }
 
 // ---------- Labyrinthe ----------
