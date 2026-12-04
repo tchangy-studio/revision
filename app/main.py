@@ -279,7 +279,7 @@ def recre_tic(eid: str, t: Tic):
         return _recre(c, e)
 
 # ---------------- mini-jeux : étoiles (0 à 3 par partie, selon la difficulté de chacun), classement de la semaine, records ----------------
-MINI_SENS = {"memory": "petit", "simon": "grand", "etoiles": "grand", "labyrinthe": "petit", "taquin": "petit", "chemin": "petit", "casse": "grand"}   # le meilleur score est le plus petit ou le plus grand
+MINI_SENS = {"memory": "petit", "simon": "grand", "etoiles": "grand", "labyrinthe": "petit", "taquin": "petit", "chemin": "petit", "casse": "grand", "morpion": "grand"}   # le meilleur score est le plus petit ou le plus grand
 
 def _mini_table(c):
     c.execute("""CREATE TABLE IF NOT EXISTS mini (id INTEGER PRIMARY KEY, enfant TEXT, jeu TEXT, variante TEXT, etoiles INTEGER, valeur REAL,

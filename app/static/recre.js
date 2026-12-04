@@ -16,6 +16,8 @@ const MINIS = {
     regle: "Aide la tortue 🐢 à trouver la pizza 🍕 ! Touche les flèches pour la faire avancer. Elle ne peut pas traverser les murs : cherche le bon chemin." },
   taquin: { nom: "Taquin", ico: "🧩", jeu: miniTaquin,
     regle: "Il y a une case vide. Touche une case juste à côté du trou pour la faire glisser. Remets toutes les cases dans l'ordre : 1, 2, 3… jusqu'à 8." },
+  morpion: { nom: "Morpion", ico: "⭕", jeu: miniMorpion,
+    regle: "Aligne 3 croix avant l'ordi : en ligne, en colonne ou en diagonale ! Toi tu as les croix, l'ordi a les ronds. Choisis ton adversaire : Facile, Moyen ou Imbattable (lui, tu ne peux faire que match nul… essaie !)." },
   casse: { nom: "Casse-briques", ico: "🧱", jeu: miniCasse,
     regle: "Glisse ton doigt n'importe où sur le jeu pour bouger la raquette. Touche l'écran pour lancer la balle et casse toutes les briques ! Attrape les capsules qui tombent : raquette géante, balles en plus ou balle au ralenti. Tu as 3 vies." },
   chemin: { nom: "Chemin des nombres", ico: "🐍", jeu: miniChemin,
@@ -83,7 +85,7 @@ function recreFinie() {
 }
 // ---------- étoiles et classement de la semaine (entre frères et sœurs ; les comptes de test n'y sont pas) ----------
 const ETOILES = n => "⭐".repeat(n) + "☆".repeat(3 - n);
-const UNITE = { memory: "coups", simon: "points", etoiles: "étoiles attrapées", labyrinthe: "secondes", taquin: "coups", chemin: "secondes", casse: "points" };
+const UNITE = { memory: "coups", simon: "points", etoiles: "étoiles attrapées", labyrinthe: "secondes", taquin: "coups", chemin: "secondes", casse: "points", morpion: "victoires d'affilée" };
 async function majClassement() {
   const el = $("#mini-classement"); if (!el) return;
   let r; try { r = await api(`/api/mini/${enfant.id}`); } catch (e) { return el.remove(); }
@@ -431,4 +433,77 @@ function miniCasse(zone) {
     if (!fini || parts.length) requestAnimationFrame(boucle);
   };
   niveauNeuf(); surRaquette(); majHud(); requestAnimationFrame(t => { dernier = t; boucle(t); });
+}
+
+// ---------- Morpion contre l'ordi (0.10.17) ----------
+// X néon cyan (l'enfant) contre O rose (l'ordi, une petite tête de robot qui réfléchit). 3 niveaux : facile (souvent au hasard),
+// moyen (gagne/bloque, rate parfois), imbattable (minimax). Score de manches et série de victoires gardés pendant la séance.
+const MORPION = { moi: 0, ordi: 0, nul: 0, serie: 0, niv: null, premier: "x" };
+function miniMorpion(zone) {
+  const M = MORPION; if (!M.niv) M.niv = grand() ? "m" : "f";
+  const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  const g = Array(9).fill(""); let tour = M.premier, fini = false;
+  M.premier = M.premier === "x" ? "o" : "x";      // on alterne qui commence
+  const NIV = { f: "Facile", m: "Moyen", i: "Imbattable" };
+  zone.innerHTML = `<div class="seg mp-niv">${Object.entries(NIV).map(([k, n]) => `<button data-n="${k}" class="${k === M.niv ? "actif" : ""}">${n}</button>`).join("")}</div>
+    <div class="mp-tete"><div class="mp-score"><span class="mp-x">Toi <b>${M.moi}</b></span><span class="mp-n">${M.nul} nul${M.nul > 1 ? "s" : ""}</span><span class="mp-o"><b>${M.ordi}</b> Ordi</span></div>
+      ${robot()}<div class="mp-msg" id="mp-msg"></div></div>
+    <div class="mp-grille" id="mp-g">${g.map((_, i) => `<button class="mp-c" data-i="${i}" aria-label="case ${i + 1}"></button>`).join("")}<svg class="mp-ligne" viewBox="0 0 3 3"><line id="mp-l" x1="0" y1="0" x2="0" y2="0"/></svg></div>`;
+  const cases = [...zone.querySelectorAll(".mp-c")], rob = zone.querySelector(".mp-robot"), msg = $("#mp-msg");
+  zone.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { if (b.dataset.n === M.niv) return; M.niv = b.dataset.n; M.moi = M.ordi = M.nul = M.serie = 0; M.premier = "x"; miniMorpion(zone); });
+  const gagnant = t => { for (const l of L) if (l.every(i => t[i] === t[l[0]]) && t[l[0]]) return l; return null; };
+  const libres = t => t.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+  const minimax = (t, joueur) => {   // score du point de vue de l'ordi (o)
+    const w = gagnant(t); if (w) return { s: t[w[0]] === "o" ? 10 : -10 }; const lib = libres(t); if (!lib.length) return { s: 0 };
+    let best = null;
+    for (const i of lib) { t[i] = joueur; const r = minimax(t, joueur === "o" ? "x" : "o"); t[i] = ""; const s = r.s * .9;
+      if (!best || (joueur === "o" ? s > best.s : s < best.s)) best = { s, i }; }
+    return best;
+  };
+  const coupQuiGagne = (t, j) => libres(t).find(i => { t[i] = j; const w = gagnant(t); t[i] = ""; return w; });
+  const choixOrdi = () => {
+    const lib = libres(g), hasard = () => pick(lib);
+    if (M.niv === "i") { if (lib.length === 9) return pick([0, 2, 4, 6, 8]); return minimax(g.slice(), "o").i; }
+    if (M.niv === "f" && Math.random() < .6) return hasard();
+    const gagne = coupQuiGagne(g, "o"); if (gagne !== undefined && Math.random() < (M.niv === "m" ? .95 : .7)) return gagne;
+    const bloque = coupQuiGagne(g, "x"); if (bloque !== undefined && Math.random() < (M.niv === "m" ? .8 : .5)) return bloque;
+    if (M.niv === "m" && !g[4] && Math.random() < .6) return 4;
+    return hasard();
+  };
+  const dessine = (i, j) => {
+    g[i] = j; cases[i].classList.add("prise", j);
+    cases[i].innerHTML = j === "x" ? `<svg viewBox="0 0 100 100"><path d="M24 24L76 76" pathLength="1"/><path d="M76 24L24 76" pathLength="1"/></svg>` : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="27" pathLength="1"/></svg>`;
+    try { const ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator(), v = ctx.createGain(), t = ctx.currentTime; o.type = "sine"; o.frequency.value = j === "x" ? 660 : 440; o.connect(v); v.connect(ctx.destination); v.gain.setValueAtTime(.12, t); v.gain.exponentialRampToValueAtTime(.001, t + .15); o.start(t); o.stop(t + .16); } catch (e) {}
+  };
+  const humeur = h => { rob.dataset.h = h; };
+  const bilan = () => {
+    const w = gagnant(g), plein = !libres(g).length; if (!w && !plein) return false;
+    fini = true;
+    if (w) { const a = w[0], b = w[2], c = i => [i % 3 + .5, Math.floor(i / 3) + .5], [x1, y1] = c(a), [x2, y2] = c(b), dx = (x2 - x1) * .18, dy = (y2 - y1) * .18, l = $("#mp-l");
+      l.setAttribute("x1", x1 - dx); l.setAttribute("y1", y1 - dy); l.setAttribute("x2", x2 + dx); l.setAttribute("y2", y2 + dy); l.parentNode.classList.add("on", g[a]);
+      w.forEach(i => cases[i].classList.add("gagne")); }
+    const res = w ? g[w[0]] : "nul";
+    if (res === "x") { M.moi++; M.serie++; humeur("triste"); msg.textContent = "Tu as gagné !"; w.forEach(i => eclats(cases[i], ["#22d3ee", "#7ff5ff", "#ffd84d"], 8)); pluie(["⭐", "✨", "🎉"], 18); }
+    else if (res === "o") { M.ordi++; M.serie = 0; humeur("rit"); msg.textContent = "L'ordi a gagné…"; }
+    else { M.nul++; humeur("ok"); msg.textContent = "Match nul !"; }
+    const et = res === "x" ? (M.niv === "m" ? 3 : 2) : res === "nul" ? (M.niv === "i" ? 3 : M.niv === "m" ? 2 : 1) : 0;
+    const txt = res === "x" ? `Bravo, tu as battu l'ordi${M.serie > 1 ? ` ${M.serie} fois d'affilée` : ""} !` : res === "nul" ? (M.niv === "i" ? "Match nul contre l'Imbattable : bien joué !" : "Match nul ! Personne n'a gagné.") : "L'ordi a gagné cette fois. Revanche ?";
+    setTimeout(() => finMini(zone, "morpion", M.niv, et, M.serie, `${txt} (Toi ${M.moi} – ${M.ordi} Ordi)`, () => miniMorpion(zone)), 1300);
+    return true;
+  };
+  const jeuOrdi = () => {
+    tour = "o"; humeur("pense"); msg.textContent = "L'ordi réfléchit…";
+    setTimeout(() => { if (!document.body.contains(zone) || fini) return; dessine(choixOrdi(), "o"); if (!bilan()) { tour = "x"; humeur(""); msg.textContent = "À toi !"; } }, rnd(550, 950));
+  };
+  cases.forEach((c, i) => c.onclick = () => {
+    if (fini || tour !== "x" || g[i]) return;
+    dessine(i, "x"); if (!bilan()) jeuOrdi();
+  });
+  if (tour === "o") jeuOrdi(); else msg.textContent = "À toi de commencer !";
+}
+function robot() {
+  return `<svg class="mp-robot" viewBox="0 0 100 100" aria-hidden="true"><line x1="50" y1="6" x2="50" y2="20" stroke="#8ea0d8" stroke-width="4"/><circle class="mp-ant" cx="50" cy="7" r="6" fill="#ff5d9e"/>
+    <rect x="14" y="20" width="72" height="62" rx="18" fill="#2a3566" stroke="#ff5d9e" stroke-width="3.5"/><rect x="24" y="30" width="52" height="34" rx="10" fill="#0d1230"/>
+    <g class="mp-yeux"><circle cx="40" cy="46" r="6" fill="#ff8ac2"/><circle cx="60" cy="46" r="6" fill="#ff8ac2"/></g>
+    <path class="mp-bouche" d="M38 72 Q50 78 62 72" fill="none" stroke="#ff8ac2" stroke-width="4" stroke-linecap="round"/></svg>`;
 }

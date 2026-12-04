@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.17 — 04/12/2026
+- Nouveau mini-jeu dans la récré : le Morpion contre l'ordi (idée de Raphaël). Croix cyan contre ronds roses, un petit robot qui réfléchit, rit ou boude, un trait laser sur la ligne gagnante. Trois adversaires : Facile, Moyen et Imbattable (contre lui, le match nul est déjà une victoire). Le score des manches est gardé pendant la récré et le record compte les victoires d'affilée.
+
 ## 0.10.16 — 04/12/2026
 - Passage de niveau : grande carte de fête par-dessus la fin de partie. Un fêtard animé souffle dans sa langue de belle-mère et lance des confettis (on peut le toucher pour le faire sauter), « NIVEAU N ! » en lettres d'or, le nouvel avatar sur son socle lumineux, les XP et les pièces gagnées, une petite fanfare.
 - Bouton « Mettre mon nouvel avatar » pour l'adopter tout de suite.
