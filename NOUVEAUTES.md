@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.31 — 05/12/2026
+- Trésor royal devient un fond animé (la couronne s'entoure de pièces d'or, le renardeau sur son trône) : les 19 fonds sont maintenant illustrés.
+
 ## 0.10.30 — 05/12/2026
 - Galaxie devient un fond animé : la galaxie tourne et le petit extraterrestre passe en soucoupe (image fixe si les fonds animés sont coupés).
 
