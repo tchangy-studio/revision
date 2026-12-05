@@ -414,3 +414,6 @@ img{-webkit-user-drag:none;-webkit-touch-callout:none}
 .fond-choix .cadenas{width:46px;height:46px;background:rgba(15,18,40,.6)}
 .fond-choix.illu.verrou::after{content:"";position:absolute;inset:0;background:rgba(10,10,30,.18);pointer-events:none}
 @media (min-width:900px){.fonds{grid-template-columns:repeat(3,1fr)}}
+
+/* 0.10.29 : fond vidéo intégré (Vaisseaux de l'espace) — pleine opacité, voile léger pour la lisibilité */
+#deco.video-fond video{opacity:1;filter:brightness(.8)}

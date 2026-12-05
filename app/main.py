@@ -1273,7 +1273,7 @@ def service_worker():
     for sous in ("recre", "avatars", "fonds"):   # 0.10.15 : images des mini-jeux ; 0.10.23 : avatars illustrés
         img = os.path.join(ici, "static", "img", sous)
         if os.path.isdir(img):
-            urls += [f"/static/img/{sous}/" + f for f in sorted(os.listdir(img)) if f.endswith(".webp")]
+            urls += [f"/static/img/{sous}/" + f for f in sorted(os.listdir(img)) if f.endswith((".webp", ".mp4"))]
     urls = list(dict.fromkeys(urls))
     js = f"""// Révisions {VERSION} : appli gardée sur l'appareil (mode hors ligne)
 const C = "revisions-serveur-{VERSION}", F = {json.dumps(urls)};

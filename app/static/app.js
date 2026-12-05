@@ -491,8 +491,8 @@ const FONDS = {
   cubes: { nom: "Monde en cubes", fond: "linear-gradient(180deg,#4f8f3a 0,#4f8f3a 35%,#7a5230 35%,#4a3018)", e: "🟩", img: "cubes" },
   sorciers: { nom: "Sorciers", fond: "radial-gradient(circle at 50% 10%,#5b3b8c 0,#1c0f33 70%)", e: "🧙", img: "sorciers" },
   concert: { nom: "Concert", fond: "radial-gradient(ellipse at 50% 0%,#ff4fa3 0,#5a1660 40%,#12051c 80%)", e: "🎤", img: "concert" },
-  tambours: { nom: "Jungle sauvage", fond: "linear-gradient(180deg,#5d7a2a,#26340f)", e: "🥁" },
-  vaisseaux: { nom: "Vaisseaux de l'espace", fond: "radial-gradient(circle at 80% 80%,#24427a 0,#060a1a 60%)", e: "🛸" },
+  tambours: { nom: "Jungle sauvage", fond: "linear-gradient(180deg,#5d7a2a,#26340f)", e: "🥁", img: "tambours" },
+  vaisseaux: { nom: "Vaisseaux de l'espace", fond: "radial-gradient(circle at 80% 80%,#24427a 0,#060a1a 60%)", e: "🛸", img: "vaisseaux", video: "vaisseaux" },
 };
 const ORDRE_FONDS = ["nuit", "ocean", "jungle", "bonbons", "orage", "espace", "champignons", "coucher", "cubes", "neige", "sorciers", "lave", "concert", "arcenciel", "tambours", "ninja", "vaisseaux", "galaxie", "royal"];
 const fondPerso = id => ((enfant && enfant.fonds_perso) || []).find(f => f.id === id);
@@ -509,6 +509,9 @@ function animerFond(id, p) {
   const d = couche(); d.innerHTML = ""; d.className = "";
   if (!id || !enfant || !enfant.fonds_animes || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (p && /\.(mp4|webm)$/.test(p.image)) { d.innerHTML = `<video src="${p.image}" autoplay muted loop playsinline></video>`; return; }
+  // 0.10.29 : fond illustré animé (vidéo muette en boucle par-dessus son image fixe, qui reste si les animations sont coupées)
+  const fv = FONDS[id];
+  if (fv && fv.video) { d.className = "video-fond"; d.innerHTML = `<video src="${FONDS_BASE}${fv.video}.mp4" poster="${FONDS_BASE}${fv.img}.webp" autoplay muted loop playsinline></video>`; return; }
   const a = ANIM[id]; if (!a) return;
   const [type, emos] = a; d.className = type;
   if (type === "faisceaux") d.innerHTML = `<i class="faisceau f1"></i><i class="faisceau f2"></i><i class="faisceau f3"></i>`;
