@@ -484,7 +484,7 @@ const FONDS = {
   lave: { nom: "Volcan", fond: "linear-gradient(180deg,#8a1c0c,#2a0703)", e: "🔥", img: "lave" },
   arcenciel: { nom: "Arc-en-ciel", fond: "linear-gradient(160deg,#c0392b,#d68910,#1e8449,#1f618d,#6c3483)", e: "🌈", img: "arcenciel" },
   ninja: { nom: "Égouts ninja", fond: "linear-gradient(180deg,#1d4d2b,#0e1f14)", e: "🐢", img: "ninja" },
-  galaxie: { nom: "Galaxie", fond: "radial-gradient(ellipse at 30% 30%,#7b2ff7 0,#1a0b3d 45%,#000 100%)", e: "🌌" },
+  galaxie: { nom: "Galaxie", fond: "radial-gradient(ellipse at 30% 30%,#7b2ff7 0,#1a0b3d 45%,#000 100%)", e: "🌌", img: "galaxie", video: "galaxie" },
   royal: { nom: "Trésor royal", fond: "linear-gradient(160deg,#7a5a00,#3d2a00)", e: "👑" },
   orage: { nom: "Orage électrique", fond: "linear-gradient(180deg,#2b3a55,#11151f)", e: "⚡", img: "orage" },
   champignons: { nom: "Champignons géants", fond: "linear-gradient(180deg,#2e7d32,#123d16)", e: "🍄", img: "champignons" },

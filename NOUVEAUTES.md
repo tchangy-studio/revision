@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.30 — 05/12/2026
+- Galaxie devient un fond animé : la galaxie tourne et le petit extraterrestre passe en soucoupe (image fixe si les fonds animés sont coupés).
+
 ## 0.10.29 — 05/12/2026
 - Jungle sauvage illustrée (les animaux aux tambours).
 - Vaisseaux de l'espace devient un fond animé : la vidéo du poste de pilotage tourne en boucle derrière l'appli (image fixe si les fonds animés sont coupés).
