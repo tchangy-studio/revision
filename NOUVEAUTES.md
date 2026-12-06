@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.10.32 — 06/12/2026
+- Maternelle, « Ma lettre » : six sortes de questions au lieu d'une (reconnaître son prénom parmi ceux de la famille, retrouver la même lettre, la première lettre ; en moyenne section aussi une lettre du prénom, la lettre qui manque, compter les lettres). Défi : la dernière lettre.
+
 ## 0.10.31 — 05/12/2026
 - Trésor royal devient un fond animé (la couronne s'entoure de pièces d'or, le renardeau sur son trône) : les 19 fonds sont maintenant illustrés.
 

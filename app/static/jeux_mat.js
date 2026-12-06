@@ -56,18 +56,59 @@ Object.assign(JEUX, {
         explique: `La suite répète toujours ${motif.join(" ")}. Après ${suite[suite.length - 1]}, on recommence : ${bonne}.` };
     } },
   mat_prenom: { nom: "Ma lettre", ico: "🅰️", niveau: ["PS", "MS"], cat: "sons", n: 6,
+    // 0.10.32 : six sortes de questions autour du prénom (avant : toujours « la première lettre »)
     gen() {
-      const nom = ((typeof enfant !== "undefined" && enfant && enfant.nom) || "Léo").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, "") || "LEO";
+      const brut = ((typeof enfant !== "undefined" && enfant && enfant.nom) || "Léo");
+      const nom = brut.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, "") || "LEO";
+      const lettreDit = v => `la lettre, ${NOM_LETTRE[v]}`;
+      const sortes = enPS() ? ["premiere", "prenom", "pareille", "premiere", "prenom", "pareille"]
+                            : ["premiere", "prenom", "pareille", "dedans", "manque", "combien"];
+      const sorte = pick(sortes);
+      if (sorte === "prenom") {   // reconnaître son prénom écrit parmi ceux des frères et sœurs
+        const autres = [...new Set(prenoms().map(x => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, "")))]
+          .filter(x => x && x !== nom);
+        const secours = ["LEO", "LINA", "TOM", "JADE", "NOE", "ALIX"].filter(x => x !== nom);
+        const opts = [nom, ...melange([...autres, ...melange(secours)]).filter((x, i, t) => t.indexOf(x) === i).slice(0, nbChoix() - 1)];
+        return { gros: "👤", consigne: "Touche ton prénom", dire: "Où est écrit ton prénom ? Touche-le !", parle: v => v === nom ? brut : v.toLowerCase(),
+          choix: melange(opts).map(x => ({ label: x, valeur: x })), bonne: nom,
+          explique: { ecrit: `Ton prénom s'écrit ${nom} : il commence par ${nom[0]}.`, dit: `Ton prénom commence par la lettre, ${NOM_LETTRE[nom[0]]}. C'est celui-là.` } };
+      }
+      if (sorte === "pareille") {   // retrouver la même lettre (une lettre du prénom)
+        const b = pick([...new Set(nom)]), aut = melange(LETTRES.filter(l => l !== b)).slice(0, nbChoix() - 1);
+        return { gros: b, consigne: "Touche la même lettre", dire: `Regarde cette lettre. C'est ${lettreDit(b)}. Touche la même !`, parle: lettreDit,
+          choix: melange([b, ...aut]).map(l => ({ label: l, valeur: l })), bonne: b,
+          explique: { ecrit: `C'est la lettre ${b}, comme dans ${nom}.`, dit: `C'est ${lettreDit(b)}, elle est dans ton prénom.` } };
+      }
+      if (sorte === "dedans") {   // une lettre qui est dans le prénom
+        const b = pick([...nom]), aut = melange(LETTRES.filter(l => !nom.includes(l))).slice(0, nbChoix() - 1);
+        return { gros: nom, consigne: "Touche une lettre de ton prénom", dire: "Voici ton prénom. Touche la lettre qui est dedans !", parle: lettreDit,
+          choix: melange([b, ...aut]).map(l => ({ label: l, valeur: l })), bonne: b,
+          explique: { ecrit: `Ton prénom s'écrit ${nom}. La lettre ${b} est dedans.`, dit: `${lettreDit(b)} est dans ton prénom.` } };
+      }
+      if (sorte === "manque" && nom.length >= 3) {   // la lettre qui manque
+        const k = rnd(1, nom.length - 1), b = nom[k], trou = nom.slice(0, k) + "_" + nom.slice(k + 1);
+        const aut = melange(LETTRES.filter(l => l !== b && !nom.includes(l))).slice(0, nbChoix() - 1);
+        return { gros: trou, consigne: "Quelle lettre manque dans ton prénom ?", dire: "Il manque une lettre dans ton prénom. Laquelle ?", parle: lettreDit,
+          choix: melange([b, ...aut]).map(l => ({ label: l, valeur: l })), bonne: b,
+          explique: { ecrit: `Ton prénom s'écrit ${nom} : il manquait ${b}.`, dit: `Il manquait ${lettreDit(b)}.` } };
+      }
+      if (sorte === "combien" && nom.length <= 9) {   // compter les lettres
+        const n = nom.length;
+        return { gros: nom.split("").join(" "), consigne: "Combien de lettres dans ton prénom ?", dire: "Compte les lettres de ton prénom. Combien y en a-t-il ?", parle: v => NB_DIT[v],
+          choix: choixPetits(n, 1, 9).map(v => ({ label: String(v), valeur: v })), bonne: n,
+          explique: { ecrit: `${nom.split("").join(" ")} : ${n} lettres.`, dit: `On compte : ${serie(1, n).map(x => NB_DIT[x]).join(", ")}. Il y a ${NB_DIT[n]} lettres.` } };
+      }
       const b = nom[0], aut = melange(LETTRES.filter(l => !nom.includes(l))).slice(0, nbChoix() - 1);
-      return { gros: "👤", consigne: "Touche la première lettre de ton prénom", dire: "Touche la première lettre de ton prénom !", parle: v => `la lettre, ${NOM_LETTRE[v]}`,
+      return { gros: "👤", consigne: "Touche la première lettre de ton prénom", dire: "Touche la première lettre de ton prénom !", parle: lettreDit,
         choix: melange([b, ...aut]).map(l => ({ label: l, valeur: l })), bonne: b,
         explique: { ecrit: `Ton prénom s'écrit ${nom} : il commence par ${b}.`, dit: `Ton prénom commence par la lettre, ${NOM_LETTRE[b]}.` } };
     },
     defi() {
       const nom = ((typeof enfant !== "undefined" && enfant && enfant.nom) || "Léo").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z]/g, "") || "LEO";
-      const b = pick([...nom]), aut = melange(LETTRES.filter(l => !nom.includes(l))).slice(0, 3);
-      return { gros: nom, consigne: "Touche une lettre de ton prénom", dire: "Voici ton prénom. Touche la lettre qui est dans ton prénom !", parle: v => `la lettre, ${NOM_LETTRE[v]}`,
-        choix: melange([b, ...aut]).map(l => ({ label: l, valeur: l })), bonne: b, explique: { ecrit: `Ton prénom s'écrit ${nom}. La lettre ${b} est dedans.`, dit: `La lettre, ${NOM_LETTRE[b]}, est dans ton prénom.` } }; } },
+      const d = nom[nom.length - 1], aut = melange(LETTRES.filter(l => !nom.includes(l))).slice(0, 3);
+      return { gros: nom, consigne: "Touche la dernière lettre de ton prénom", dire: "Voici ton prénom. Touche la toute dernière lettre !", parle: v => `la lettre, ${NOM_LETTRE[v]}`,
+        choix: melange([d, ...aut]).map(l => ({ label: l, valeur: l })), bonne: d,
+        explique: { ecrit: `${nom} finit par ${d}.`, dit: `Ton prénom finit par la lettre, ${NOM_LETTRE[d]}.` } }; } },
   mat_rang: { nom: "Le rang", ico: "🚂", niveau: "MS", cat: "nombres", n: 6,
     gen() {
       const l = melange(ANIMAUX_MAT).slice(0, P(4, 5, 6)), k = rnd(0, l.length - 1);
