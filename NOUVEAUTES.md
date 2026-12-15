@@ -2,6 +2,8 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.11.1 — correctif : l’appli restait vide (nom en double dans les jeux du collège)
+
 ## 0.11.0 — 15/12/2026
 - **Le collège arrive : 6e, 5e, 4e et 3e** (programmes du cycle 3 pour la 6e, du cycle 4 ensuite). Dans l'espace parents, chaque enfant peut être mis dans l'une de ces classes ; à la rentrée, le CM2 passe en 6e.
 - Nombres et calcul : priorités de calcul, décimaux, nombres relatifs, fractions (de la 6e à la 3e), calcul littéral (réduire, développer, identités remarquables, factoriser), équations (dont produit nul), puissances et écriture scientifique, fonctions (image, antécédent, linéaire / affine), diviseurs, nombres premiers et PGCD.

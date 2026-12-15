@@ -4,7 +4,7 @@
 
 const dansClasse = l => { const i = rangCol(); return l.filter(q => NIV_COL.indexOf(q.c) <= i); };
 const deClasse = (l, k) => l.filter(q => q.c === NIV_COL[k]);
-const tirage = l => { const i = rangCol(), a = deClasse(l, i), b = dansClasse(l); return pick(a.length && Math.random() < 0.7 ? a : b); };
+const tirageCol = l => { const i = rangCol(), a = deClasse(l, i), b = dansClasse(l); return pick(a.length && Math.random() < 0.7 ? a : b); };
 const tirageDefi = (l, self) => { const i = rangCol(), a = i < 3 ? deClasse(l, i + 1) : []; return a.length ? pick(a) : null; };
 
 // ---------- conjugaison : formes écrites en entier (pas de règle devinée) ----------
@@ -201,42 +201,42 @@ Object.assign(JEUX, {
         choix: qcm(bon, autres), bonne: bon, explique: `${au(t)[0].toUpperCase() + au(t).slice(1)}, ${v} donne : ${bon}.${CJ[v].aux === "être" && /passé|antérieur|plus-que/.test(t) ? ` (${v} se conjugue avec l'auxiliaire être aux temps composés.)` : ""}` };
     } },
   col_grammaire: { nom: "Fonctions grammaticales", ico: "🔎", niveau: [...NIV_COL], cat: "francais", n: 8,
-    gen() { const q = tirage(GRAM_COL), toutes = [...new Set(dansClasse(GRAM_COL).map(x => x.r))], ph = q.p.replace(/\*\*(.+?)\*\*/, "<b><u>$1</u></b>");
+    gen() { const q = tirageCol(GRAM_COL), toutes = [...new Set(dansClasse(GRAM_COL).map(x => x.r))], ph = q.p.replace(/\*\*(.+?)\*\*/, "<b><u>$1</u></b>");
       return { gros: `<span style="font-size:.7em">${ph}</span>`, consigne: "Quelle est la fonction du groupe souligné ?", dire: `${q.p.replace(/\*\*/g, "")} Quelle est la fonction de : ${q.p.match(/\*\*(.+?)\*\*/)[1]} ?`, choix: qcm(q.r, toutes), bonne: q.r, explique: q.x }; },
     defi() { const q = tirageDefi(GRAM_COL); return q ? (() => { const toutes = [...new Set(GRAM_COL.map(x => x.r))], ph = q.p.replace(/\*\*(.+?)\*\*/, "<b><u>$1</u></b>");
       return { gros: `<span style="font-size:.7em">${ph}</span>`, consigne: "Quelle est la fonction du groupe souligné ?", dire: `${q.p.replace(/\*\*/g, "")} Quelle est la fonction de : ${q.p.match(/\*\*(.+?)\*\*/)[1]} ?`, choix: qcm(q.r, toutes), bonne: q.r, explique: q.x }; })() : this.gen(); } },
   col_orthographe: { nom: "Orthographe et accords", ico: "✏️", niveau: [...NIV_COL], cat: "francais", n: 8,
-    gen() { const q = tirage(ORTHO_COL); return { gros: `<span style="font-size:.7em">${q.p.replace(/___/g, "❓")}</span>`, consigne: "Choisis la bonne écriture", dire: q.p.replace(/___/g, "…"), choix: qcm(q.r, q.a), bonne: q.r, explique: q.x }; },
+    gen() { const q = tirageCol(ORTHO_COL); return { gros: `<span style="font-size:.7em">${q.p.replace(/___/g, "❓")}</span>`, consigne: "Choisis la bonne écriture", dire: q.p.replace(/___/g, "…"), choix: qcm(q.r, q.a), bonne: q.r, explique: q.x }; },
     defi() { const q = tirageDefi(ORTHO_COL); return q ? { gros: `<span style="font-size:.7em">${q.p.replace(/___/g, "❓")}</span>`, consigne: "Choisis la bonne écriture", dire: q.p.replace(/___/g, "…"), choix: qcm(q.r, q.a), bonne: q.r, explique: q.x } : this.gen(); } },
   col_figures: { nom: "Figures de style", ico: "🎭", niveau: des("5E"), cat: "francais", n: 6,
-    gen() { const q = tirage(FIGURES_COL), toutes = [...new Set(dansClasse(FIGURES_COL).map(x => x.r))];
+    gen() { const q = tirageCol(FIGURES_COL), toutes = [...new Set(dansClasse(FIGURES_COL).map(x => x.r))];
       return { gros: `<span style="font-size:.6em">« ${q.p} »</span>`, consigne: "Quelle figure de style reconnais-tu ?", dire: `${q.p}. Quelle figure de style reconnais-tu ?`, choix: qcm(q.r, toutes), bonne: q.r, explique: q.x }; } },
 
   // ======================= anglais =======================
   col_irreguliers: { nom: "Verbes irréguliers", ico: "🇬🇧", niveau: [...NIV_COL], cat: "anglais", n: 10, chrono: true,
     gen() {
-      const v = tirage(IRREG.map(x => ({ ...x }))), forme = rangCol() === 0 ? "p" : pick(["p", "pp"]), bon = v[forme];
+      const v = tirageCol(IRREG.map(x => ({ ...x }))), forme = rangCol() === 0 ? "p" : pick(["p", "pp"]), bon = v[forme];
       const autres = [...new Set([v.b + "ed", v[forme === "p" ? "pp" : "p"], v.b, pick(IRREG.filter(x => x !== v))[forme]])].filter(x => x !== bon);
       return { gros: `[[${v.b}]] <small>(${v.f})</small>`.replace(/\[\[|\]\]/g, ""), consigne: forme === "p" ? "Quel est le prétérit ?" : "Quel est le participe passé ?", dire: `${forme === "p" ? "Prétérit" : "Participe passé"} de [[to ${v.b}]] ?`,
         parle: x => `[[${x}]]`, choix: qcm(bon, autres), bonne: bon, explique: `[[${v.b}]] – [[${v.p}]] – [[${v.pp}]] (${v.f}).` };
     } },
   col_anglais: { nom: "Grammaire anglaise", ico: "💬", niveau: [...NIV_COL], cat: "anglais", n: 8,
-    gen() { const q = tirage(EN_GRAM); return { gros: `<span style="font-size:.7em">${q.p.replace("___", "❓")}</span>`, consigne: "Choose the right answer", dire: `[[${q.p.replace("___", "…")}]]`, parle: x => `[[${x}]]`, choix: qcm(q.r, q.a), bonne: q.r, explique: q.x }; },
+    gen() { const q = tirageCol(EN_GRAM); return { gros: `<span style="font-size:.7em">${q.p.replace("___", "❓")}</span>`, consigne: "Choose the right answer", dire: `[[${q.p.replace("___", "…")}]]`, parle: x => `[[${x}]]`, choix: qcm(q.r, q.a), bonne: q.r, explique: q.x }; },
     defi() { const q = tirageDefi(EN_GRAM); return q ? { gros: `<span style="font-size:.7em">${q.p.replace("___", "❓")}</span>`, consigne: "Choose the right answer", dire: `[[${q.p.replace("___", "…")}]]`, parle: x => `[[${x}]]`, choix: qcm(q.r, q.a), bonne: q.r, explique: q.x } : this.gen(); } },
 
   // ======================= histoire-géographie =======================
   col_reperes: { nom: "Repères d'histoire", ico: "🏛️", niveau: [...NIV_COL], cat: "histoire", n: 8,
     gen() {
-      const q = tirage(REPERES), l = dansClasse(REPERES);
+      const q = tirageCol(REPERES), l = dansClasse(REPERES);
       if (Math.random() < 0.5) { const autres = [...new Set([q.a + pick([-1, 1]) * rnd(5, 60), ...melange(l.filter(x => x !== q)).slice(0, 3).map(x => x.a)])].filter(x => x !== q.a).map(annee);
         return { gros: "📜", consigne: `En quelle année : ${q.e} ?`, dire: `En quelle année a eu lieu ${q.e} ?`, choix: qcm(annee(q.a), autres), bonne: annee(q.a), explique: `${q.e[0].toUpperCase() + q.e.slice(1)} : ${annee(q.a)}.` }; }
       return { gros: annee(q.a), consigne: "Que s'est-il passé cette année-là ?", dire: `Que s'est-il passé en ${annee(q.a)} ?`, choix: qcm(q.e, l.filter(x => x !== q && x.a !== q.a).map(x => x.e)), bonne: q.e, explique: `En ${annee(q.a)} : ${q.e}.` };
     } },
   col_geographie: { nom: "Géographie", ico: "🌍", niveau: [...NIV_COL], cat: "histoire", n: 6,
-    gen() { return questionBanque(tirage(GEO_COL)); } },
+    gen() { return questionBanque(tirageCol(GEO_COL)); } },
 
   // ======================= sciences =======================
   col_sciences: { nom: "Sciences", ico: "🔬", niveau: [...NIV_COL], cat: "sciences", n: 8,
-    gen() { return questionBanque(tirage(SCI_COL)); },
+    gen() { return questionBanque(tirageCol(SCI_COL)); },
     defi() { const q = tirageDefi(SCI_COL); return q ? questionBanque(q) : this.gen(); } },
 });
