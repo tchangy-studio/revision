@@ -9,7 +9,7 @@ RUN node autonome/a_propos.mjs && cd autonome && npm install --no-audit --no-fun
 
 # 2) l'appli serveur
 FROM python:3.12-slim
-RUN pip install --no-cache-dir fastapi==0.115.6 uvicorn==0.32.1 cryptography==43.0.3 segno==1.6.1
+RUN pip install --no-cache-dir fastapi==0.168.1 uvicorn==0.57.0 cryptography==51.0.1 segno==1.6.6
 WORKDIR /srv
 COPY app /srv/app
 COPY VERSION NOUVEAUTES.md /srv/
