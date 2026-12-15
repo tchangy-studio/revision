@@ -2,6 +2,16 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.11.0 — 15/12/2026
+- **Le collège arrive : 6e, 5e, 4e et 3e** (programmes du cycle 3 pour la 6e, du cycle 4 ensuite). Dans l'espace parents, chaque enfant peut être mis dans l'une de ces classes ; à la rentrée, le CM2 passe en 6e.
+- Nombres et calcul : priorités de calcul, décimaux, nombres relatifs, fractions (de la 6e à la 3e), calcul littéral (réduire, développer, identités remarquables, factoriser), équations (dont produit nul), puissances et écriture scientifique, fonctions (image, antécédent, linéaire / affine), diviseurs, nombres premiers et PGCD.
+- Problèmes : pourcentages (hausses et baisses), statistiques (moyenne, médiane, étendue) et probabilités, vitesses et conversions.
+- Géométrie : cercle et disque, angles, aires, Pythagore, Thalès, volumes, agrandissement-réduction, trigonométrie.
+- Français : conjugaison de tous les temps du collège (subjonctif, conditionnel, temps composés), fonctions grammaticales et propositions, orthographe et accord du participe passé, figures de style.
+- Anglais : verbes irréguliers, grammaire (présent, prétérit, present perfect, comparatifs, modaux, passif).
+- Deux nouvelles familles : **Histoire-géographie** (repères chronologiques des programmes, géographie) et **Sciences** (SVT, physique-chimie).
+- Comme pour l'école : on reste dans le programme de la classe (les notions des classes d'avant reviennent pour réviser), avec une question défi ⭐ de la classe suivante, sauf en 3e.
+
 ## 0.10.32 — 06/12/2026
 - Maternelle, « Ma lettre » : six sortes de questions au lieu d'une (reconnaître son prénom parmi ceux de la famille, retrouver la même lettre, la première lettre ; en moyenne section aussi une lettre du prénom, la lettre qui manque, compter les lettres). Défi : la dernière lettre.
 

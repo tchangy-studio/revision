@@ -67,7 +67,7 @@ def R():
     r = {**REGLAGES_DEFAUT, **_lire("reglages.json", REGLAGES_DEFAUT)}
     return r
 
-NIVEAUX = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "TOUS"]
+NIVEAUX = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "6E", "5E", "4E", "3E", "TOUS"]   # collège depuis la 0.11.0
 def _joueurs_conf():
     """JOUEURS=Prénom:NIVEAU[:switch],... (revisions.conf) : joueurs créés au tout premier lancement"""
     import unicodedata, re
@@ -641,13 +641,13 @@ def parent_logout(request: Request, response: Response):
     response.delete_cookie("parent"); return {"ok": True}
 
 # ---------------- rentrée : proposer de passer chaque enfant dans la classe au-dessus ----------------
-CLASSE_SUIVANTE = dict(zip(NIVEAUX[:7], NIVEAUX[1:8]))   # PS → MS … CM1 → CM2
+CLASSE_SUIVANTE = dict(zip(NIVEAUX[:-2], NIVEAUX[1:-1]))   # PS → MS … CM2 → 6E … 4E → 3E
 def _rentree():
     auj = dt.date.today(); an = auj.year if auj.month >= 9 else auj.year - 1
     if _lire("rentree.json", {}).get("traitee") == an: return {"annee": an, "passages": [], "restent": []}
-    anciens = [j for j in joueurs() if not j.get("test") and j.get("niveau_scolaire") in NIVEAUX[:8] and j.get("classe_depuis", "") < f"{an}-09-01"]
+    anciens = [j for j in joueurs() if not j.get("test") and j.get("niveau_scolaire") in NIVEAUX[:-1] and j.get("classe_depuis", "") < f"{an}-09-01"]
     return {"annee": an, "passages": [{"id": j["id"], "nom": j["nom"], "de": j["niveau_scolaire"], "vers": CLASSE_SUIVANTE[j["niveau_scolaire"]]} for j in anciens if j["niveau_scolaire"] in CLASSE_SUIVANTE],
-            "restent": [j["nom"] for j in anciens if j["niveau_scolaire"] == "CM2"]}
+            "restent": [j["nom"] for j in anciens if j["niveau_scolaire"] == NIVEAUX[-2]]}
 
 @app.get("/api/parent/rentree")
 def parent_rentree(request: Request):

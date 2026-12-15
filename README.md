@@ -4,7 +4,7 @@
 
 > 🚧 **Version 0.x : en construction.** Ça marche au quotidien, mais tout peut encore bouger (niveaux, jeux, réglages).
 
-Appli web familiale pour réviser en jouant, de la **petite section au CM2**, en suivant les programmes de l'Éducation nationale.
+Appli web familiale pour réviser en jouant, de la **petite section à la 3e**, en suivant les programmes de l'Éducation nationale.
 Tout tourne à la maison : pas de compte, pas d'abonnement, pas besoin d'Internet.
 
 ## Ce que fait l'appli
@@ -79,7 +79,7 @@ Tes données (`data/`) et tes réglages (`revisions.conf`) ne sont pas dans le d
 ## Proposer une correction ou un jeu
 
 Crée une branche, fais ta modification et ouvre une pull request. Les jeux sont dans `app/static/` : `jeux_mat.js` (PS / MS),
-`jeux.js` (GS / CE1), `jeux_cp.js`, `jeux_ce2.js`, `jeux_cm.js` (CM1 / CM2). Une question = `gen()` qui renvoie la consigne, le texte lu,
+`jeux.js` (GS / CE1), `jeux_cp.js`, `jeux_ce2.js`, `jeux_cm.js` (CM1 / CM2), `jeux_college.js` et `jeux_college2.js` (6e → 3e). Une question = `gen()` qui renvoie la consigne, le texte lu,
 les choix, la bonne réponse et l'explication.
 
 ## Licence

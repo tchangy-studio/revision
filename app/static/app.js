@@ -189,7 +189,7 @@ async function majTemps(tic) {
 setInterval(() => { if (document.visibilityState === "visible" && enfant && pile.length > 1 && pile[pile.length - 1] !== finTemps) majTemps(true); }, 30000);
 
 // 0.10.9 : une couleur par matière (liseré en haut des cartes de jeux)
-const COULEUR_CAT = { sons: "#ff8a5c", francais: "#ff6b8b", nombres: "#38bdf8", problemes: "#2ee59d", anglais: "#a78bfa", monde: "#2dd4bf" };
+const COULEUR_CAT = { sons: "#ff8a5c", francais: "#ff6b8b", nombres: "#38bdf8", problemes: "#2ee59d", anglais: "#a78bfa", monde: "#2dd4bf", histoire: "#f5b041", sciences: "#84cc16" };
 function pageEnfant() {
   if (enfantSurTablette() && tempsEtat && tempsEtat.bloque) { pile = [accueil, finTemps]; return afficher(finTemps); }
   titre.innerHTML = titreProfil(enfant); majBadge(); appliquerFond(enfant.fond);

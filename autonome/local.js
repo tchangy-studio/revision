@@ -56,7 +56,7 @@
     parties_max_jeu: 3, sans_faute_fini: 1, bonus_a_revoir: 1.5, temps_max_minutes: 60, plage_debut: "08:00", plage_fin: "19:30", ratio_comportement: 0.5, switch_prix: 50, switch_minutes: 30, tirage_prix: 30, tirage_max_prix: 50, chrono_eclair: 6, chrono_rapide: 12, chrono_lent: 25,
     comportements: [{ code: "ecoute_pas", nom: "N'écoute pas", xp: -10 }, { code: "violence", nom: "Violence", xp: -10 }, { code: "hurle", nom: "Hurle", xp: -5 }, { code: "range_pas", nom: "Ne range pas", xp: -10 }, { code: "met_table", nom: "Met la table", xp: 5 }] };
   const CHRONO_XP = [4, 3, 2, 1], CHRONO_PIECES = [2, 1, 1, 0], XP_QUIZ_MAX_JOUR = 300, ECRAN_NOM = "écran";
-  const NIVEAUX = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "TOUS"];
+  const NIVEAUX = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "6E", "5E", "4E", "3E", "TOUS"];
   const CATALOGUE_DEFAUT = [{ id: "petit_jouet", nom: "Petit jouet", ico: "🧸", prix: 60, grammes: 15 }, { id: "porte_cles", nom: "Porte-clés", ico: "🔑", prix: 60, grammes: 15 },
     { id: "figurine", nom: "Figurine", ico: "🦖", prix: 200, grammes: 40 }, { id: "gros_jouet", nom: "Gros jouet articulé", ico: "🐉", prix: 350, grammes: 150 }];
   const FONDS = [["nuit", 1], ["ocean", 2], ["jungle", 3], ["bonbons", 4], ["orage", 5], ["espace", 6], ["champignons", 7], ["coucher", 8], ["cubes", 9], ["neige", 10], ["sorciers", 11], ["lave", 12],
@@ -159,9 +159,9 @@
   function rentree() {
     const d = new Date(), an = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
     if (E.rentree === an) return { annee: an, passages: [], restent: [] };
-    const anciens = E.joueurs.filter(j => j.actif !== false && !j.test && NIVEAUX.indexOf(j.niveau_scolaire) < 8 && (j.classe_depuis || "") < `${an}-09-01`);
-    return { annee: an, passages: anciens.filter(j => NIVEAUX.indexOf(j.niveau_scolaire) < 7).map(j => ({ id: j.id, nom: j.nom, de: j.niveau_scolaire, vers: NIVEAUX[NIVEAUX.indexOf(j.niveau_scolaire) + 1] })),
-      restent: anciens.filter(j => j.niveau_scolaire === "CM2").map(j => j.nom) };
+    const anciens = E.joueurs.filter(j => j.actif !== false && !j.test && NIVEAUX.indexOf(j.niveau_scolaire) < NIVEAUX.length - 1 && (j.classe_depuis || "") < `${an}-09-01`);
+    return { annee: an, passages: anciens.filter(j => NIVEAUX.indexOf(j.niveau_scolaire) < NIVEAUX.length - 2).map(j => ({ id: j.id, nom: j.nom, de: j.niveau_scolaire, vers: NIVEAUX[NIVEAUX.indexOf(j.niveau_scolaire) + 1] })),
+      restent: anciens.filter(j => j.niveau_scolaire === NIVEAUX[NIVEAUX.length - 2]).map(j => j.nom) };
   }
   // temps d'utilisation du jour (comptes de test et « tous les jeux » : sans limite)
   const hm = t => { const m = /^(\d\d):(\d\d)$/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : null; };

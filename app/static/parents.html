@@ -136,7 +136,7 @@ textarea{font:inherit;color:var(--txt);background:var(--fond);border:1px solid v
 .ligne > button[data-code]{flex:0 0 8.5em;width:8.5em;justify-content:center;white-space:nowrap}
 .ligne > label.doux{white-space:nowrap;flex:0 0 auto}
 </style>
-<script src="/static/icones.js?v=0.10.32"></script>
+<script src="/static/icones.js?v=0.11.0"></script>
 </head>
 <body>
 <header><h1><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg> <span class="mq">RéviXP · </span>Espace parents</h1><a class="retour-enfants" href="/" style="margin-left:auto;padding:8px 14px;border-radius:12px;background:#ffd54f;color:#2a1d00;font-weight:700;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></svg>Retour aux enfants</a></header>
@@ -146,10 +146,10 @@ textarea{font:inherit;color:var(--txt);background:var(--fond);border:1px solid v
 <div id="sous-barre" hidden><button class="b" id="sous-retour">‹ Réglages</button> <b id="sous-titre"></b></div>
 <div id="maj"></div><div id="rentree"></div><div id="ha-rappel"></div>
 <main id="m"></main>
-<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.10.32"></script><!--/relais-->
+<!--relais--><script>window.REVISIONS_RELAIS = 1</script><script src="/tablette/local.js?v=0.11.0"></script><!--/relais-->
 <p class="doux" id="version" style="text-align:center;margin:18px 0"></p>
 <div class="toast" id="toast"></div>
-<script src="/static/a_propos.js?v=0.10.32"></script>
+<script src="/static/a_propos.js?v=0.11.0"></script>
 <script>
 const $ = s => document.querySelector(s), m = $("#m");
 const hauteurNav = () => { const n = $("#nav"); if (n && !n.hidden) document.documentElement.style.setProperty("--nav-h", n.offsetHeight + "px"); };
@@ -240,7 +240,7 @@ async function rentree() {
     if (!r.passages.length) return;
     $("#rentree").innerHTML = `<div class="carte bandeau-maj" style="background:#eef4ff;border-color:#5b8def"><b>🎒 C'est la rentrée ${r.annee} ! On passe les enfants dans la classe au-dessus ?</b>
       ${r.passages.map(p => `<p><label><input type="checkbox" data-id="${esc(p.id)}" checked> ${esc(p.nom)} : ${esc(nv(p.de))} → <b>${esc(nv(p.vers))}</b></label></p>`).join("")}
-      ${r.restent.length ? `<p class="doux">${r.restent.map(esc).join(", ")} : pas encore de jeux de 6e, reste${r.restent.length > 1 ? "nt" : ""} en CM2.</p>` : ""}
+      ${r.restent.length ? `<p class="doux">${r.restent.map(esc).join(", ")} : fin du collège dans l'appli, reste${r.restent.length > 1 ? "nt" : ""} en 3e.</p>` : ""}
       <p class="doux">Décoche un enfant qui redouble ; un saut de classe se règle à la main dans l'onglet Enfants.</p>
       <p><button class="b p" id="rentree-ok">${ico("circle-check")} Valider</button> <button class="b" id="rentree-non">Pas cette année</button></p></div>`;
     $("#rentree-ok").onclick = async () => {
@@ -754,7 +754,7 @@ function fonds() {
 const IMAGES_CODE = [["chien", "🐶"], ["chat", "🐱"], ["lion", "🦁"], ["grenouille", "🐸"], ["fraise", "🍓"], ["banane", "🍌"], ["voiture", "🚗"], ["fusee", "🚀"], ["ballon", "⚽"]];
 const emoCode = id => (IMAGES_CODE.find(x => x[0] === id) || [, "?"])[1];
 function joueurs() {
-  const J = D.joueurs.map(x => ({ ...x })), NIV = { PS: "Petite section", MS: "Moyenne section", GS: "Grande section", CP: "CP", CE1: "CE1", CE2: "CE2", CM1: "CM1", CM2: "CM2", TOUS: "Tous les jeux" };
+  const J = D.joueurs.map(x => ({ ...x })), NIV = { PS: "Petite section", MS: "Moyenne section", GS: "Grande section", CP: "CP", CE1: "CE1", CE2: "CE2", CM1: "CM1", CM2: "CM2", "6E": "6e", "5E": "5e", "4E": "4e", "3E": "3e", TOUS: "Tous les jeux" };
   let codeOuvert = null, choix = [];
   const dessin = () => {
     m.innerHTML = `<div class="carte"><h2>Enfants</h2>
