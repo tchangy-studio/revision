@@ -84,6 +84,6 @@ Licence : PolyForm Noncommercial 1.0.0 (voir LICENSE.md) — libre pour les fami
 pas de vente ni d'usage dans un service payant sans l'accord de Tchangy Studio.
 EOF
 git add -A
-git -c user.name=tchangy -c user.email=tchangystudio@gmail.com commit -q -m "Révisions tablette $VERSION (tag $TAG, commit $COURT)"
+git -c "user.name=Tchangy Studio" -c user.email=tchangystudio@gmail.com commit -q -m "Révisions tablette $VERSION (tag $TAG, commit $COURT)"
 git push -q origin HEAD:main
 echo "publié : Révisions tablette $VERSION → $ADRESSE"
