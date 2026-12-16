@@ -71,10 +71,12 @@ Il faut une machine allumée en permanence avec Docker (NAS, Raspberry Pi, mini-
 ```sh
 git clone https://github.com/tchangy-studio/revision.git revisions
 cd revisions
-cp revisions.conf.exemple revisions.conf   # à adapter : port, prénoms, Home Assistant…
-ln -s revisions.conf .env
-docker compose up -d --build
+./installer.sh
 ```
+
+`installer.sh` crée `revisions.conf`, vérifie que les ports (8010 et 8443) sont libres et **propose d'en prendre
+d'autres s'ils sont déjà utilisés** (par un autre conteneur, par exemple), puis lance l'appli. `./installer.sh --verifier`
+vérifie sans rien lancer ; `--oui` répond tout seul. Prénoms, Home Assistant… se règlent ensuite dans `revisions.conf`.
 
 Puis ouvrir `http://<ip-de-la-machine>:8010/parents` pour choisir le code PIN parents. Le détail (voix, HTTPS, Home Assistant,
 version tablette) est dans [INSTALLATION.md](INSTALLATION.md) · Nouveautés : [NOUVEAUTES.md](NOUVEAUTES.md)

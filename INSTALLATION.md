@@ -21,9 +21,13 @@ Pas de serveur ? La **version tablette** (plus bas) fait tourner les mêmes jeux
 1. Récupérer l'appli sur la machine (dépôt public, rien à configurer) :
    `git clone https://github.com/tchangy-studio/revision.git revisions && cd revisions`
    (une version précise : ajouter `--branch v0.12.0`, voir les [tags](https://github.com/tchangy-studio/revision/tags)).
+   **Le plus simple** : `./installer.sh` fait les étapes 2 à 4, vérifie que les ports sont libres et propose d'en
+   changer sinon (`--verifier` pour vérifier seulement). Ou à la main :
 2. Copier `revisions.conf.exemple` en `revisions.conf` et l'adapter (port, prénoms, Home Assistant…).
 3. Créer le lien qui permet à Docker de lire le port : `ln -s revisions.conf .env`
 4. Lancer : `docker compose up -d --build`
+   (erreur « port is already allocated » / « address already in use » : un autre service prend déjà ce port ;
+   `./installer.sh --verifier` dit lequel et propose un port libre, à mettre dans `PORT=` ou `HTTPS_PORT=`).
 5. Sur la tablette : ouvrir `http://<ip-de-la-machine>:8010` puis « Ajouter à l'écran d'accueil ».
 6. **Tout de suite** : ouvrir `http://<ip-de-la-machine>:8010/parents` et choisir le code PIN parents
    (la première personne qui ouvre cette page le définit).
