@@ -75,7 +75,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 // ---------- écrans ----------
 function nav(f, t) { pile.push(f); afficher(f, t); }
-// 0.10.21 : une partie commencée se termine (Nat quittait dès que c'était dur) : pas de bouton retour, et le geste
+// 0.10.21 : une partie commencée se termine (un enfant quittait dès que c'était dur) : pas de bouton retour, et le geste
 // « retour » d'Android est rattrapé tant que la partie n'est pas finie (même avec tout faux)
 let partieVerrou = false;
 function verrouPartie(on) {

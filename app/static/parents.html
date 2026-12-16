@@ -191,18 +191,20 @@ async function demarrer() {
   $("#nav").hidden = true;
   let pin = "";
   m.innerHTML = `<div id="login" class="carte"><h2>${e.pin_defini ? "Code parent" : "Choisis un code parent"}</h2>
-    <p class="doux">${e.pin_defini ? "Tape ton code pour gérer la boutique et les points." : "4 à 8 chiffres. Les enfants ne doivent pas le connaître : c'est lui qui protège les bonus, les malus et la boutique."}</p>
+    <p class="doux">${e.pin_defini ? "Tape ton code pour gérer la boutique et les points." : "4 à 8 chiffres (6 conseillés). Les enfants ne doivent pas le connaître : c'est lui qui protège les bonus, les malus et la boutique."}</p>
+    ${!e.pin_defini && e.code_installation ? `<p><label class="doux">D'abord le <b>code d'installation</b> (6 chiffres, affiché à la fin de <code>./installer.sh</code>, ou par <code>docker logs revisions</code>) :<br>
+      <input id="cinst" inputmode="numeric" maxlength="6" autocomplete="off" style="font-size:1.3em;width:7em;text-align:center;letter-spacing:.15em;margin-top:.3em"></label></p>` : ""}
     <div class="points" id="pts"></div>
     <div class="pave">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-n="${n}">${n}</button>`).join("")}<button data-n="del">⌫</button><button data-n="0">0</button><button data-n="ok" style="background:var(--acc);color:#fff">✔</button></div>
     <p id="err" class="doux"></p></div>`;
   const maj = () => { $("#pts").textContent = "●".repeat(pin.length) || "\u00a0"; };
   const go = async () => {
-    try { await api(e.pin_defini ? "/api/parent/login" : "/api/parent/pin", { pin }); demarrer(); }
+    try { await api(e.pin_defini ? "/api/parent/login" : "/api/parent/pin", $("#cinst") ? { pin, installation: $("#cinst").value } : { pin }); demarrer(); }
     catch (x) { $("#err").textContent = x.message; pin = ""; maj(); }
   };
   const touche = n => { if (n === "ok") return go(); if (n === "del") pin = pin.slice(0, -1); else if (pin.length < 8) pin += n; $("#err").textContent = ""; maj(); };
   m.querySelectorAll(".pave button").forEach(b => b.onclick = () => touche(b.dataset.n));
-  document.onkeydown = k => { if ($("#pts") && /^[0-9]$/.test(k.key)) touche(k.key); else if ($("#pts") && k.key === "Backspace") touche("del"); else if ($("#pts") && k.key === "Enter") touche("ok"); };
+  document.onkeydown = k => { if (k.target && k.target.id === "cinst") return; if ($("#pts") && /^[0-9]$/.test(k.key)) touche(k.key); else if ($("#pts") && k.key === "Backspace") touche("del"); else if ($("#pts") && k.key === "Enter") touche("ok"); };
   maj();
 }
 

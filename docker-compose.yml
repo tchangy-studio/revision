@@ -8,9 +8,10 @@ services:
     restart: unless-stopped
     env_file: revisions.conf
     ports:
-      - "${PORT:-8010}:8010"
+      # HOTE_ECOUTE (revisions.conf) : 0.0.0.0 = toutes les adresses IPv4 de la machine ; l'IP locale pour limiter au réseau de la maison
+      - "${HOTE_ECOUTE:-0.0.0.0}:${PORT:-8010}:8010"
       # HTTPS maison (0.8) : actif une fois l'adresse choisie dans l'espace parents
-      - "${HTTPS_PORT:-8443}:8443"
+      - "${HOTE_ECOUTE:-0.0.0.0}:${HTTPS_PORT:-8443}:8443"
     volumes:
       - ./data:/data
 
@@ -31,5 +32,5 @@ services:
     volumes:
       - .:${PWD}
       - /var/run/docker.sock:/var/run/docker.sock
-      # clé SSH du dépôt (dépôt privé) ; inutile pour un dépôt public en https
-      - ${MAJ_SSH:-/root/.ssh}:/root/.ssh:ro
+      # clé SSH : seulement pour un dépôt cloné en SSH (MAJ_SSH=/chemin) ; par défaut un dossier vide, aucune clé de la machine
+      - ${MAJ_SSH:-./majeur/sans-cle}:/root/.ssh:ro

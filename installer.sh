@@ -112,4 +112,12 @@ ip=$(hostname -I 2>/dev/null | awk '{print $1}'); [ -n "$ip" ] || ip="<ip-de-la-
 port=$(lire PORT 8010)
 echo
 echo "✅ Révisions tourne : http://$ip:$port"
-echo "👉 Tout de suite : http://$ip:$port/parents pour choisir le code PIN parents."
+i=0
+while [ $i -lt 40 ] && [ ! -s data/code_installation.txt ] && ! grep -qs '"hash"' data/parent.json; do sleep 1; i=$((i + 1)); done
+if [ -s data/code_installation.txt ]; then
+  echo "👉 Tout de suite : http://$ip:$port/parents pour choisir le code parent."
+  echo "🔑 Code d'installation à taper sur cette page : $(cat data/code_installation.txt)"
+  echo "   (il protège le choix du code parent : sans lui, n'importe qui sur le réseau pourrait le choisir avant toi)"
+elif ! grep -qs '"hash"' data/parent.json; then
+  echo "👉 http://$ip:$port/parents pour choisir le code parent ; le code d'installation : docker logs revisions | grep installation"
+fi

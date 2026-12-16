@@ -81,8 +81,16 @@ la Freebox (Wi-Fi maillé en mode routeur, par exemple), vérifier que les table
 
 ## Sécurité
 - À garder **sur le réseau de la maison** : ne pas l'exposer sur Internet (le côté enfants n'a pas de mot de passe).
-- Espace parents : code PIN, redemandé dès qu'on quitte la page, après 1 min dans une autre appli ou après 10 min
-  sans rien faire ; blocage temporaire après plusieurs codes faux.
+  L'appli écoute en IPv4 seulement ; pour la limiter à une seule adresse de la machine : `HOTE_ECOUTE=<ip-locale>`.
+- Premier lancement : le code parent ne peut être choisi qu'avec le **code d'installation** (affiché par
+  `./installer.sh`, ou `docker logs revisions`), pour que personne d'autre sur le réseau ne le choisisse avant toi.
+- Espace parents : code PIN (6 chiffres conseillés), redemandé dès qu'on quitte la page, après 1 min dans une autre
+  appli ou après 10 min sans rien faire. Après 5 codes faux, **cet appareil** attend 1 min, puis 2, 4, 8… jusqu'à 1 h :
+  un enfant qui se trompe exprès ne bloque pas le téléphone des parents.
+- IA : la clé n'est jamais réaffichée, et elle est effacée si on change d'adresse ou de service (il faut la retaper).
+  Avec la tâche IA de Home Assistant, crée un **utilisateur HA non administrateur** pour son jeton.
+- Mises à jour : le service `majeur` pilote Docker (c'est ce qui permet la mise à jour en un clic) et n'a aucune clé
+  de la machine (dossier vide à la place de `~/.ssh`, sauf `MAJ_SSH`).
 - Home Assistant : son adresse IP **et** un jeton (voir plus bas). Un appareil de la maison ne peut ni lire ni
   modifier les points des enfants à sa place.
 - Derrière un reverse proxy (Caddy, Nginx…), mettre son IP dans `PROXY_IPS` : l'appli ne croit l'adresse transmise

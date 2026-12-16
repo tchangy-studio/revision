@@ -23,6 +23,7 @@ MAJ_DEPOT = os.environ.get("MAJ_DEPOT", "").strip().strip("/")          # ex. co
 MAJ_JETON = os.environ.get("MAJ_JETON", "").strip()                     # jeton GitHub en lecture seule (dépôt privé)
 MAJ_BRANCHE = os.environ.get("MAJ_BRANCHE", "").strip() or "main"
 import json, hashlib, hmac, secrets, time, re
+from urllib.parse import urlsplit
 DATA = os.path.dirname(DB)
 REGLAGES_DEFAUT = {
     "xp_bonne": 2, "xp_parfait": 5,
@@ -559,9 +560,55 @@ def statut_achat(aid: int, s: Statut, request: Request):
         c.execute("UPDATE achat SET statut=? WHERE id=?", (s.statut, aid)); return {"ok": True}
 
 # ---------------- espace parents (code PIN) ----------------
-ESSAIS = {"n": 0, "bloque_jusqu": 0}
-def _hash(pin, sel): return hashlib.sha256((sel + pin).encode()).hexdigest()
+# Code parent haché en PBKDF2 (un ancien code en SHA-256 est converti à la première connexion réussie).
+PBKDF2_TOURS = 200_000
+def _hash(pin, sel, algo="pbkdf2"):
+    if algo == "sha256": return hashlib.sha256((sel + pin).encode()).hexdigest()
+    return hashlib.pbkdf2_hmac("sha256", pin.encode(), sel.encode(), PBKDF2_TOURS).hex()
 def _parent(): return _lire("parent.json", {})
+def _pin_ok(pin, cur):
+    return bool(cur.get("hash")) and hmac.compare_digest(_hash(pin, cur.get("sel", ""), cur.get("algo", "sha256")), cur["hash"])
+def _enregistrer_pin(pin):
+    sel = secrets.token_hex(16); _ecrire("parent.json", {"algo": "pbkdf2", "sel": sel, "hash": _hash(pin, sel)})
+    try: os.chmod(os.path.join(DATA, "parent.json"), 0o600)
+    except OSError: pass
+
+# Blocage par appareil (adresse IP) et de plus en plus long : 5 erreurs → 1 min, puis 2, 4, 8… jusqu'à 1 h.
+# Un enfant qui se trompe exprès ne bloque que son appareil. Garde-fou commun : 40 erreurs en une heure → pause de 15 min.
+ESSAIS: dict = {}
+ESSAIS_TOUS: list = []
+BLOCAGE_TOUS = {"jusqu": 0.0}
+def _essais_ip(request):
+    ip = request.client.host if request.client else "?"
+    s = ESSAIS.setdefault(ip, {"n": 0, "jusqu": 0.0, "palier": 0, "vu": 0.0})
+    if time.time() - s["vu"] > 86400: s.update(n=0, palier=0)
+    s["vu"] = time.time(); return s
+def _verifier_blocage(s):
+    reste = max(s["jusqu"], BLOCAGE_TOUS["jusqu"]) - time.time()
+    if reste > 0: raise HTTPException(429, f"trop d'essais, réessaie dans {int(reste // 60) + 1} min")
+def _echec(s):
+    now = time.time(); s["n"] += 1
+    if s["n"] >= 5: s.update(n=0, jusqu=now + min(60 * 2 ** s["palier"], 3600), palier=s["palier"] + 1)
+    ESSAIS_TOUS[:] = [t for t in ESSAIS_TOUS if now - t < 3600] + [now]
+    if len(ESSAIS_TOUS) >= 40: BLOCAGE_TOUS["jusqu"] = now + 900; ESSAIS_TOUS.clear()
+
+def _code_installation():
+    """Tant qu'aucun code parent n'est choisi : un code à 6 chiffres (data/code_installation.txt, et dans le journal)
+    à donner pour choisir le code parent. Sans lui, n'importe qui sur le réseau pourrait le choisir avant les parents."""
+    if _parent().get("hash"): return ""
+    f = os.path.join(DATA, "code_installation.txt")
+    try:
+        code = open(f, encoding="utf-8").read().strip()
+        if code: return code
+    except OSError: pass
+    code = f"{secrets.randbelow(10 ** 6):06d}"
+    os.makedirs(DATA, exist_ok=True)
+    with open(f, "w", encoding="utf-8") as h: h.write(code + "\n")
+    try: os.chmod(f, 0o600)
+    except OSError: pass
+    return code
+if not _parent().get("hash"):
+    print(f"RéviXP : code d'installation {_code_installation()} — à taper sur la page parents pour choisir le code parent", flush=True)
 SESSION_PARENT = 10 * 60   # secondes sans rien faire avant de redemander le code (et redemandé dès qu'on quitte l'espace parents)
 # ---------------- Home Assistant : adresse IP (HA_IPS) ET jeton ----------------
 # Le jeton est créé au premier démarrage (data/jeton_ha.json) et se lit dans l'espace parents (onglet Home Assistant).
@@ -601,10 +648,11 @@ with db() as _c:
 
 @app.get("/api/parent/etat")
 def parent_etat(request: Request):
-    return {"pin_defini": bool(_parent().get("hash")), "connecte": parent_ok(request)}
+    defini = bool(_parent().get("hash"))
+    return {"pin_defini": defini, "connecte": parent_ok(request), "code_installation": not defini}
 
 class Pin(BaseModel):
-    pin: str; ancien: str | None = None
+    pin: str; ancien: str | None = None; installation: str | None = None
 
 def _ouvrir_session(response):
     tok = secrets.token_urlsafe(32)
@@ -620,18 +668,26 @@ def parent_pin(p: Pin, request: Request, response: Response):
     cur = _parent()
     if cur.get("hash") and not parent_ok(request):
         raise HTTPException(403, "connecte-toi d'abord avec l'ancien code")
-    sel = secrets.token_hex(8); _ecrire("parent.json", {"sel": sel, "hash": _hash(p.pin, sel)})
+    if not cur.get("hash"):
+        s = _essais_ip(request); _verifier_blocage(s)
+        if not hmac.compare_digest((p.installation or "").strip().encode(), _code_installation().encode()):
+            _echec(s)
+            raise HTTPException(403, "code d'installation incorrect : il est affiché à la fin de ./installer.sh (ou : docker logs revisions)")
+    _enregistrer_pin(p.pin)
+    try: os.remove(os.path.join(DATA, "code_installation.txt"))
+    except OSError: pass
     _ouvrir_session(response); return {"ok": True}
 
 @app.post("/api/parent/login")
-def parent_login(p: Pin, response: Response):
-    if time.time() < ESSAIS["bloque_jusqu"]: raise HTTPException(429, "trop d'essais, réessaie dans quelques minutes")
+def parent_login(p: Pin, request: Request, response: Response):
+    s = _essais_ip(request); _verifier_blocage(s)
     cur = _parent()
-    if not cur.get("hash") or _hash(p.pin, cur["sel"]) != cur["hash"]:
-        ESSAIS["n"] += 1
-        if ESSAIS["n"] >= 5: ESSAIS.update(n=0, bloque_jusqu=time.time() + 600)
+    if not _pin_ok(p.pin, cur):
+        _echec(s)
         raise HTTPException(403, "code incorrect")
-    ESSAIS["n"] = 0; _ouvrir_session(response); return {"ok": True}
+    s.update(n=0, palier=0, jusqu=0.0)
+    if cur.get("algo") != "pbkdf2": _enregistrer_pin(p.pin)
+    _ouvrir_session(response); return {"ok": True}
 
 @app.post("/api/parent/logout")
 def parent_logout(request: Request, response: Response):
@@ -973,11 +1029,16 @@ def parent_ia_regler(c: ConfIA, request: Request):
     exiger_parent(request)
     if c.fournisseur not in IA.FOURNISSEURS: raise HTTPException(400, "fournisseur inconnu")
     if c.url and not re.match(r"^https?://[\w.\-:\[\]]+(/[\w.\-/]*)?$", c.url.strip()): raise HTTPException(400, "adresse invalide")
+    hote = (urlsplit(c.url.strip()).hostname or "") if c.url else ""
+    if hote in ("majeur", "revisions-majeur", "revisions") or hote.startswith("169.254.") or hote.startswith("fe80"):
+        raise HTTPException(400, "adresse refusée (service interne de RéviXP ou adresse locale de lien)")
     avant = _ia_conf()
     neuf = {"fournisseur": c.fournisseur, "url": c.url.strip(), "modele": c.modele.strip()[:120],
             "cle": avant.get("cle", "") if c.cle is None else c.cle.strip()[:400]}
-    if neuf["fournisseur"] != avant.get("fournisseur") and c.cle is None and IA.FOURNISSEURS[c.fournisseur]["cle"]:
-        neuf["cle"] = ""               # une clé ne suit pas d'un service à l'autre
+    url_avant = str(avant.get("url") or IA.FOURNISSEURS.get(avant.get("fournisseur"), {}).get("url") or "").rstrip("/")
+    url_neuf = str(neuf["url"] or IA.FOURNISSEURS[c.fournisseur]["url"] or "").rstrip("/")
+    if c.cle is None and (neuf["fournisseur"] != avant.get("fournisseur") or url_neuf != url_avant):
+        neuf["cle"] = ""               # une clé ne suit ni vers un autre service ni vers une autre adresse : il faut la retaper
     _ecrire("ia.json", neuf)
     try: os.chmod(os.path.join(DATA, "ia.json"), 0o600)
     except OSError: pass

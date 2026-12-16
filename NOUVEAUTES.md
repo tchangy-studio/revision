@@ -2,6 +2,12 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.0 — 16/12/2026 · sécurité
+- **IA** : la clé (ou le jeton Home Assistant) est effacée dès qu'on change l'adresse du service, pas seulement le service : impossible de la faire envoyer ailleurs avec « Tester ». Les adresses internes de RéviXP sont refusées.
+- **Code parent** : après 5 codes faux, seul **l'appareil** qui se trompe attend (1 min, puis 2, 4, 8… jusqu'à 1 h) ; un enfant ne peut plus bloquer le téléphone des parents. Le code est haché plus solidement (converti tout seul à la prochaine connexion) ; 6 chiffres conseillés.
+- **Premier lancement** : le code parent se choisit avec un **code d'installation** affiché par `./installer.sh` (ou `docker logs revisions`), pour que personne d'autre sur le réseau ne le choisisse avant les parents.
+- **Docker** : le service de mise à jour ne reçoit plus les clés SSH de la machine (seulement avec `MAJ_SSH`, pour un dépôt cloné en SSH) ; l'appli écoute en IPv4 seulement, et `HOTE_ECOUTE` limite à une adresse.
+
 ## 0.12.1 — 16/12/2026
 - **Version tablette** : nouvelle page **« Version maison »** (espace parents → Réglages) qui explique ce qu'apporte l'appli installée à la maison (plusieurs appareils, Home Assistant, leçon en photo…), sur quoi l'installer (NAS, Raspberry Pi, mini-PC, Freebox Delta ou Ultra) et comment y reprendre les points des enfants.
 - **Installation** : le dépôt est public, plus besoin de clé ni de jeton. `./installer.sh` vérifie que les ports sont libres et propose d'en changer avant de lancer l'appli ; la doc couvre tous les cas (NAS, Raspberry Pi, Freebox, Windows / Mac…).
@@ -76,7 +82,7 @@ Versions 0.x : en construction, tout peut encore bouger.
 - Espace enfants : plus de surlignage de texte ni de menu « appui long » (Copier, Dictionnaire, Google Lens…) quand on laisse le doigt appuyé. Les champs de saisie restent normaux.
 
 ## 0.10.17 — 04/12/2026
-- Nouveau mini-jeu dans la récré : le Morpion contre l'ordi (idée de Raphaël). Croix cyan contre ronds roses, un petit robot qui réfléchit, rit ou boude, un trait laser sur la ligne gagnante. Trois adversaires : Facile, Moyen et Imbattable (contre lui, le match nul est déjà une victoire). Le score des manches est gardé pendant la récré et le record compte les victoires d'affilée.
+- Nouveau mini-jeu dans la récré : le Morpion contre l'ordi (idée d'un jeune testeur). Croix cyan contre ronds roses, un petit robot qui réfléchit, rit ou boude, un trait laser sur la ligne gagnante. Trois adversaires : Facile, Moyen et Imbattable (contre lui, le match nul est déjà une victoire). Le score des manches est gardé pendant la récré et le record compte les victoires d'affilée.
 
 ## 0.10.16 — 04/12/2026
 - Passage de niveau : grande carte de fête par-dessus la fin de partie. Un fêtard animé souffle dans sa langue de belle-mère et lance des confettis (on peut le toucher pour le faire sauter), « NIVEAU N ! » en lettres d'or, le nouvel avatar sur son socle lumineux, les XP et les pièces gagnées, une petite fanfare.

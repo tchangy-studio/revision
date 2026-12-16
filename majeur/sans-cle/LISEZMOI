@@ -1,0 +1,2 @@
+Dossier vide monté à la place de ~/.ssh dans le service de mise à jour : aucune clé de la machine n'y entre.
+Pour un dépôt cloné en SSH, mettre MAJ_SSH=/chemin/vers/la/cle dans revisions.conf.

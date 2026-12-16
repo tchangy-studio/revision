@@ -9,6 +9,9 @@
 PORT=8010
 # Port HTTPS (https://<ip-ou-nom>:HTTPS_PORT), actif une fois l'adresse choisie dans l'espace parents → Réglages → HTTPS
 # HTTPS_PORT=8443
+# Adresse d'écoute : 0.0.0.0 (par défaut) = toutes les adresses IPv4 de la machine, pas d'IPv6.
+# Pour n'ouvrir l'appli que sur le réseau de la maison, mettre l'IP locale de la machine (ex. 192.168.1.20).
+# HOTE_ECOUTE=0.0.0.0
 
 # Fuseau horaire au format POSIX (l'image Docker n'a pas la base des fuseaux)
 # France : CET-1CEST,M3.5.0,M10.5.0/3
@@ -38,3 +41,5 @@ ECRAN_NOM=tablette
 MAJ_DEPOT=tchangy-studio/revision
 # Jeton GitHub en lecture seule, seulement pour un dépôt privé (inutile pour le dépôt public) (droits : Contents en lecture).
 MAJ_JETON=
+# Clé SSH pour le service de mise à jour, seulement si le dépôt a été cloné en SSH (git@github.com:…). Inutile en https.
+# MAJ_SSH=/root/revisions-cle

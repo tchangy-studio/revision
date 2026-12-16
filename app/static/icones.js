@@ -30,7 +30,7 @@ ICO_JEUX.col_sciences = ICO_JEUX.couleurs;
 
 const tuileJeu = (k, cls = "") => `<span class="tuile-neon ${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_JEUX[k] || ICO_JEUX._defaut}</svg></span>`;
 
-// 0.10.23 : avatars illustrés (planche fournie par Jérémy) — l'emoji reste la clé enregistrée, l'image s'affiche à sa place
+// 0.10.23 : avatars illustrés (planche fournie par l'auteur) — l'emoji reste la clé enregistrée, l'image s'affiche à sa place
 const AV_LISTE = ["🐣", "🐱", "🐶", "🦊", "🐼", "🐨", "🐯", "🦁", "🐸", "🐙", "🦄", "🐲", "🦖", "🚀", "🤖", "👑", "🐵", "🥳", "🐰", "🐷"];
 const AV_FICHIER = { "🐣": "poussin", "🐱": "chat", "🐶": "chien", "🦊": "renard", "🐼": "panda", "🐨": "koala", "🐯": "tigre", "🦁": "lion", "🐸": "grenouille",
   "🐙": "pieuvre", "🦄": "licorne", "🐲": "dragon", "🦖": "dino", "🚀": "fusee", "🤖": "robot", "👑": "couronne", "🐵": "singe", "🥳": "chat_fetard", "🐰": "lapin", "🐷": "cochon" };
