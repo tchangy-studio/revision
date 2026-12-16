@@ -266,13 +266,13 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 const SOUS = [["temps", "Temps d'écran et horaires", "limite par jour, heures d'ouverture", "timer"], ["gains", "Gains, récré et boutique", "pièces, XP, récré, chrono, prix", "coins"],
   ["comport", "Bonus et malus", "la liste des comportements", "scale"], ["fonds", "Fonds d'écran", "tes images et vidéos", "image"],
   ["ha", "Home Assistant", "intégration, jeton", "house"], ["maj", "Mise à jour", "nouvelle version en un clic", "circle-arrow-up"], ["sauvegarde", "Sauvegarde", window.AUTONOME ? "fichier à garder" : "importer une sauvegarde tablette", "save"], ["voix", "Voix", "choisir et tester la voix de cet appareil", "volume-2"], ["https", "HTTPS et hors ligne", "adresse, installer sur les téléphones", "shield-check"],
-  ["code", "Code parent", "changer le code, se déconnecter", "key-round"], ["apropos", "À propos", "version, nouveautés, signaler un bug", "info"]];
-const sousVisible = ([k]) => k === "ha" || k === "maj" || k === "https" ? !window.AUTONOME : true;
+  ["ia", "IA : leçon en photo", "fournisseur, clé, essai", "sparkles"], ["code", "Code parent", "changer le code, se déconnecter", "key-round"], ["apropos", "À propos", "version, nouveautés, signaler un bug", "info"]];
+const sousVisible = ([k]) => k === "ha" || k === "maj" || k === "https" || k === "ia" ? !window.AUTONOME : true;
 function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
 $("#sous-retour").onclick = () => { sous = null; rendre(); };
 function rendre() {
   $("#sous-barre").hidden = !(onglet === "reglages" && sous);
-  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix, https: rHttps, apropos: rApropos })[sous](); }
+  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix, https: rHttps, apropos: rApropos, ia: rIA })[sous](); }
   ({ aujourdhui, joueurs, boutique, reglages, stats })[onglet]();
 }
 
@@ -846,6 +846,79 @@ function md(t) {
   return h;
 }
 const BUG_EMAIL = "tchangystudio@gmail.com", BUG_GITHUB = "https://github.com/tchangy-studio/revisions-tablette/issues";
+// ---------- IA (0.12) : photo d'une leçon → quiz. Le service se choisit ici (local, Anthropic, Google, compatible OpenAI, Home Assistant). ----------
+async function rIA() {
+  const req = async (u, methode, corps) => { const r = await fetch(u, { method: methode, headers: { "Content-Type": "application/json" }, body: corps ? JSON.stringify(corps) : undefined });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j; };
+  let C; try { C = await api("/api/parent/ia"); } catch (e) { m.innerHTML = `<div class="carte"><p class="doux">${esc(e.message)}</p></div>`; return; }
+  const F = C.fournisseurs, CLASSES = ["PS", "MS", "GS", "CP", "CE1", "CE2", "CM1", "CM2", "6E", "5E", "4E", "3E"];
+  const aideF = { aucune: "La lecture de leçons en photo est coupée.", ollama: "Un modèle local qui sait lire les images (gemma4, qwen2.5vl, llava…) : rien ne sort de la maison, mais c'est plus lent (1 à 4 min).",
+    anthropic: "API Claude d'Anthropic : il faut une clé API (console.anthropic.com), facturée à l'usage.", google: "API Gemini de Google : clé à créer dans Google AI Studio ; indique le modèle (ex. un modèle « flash »).",
+    openai: "Tout service compatible OpenAI (OpenAI, Mistral, OpenRouter, LM Studio…) : adresse de l'API, clé et modèle capable de lire les images.",
+    home_assistant: "La tâche IA de Home Assistant (ai_task) : adresse de HA, jeton longue durée, et l'entité de la tâche IA (ex. ai_task.…). La photo passe par le dossier média « revixp » de HA." };
+  const dessiner = () => {
+    const f = $("#ia-f") ? $("#ia-f").value : C.fournisseur, d = F[f];
+    $("#ia-champs").innerHTML = `<p class="doux">${aideF[f] || ""}</p>
+      ${d.url !== false ? `<label>Adresse<input id="ia-url" value="${esc(C.fournisseur === f ? C.url || d.url : d.url)}" placeholder="${esc(d.url)}"></label>` : ""}
+      ${f !== "aucune" ? `<label>Modèle<input id="ia-modele" value="${esc(C.fournisseur === f ? C.modele || d.modele : d.modele)}" placeholder="${esc(d.modele || "nom du modèle")}"></label>` : ""}
+      ${d.cle ? `<label>${f === "home_assistant" ? "Jeton" : "Clé API"}<input id="ia-cle" type="password" autocomplete="off" placeholder="${C.cle_definie && C.fournisseur === f ? "•••••• enregistrée (laisser vide pour la garder)" : "à coller ici"}"></label>` : ""}`;
+  };
+  m.innerHTML = `<div class="carte"><h2>${ico("sparkles")} L'IA qui lit les leçons</h2>
+      <p class="doux">Prends en photo une leçon du cahier : l'IA en fait un quiz à choix multiple, que tu relis avant de le proposer aux enfants. Chaque maison choisit son service ; la clé reste sur le serveur et ne s'affiche plus ensuite.</p>
+      <label>Service<select id="ia-f">${Object.entries(F).map(([k, v]) => `<option value="${k}"${k === C.fournisseur ? " selected" : ""}>${esc(v.nom)}</option>`).join("")}</select></label>
+      <div id="ia-champs"></div>
+      <div class="ligne"><button class="b" id="ia-ok">${ico("save")} Enregistrer</button><button class="b" id="ia-test">${ico("zap")} Tester</button></div>
+      <p id="ia-etat" class="doux"></p></div>
+    <div class="carte"><h2>${ico("camera")} Une leçon en photo</h2>
+      <label>Classe<select id="ia-classe">${CLASSES.map(c => `<option${c === "CE1" ? " selected" : ""}>${c}</option>`).join("")}</select></label>
+      <label>Pour<select id="ia-enfant"><option value="">tous les enfants</option>${(D && D.enfants || []).map(e => `<option value="${esc(e.id)}">${esc(e.nom)}</option>`).join("")}</select></label>
+      <label>Nombre de questions<input id="ia-n" type="number" min="3" max="15" value="8"></label>
+      <input id="ia-photo" type="file" accept="image/*" capture="environment" hidden>
+      <div class="ligne"><button class="b" id="ia-prendre">${ico("camera")} Prendre ou choisir la photo</button></div>
+      <p id="ia-suivi" class="doux"></p></div>
+    <div class="carte"><h2>Leçons préparées</h2><div id="ia-lecons" class="doux">…</div></div>`;
+  dessiner();
+  $("#ia-f").onchange = dessiner;
+  $("#ia-ok").onclick = async () => {
+    const corps = { fournisseur: $("#ia-f").value, url: $("#ia-url")?.value || "", modele: $("#ia-modele")?.value || "" };
+    const cle = $("#ia-cle")?.value; if (cle) corps.cle = cle;
+    try { C = { ...C, ...(await req("/api/parent/ia", "PUT", corps)) }; dessiner(); toast("IA enregistrée ✅"); } catch (e) { $("#ia-etat").textContent = "❌ " + e.message; }
+  };
+  $("#ia-test").onclick = async () => {
+    $("#ia-etat").textContent = "Essai en cours…";
+    try { const r = await api("/api/parent/ia/tester", {}); $("#ia-etat").textContent = r.ok ? `✅ Le service répond (${r.secondes} s) : « ${r.reponse} »` : `❌ ${r.erreur}`; }
+    catch (e) { $("#ia-etat").textContent = "❌ " + e.message; }
+  };
+  const lecons = async () => {
+    const L = await api("/api/parent/lecons").catch(() => []);
+    $("#ia-lecons").innerHTML = !L.length ? "Aucune leçon pour l'instant." : L.map(l => `<details class="lecon"><summary><b>${esc(l.titre)}</b> · ${esc(l.matiere || "")} · ${esc(l.classe || "")} · ${l.questions.length} questions <span class="doux">(${esc(l.cree)})</span></summary>
+      <ol>${l.questions.map(q => `<li>${esc(q.q)}<br><b>✔ ${esc(q.r)}</b> <span class="doux">✘ ${q.a.map(esc).join(" · ")}</span><br><small class="doux">${esc(q.x)}</small></li>`).join("")}</ol>
+      <div class="ligne"><button class="b" data-suppr="${l.id}">${ico("trash-2")} Supprimer</button></div></details>`).join("");
+    $("#ia-lecons").querySelectorAll("[data-suppr]").forEach(b => b.onclick = async () => { if (!confirm("Supprimer cette leçon ?")) return; await req(`/api/parent/lecons/${b.dataset.suppr}`, "DELETE"); lecons(); });
+  };
+  lecons();
+  $("#ia-prendre").onclick = () => $("#ia-photo").click();
+  $("#ia-photo").onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    const suivi = $("#ia-suivi"); suivi.textContent = "Préparation de la photo…";
+    // la photo est réduite à 1600 px de côté : assez pour lire, bien plus léger à envoyer
+    const img = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const image = cv.toDataURL("image/jpeg", 0.85);
+    try {
+      const { id } = await api("/api/parent/ia/quiz", { image, classe: $("#ia-classe").value, enfant: $("#ia-enfant").value, n: +$("#ia-n").value || 8 });
+      const suivre = async () => {
+        const t = await api(`/api/parent/ia/quiz/${id}`);
+        if (t.etat === "en cours") { suivi.textContent = `L'IA lit la leçon… ${t.secondes} s`; return setTimeout(suivre, 2000); }
+        if (t.etat === "erreur") { suivi.textContent = "❌ " + t.erreur; return; }
+        suivi.textContent = `✅ « ${t.lecon.titre} » : ${t.lecon.questions.length} questions en ${t.secondes} s. Relis-les ci-dessous.`; lecons();
+      };
+      suivre();
+    } catch (e) { suivi.textContent = "❌ " + e.message; }
+    ev.target.value = "";
+  };
+}
+
 function rApropos() {
   const a = window.A_PROPOS;
   if (!a) { m.innerHTML = `<div class="carte"><p class="doux">Informations indisponibles sur cet appareil.</p></div>`; return; }

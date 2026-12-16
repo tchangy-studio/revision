@@ -943,6 +943,123 @@ def photo(nom: str):
     if not os.path.isfile(f): raise HTTPException(404)
     return FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
+# ---------------- IA (0.12) : photo d'une leçon → quiz, avec le fournisseur choisi par la maison ----------------
+from app import ia as IA
+import threading as _th
+_IA_TRAVAUX: dict = {}
+
+def _ia_conf():
+    c = _lire("ia.json", {"fournisseur": "aucune"})
+    return c if isinstance(c, dict) else {"fournisseur": "aucune"}
+
+def _ia_publique(c):
+    """Ce que l'espace parents peut relire : jamais la clé, seulement s'il y en a une."""
+    return {"fournisseur": c.get("fournisseur", "aucune"), "url": c.get("url", ""), "modele": c.get("modele", ""),
+            "cle_definie": bool(c.get("cle")), "fournisseurs": {k: {"nom": v["nom"], "url": v["url"], "cle": v["cle"], "modele": v["modele"]} for k, v in IA.FOURNISSEURS.items()}}
+
+@app.get("/api/parent/ia")
+def parent_ia(request: Request):
+    exiger_parent(request)
+    return _ia_publique(_ia_conf())
+
+class ConfIA(BaseModel):
+    fournisseur: str
+    url: str = ""
+    modele: str = ""
+    cle: str | None = None          # None = garder la clé déjà enregistrée ; "" = l'effacer
+
+@app.put("/api/parent/ia")
+def parent_ia_regler(c: ConfIA, request: Request):
+    exiger_parent(request)
+    if c.fournisseur not in IA.FOURNISSEURS: raise HTTPException(400, "fournisseur inconnu")
+    if c.url and not re.match(r"^https?://[\w.\-:\[\]]+(/[\w.\-/]*)?$", c.url.strip()): raise HTTPException(400, "adresse invalide")
+    avant = _ia_conf()
+    neuf = {"fournisseur": c.fournisseur, "url": c.url.strip(), "modele": c.modele.strip()[:120],
+            "cle": avant.get("cle", "") if c.cle is None else c.cle.strip()[:400]}
+    if neuf["fournisseur"] != avant.get("fournisseur") and c.cle is None and IA.FOURNISSEURS[c.fournisseur]["cle"]:
+        neuf["cle"] = ""               # une clé ne suit pas d'un service à l'autre
+    _ecrire("ia.json", neuf)
+    try: os.chmod(os.path.join(DATA, "ia.json"), 0o600)
+    except OSError: pass
+    return _ia_publique(neuf)
+
+@app.post("/api/parent/ia/tester")
+def parent_ia_tester(request: Request):
+    exiger_parent(request)
+    try: return IA.tester(_ia_conf())
+    except IA.ErreurIA as e: return {"ok": False, "erreur": str(e)}
+
+class PhotoLecon(BaseModel):
+    image: str                       # data:image/jpeg;base64,…
+    classe: str = ""
+    matiere: str = ""
+    n: int = 8
+    enfant: str = ""                 # pour qui (vide = tout le monde)
+
+@app.post("/api/parent/ia/quiz")
+def parent_ia_quiz(p: PhotoLecon, request: Request):
+    """Lance la lecture d'une leçon en tâche de fond (un modèle local peut prendre quelques minutes) ; suivre avec GET …/quiz/{id}."""
+    exiger_parent(request)
+    if len(p.image) > 12_000_000: raise HTTPException(413, "photo trop lourde (12 Mo max)")
+    conf = _ia_conf()
+    if conf.get("fournisseur", "aucune") == "aucune": raise HTTPException(400, "aucune IA configurée (Réglages → IA)")
+    tid = secrets.token_hex(6)
+    _IA_TRAVAUX[tid] = {"etat": "en cours", "debut": time.time()}
+    for k in [k for k, v in _IA_TRAVAUX.items() if time.time() - v["debut"] > 3600]: _IA_TRAVAUX.pop(k, None)
+    def travail():
+        try:
+            q = IA.quiz_depuis_photo(conf, p.image, p.classe, p.n, p.matiere)
+            lecon = {"id": tid, "titre": q["titre"], "matiere": q["matiere"], "classe": p.classe, "enfant": p.enfant,
+                     "questions": q["questions"], "cree": dt.datetime.now().isoformat(timespec="minutes"), "fournisseur": conf.get("fournisseur"), "actif": False}
+            liste = _lire("lecons.json", [])
+            liste.insert(0, lecon); _ecrire("lecons.json", liste[:200])
+            _IA_TRAVAUX[tid] = {"etat": "fini", "debut": _IA_TRAVAUX[tid]["debut"], "lecon": lecon, "secondes": round(time.time() - _IA_TRAVAUX[tid]["debut"])}
+        except Exception as e:  # noqa: BLE001
+            _IA_TRAVAUX[tid] = {"etat": "erreur", "debut": _IA_TRAVAUX[tid]["debut"], "erreur": str(e)[:400]}
+    _th.Thread(target=travail, daemon=True).start()
+    return {"id": tid}
+
+@app.get("/api/parent/ia/quiz/{tid}")
+def parent_ia_quiz_etat(tid: str, request: Request):
+    exiger_parent(request)
+    t = _IA_TRAVAUX.get(tid)
+    if not t: raise HTTPException(404, "travail inconnu")
+    return {k: v for k, v in t.items() if k != "debut"} | {"secondes": t.get("secondes", round(time.time() - t["debut"]))}
+
+@app.get("/api/parent/lecons")
+def parent_lecons(request: Request):
+    exiger_parent(request)
+    return _lire("lecons.json", [])
+
+class LeconMaj(BaseModel):
+    titre: str | None = None
+    actif: bool | None = None
+    enfant: str | None = None
+    questions: list[dict] | None = None
+
+@app.post("/api/parent/lecons/{lid}")
+def parent_lecon_maj(lid: str, m: LeconMaj, request: Request):
+    exiger_parent(request)
+    liste = _lire("lecons.json", [])
+    for l in liste:
+        if l.get("id") == lid:
+            if m.titre is not None: l["titre"] = m.titre.strip()[:80] or l["titre"]
+            if m.actif is not None: l["actif"] = m.actif
+            if m.enfant is not None: l["enfant"] = m.enfant
+            if m.questions is not None:
+                l["questions"] = [{"q": str(q.get("q", ""))[:300], "r": str(q.get("r", ""))[:150], "a": [str(a)[:150] for a in q.get("a", [])][:3], "x": str(q.get("x", ""))[:400]}
+                                  for q in m.questions if q.get("q") and q.get("r") and len(q.get("a", [])) >= 2]
+            _ecrire("lecons.json", liste)
+            return l
+    raise HTTPException(404, "leçon inconnue")
+
+@app.delete("/api/parent/lecons/{lid}")
+def parent_lecon_suppr(lid: str, request: Request):
+    exiger_parent(request)
+    liste = _lire("lecons.json", [])
+    _ecrire("lecons.json", [l for l in liste if l.get("id") != lid])
+    return {"ok": True}
+
 # ---------------- HTTPS maison (0.8) : autorité limitée aux adresses choisies, page d'installation ----------------
 from app import https as HTTPS
 import threading

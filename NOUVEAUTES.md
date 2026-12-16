@@ -2,6 +2,11 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.12.0 — 16/12/2026
+- **Une leçon en photo devient un quiz** (espace parents → Réglages → IA) : on photographie la leçon du cahier, l'IA en tire des questions à choix multiple avec leur explication, qu'on relit avant de les proposer. *Première étape : les leçons se préparent et se relisent côté parents ; le jeu « Mes leçons » côté enfants viendra ensuite.*
+- **Chaque maison choisit son IA** : aucune (par défaut), un modèle local avec Ollama (rien ne sort de la maison), Anthropic (Claude), Google (Gemini), tout service compatible OpenAI, ou la tâche IA de Home Assistant. La clé reste sur le serveur et ne se réaffiche jamais ; un bouton « Tester » vérifie que le service répond.
+- **Collège** : beaucoup plus de questions en histoire (27 repères de plus), en géographie (20 de plus) et en sciences (22 de plus).
+
 ## 0.11.1 — correctif : l’appli restait vide (nom en double dans les jeux du collège)
 
 ## 0.11.0 — 15/12/2026
