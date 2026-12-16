@@ -18,7 +18,9 @@ données vocales → Français (France) ; sur iPad : Réglages → Accessibilit�
 Pas de serveur ? La **version tablette** (plus bas) fait tourner les mêmes jeux directement dans l'appareil.
 
 ## Installer
-1. Récupérer le dossier `revisions` sur la machine (`git clone …` ou copie).
+1. Récupérer l'appli sur la machine (dépôt public, rien à configurer) :
+   `git clone https://github.com/tchangy-studio/revision.git revisions && cd revisions`
+   (une version précise : ajouter `--branch v0.12.0`, voir les [tags](https://github.com/tchangy-studio/revision/tags)).
 2. Copier `revisions.conf.exemple` en `revisions.conf` et l'adapter (port, prénoms, Home Assistant…).
 3. Créer le lien qui permet à Docker de lire le port : `ln -s revisions.conf .env`
 4. Lancer : `docker compose up -d --build`
@@ -97,42 +99,19 @@ l'intégration Révisions. C'est le petit service `majeur` de `docker-compose.ym
 dernières), `git pull`, reconstruit et redémarre Révisions, et remet la version d'avant si la nouvelle ne répond pas.
 
 - Il pilote Docker : il n'a aucun port ouvert, seul Révisions peut l'appeler, avec un secret créé tout seul (`data/maj_secret`).
-- Dépôt privé : il utilise la clé SSH de la machine (`/root/.ssh`, ou `MAJ_SSH=/chemin` dans l'environnement de `docker compose`).
+- Il suit la branche installée (`main` = dernière version publiée) : sur un tag `vX.Y.Z`, il ne propose rien ; `git switch main` pour reprendre.
+- Dépôt cloné en `https://` : rien à régler. Cloné en SSH : il utilise la clé de la machine (`/root/.ssh`, ou `MAJ_SSH=/chemin`).
 - `docker compose` doit être lancé depuis le dossier de l'appli (le dossier est monté au même chemin dans le service).
 
 À la main, ou pour l'installer la première fois : `git pull && docker compose up -d --build`. Les données (`data/`) et
 `revisions.conf` ne sont pas touchés.
 
 Pour être prévenu dans l'espace parents, renseigne dans `revisions.conf` :
-- `MAJ_DEPOT=compte/revisions` (le dépôt GitHub) ;
-- `MAJ_JETON=…` si le dépôt est privé : un jeton GitHub « fine-grained » limité à ce dépôt, droit *Contents* en lecture seule.
+- `MAJ_DEPOT=tchangy-studio/revision` (le dépôt GitHub ; c'est la valeur de `revisions.conf.exemple`).
+- `MAJ_JETON=` reste vide : il ne sert que pour un dépôt privé (une copie à toi, par exemple).
 
 Puis `docker compose up -d`. Le serveur vérifie au plus toutes les 6 heures ; la liste des nouveautés vient de `NOUVEAUTES.md`.
 
-### Installer avec une clé fournie (dépôt privé)
-
-Tant que le dépôt est privé, l'auteur peut te donner une **clé de lecture** : une clé SSH qui ne peut que lire ce
-dépôt (clé de déploiement GitHub, ou clé d'un compte « machine » invité en lecture). Elle ne permet ni de modifier le
-code ni d'accéder à autre chose. Garde-la pour toi : si elle circule, l'auteur la remplace et tout le monde doit
-mettre la nouvelle.
-
-1. Range la clé dans un dossier à part, sous le nom `id_ed25519`, lisible seulement par toi :
-   ```
-   mkdir -p /root/revisions-cle && cd /root/revisions-cle
-   # y copier le fichier reçu sous le nom id_ed25519, puis :
-   chmod 700 . && chmod 600 id_ed25519
-   ssh-keyscan github.com > known_hosts
-   ```
-2. Télécharge l'appli avec cette clé :
-   ```
-   GIT_SSH_COMMAND="ssh -i /root/revisions-cle/id_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/revisions-cle/known_hosts" \
-     git clone git@github.com:tchangy-studio/revision.git revisions
-   ```
-3. Suis « Installer » plus haut, en ajoutant dans `revisions.conf` : `MAJ_SSH=/root/revisions-cle`
-   (le service de mise à jour lira la clé dans ce dossier, rien d'autre de la machine).
-
-Ensuite, le bouton ⬆️ Mise à jour marche comme chez tout le monde. Si un jour il affiche « dépôt injoignable »,
-c'est souvent que la clé a été changée : remplace `id_ed25519` par la nouvelle, rien d'autre à refaire.
 
 ## Version tablette (sans serveur)
 

@@ -1,5 +1,8 @@
 # RéviXP
 
+[![Version](https://img.shields.io/github/v/tag/tchangy-studio/revision?label=version&sort=semver)](https://github.com/tchangy-studio/revision/tags)
+[![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-blue)](LICENSE.md)
+
 > Anciennement « Révisions ». Les adresses (revisions.home), le dépôt et l'intégration Home Assistant gardent l'ancien nom.
 
 > 🚧 **Version 0.x : en construction.** Ça marche au quotidien, mais tout peut encore bouger (niveaux, jeux, réglages).
@@ -61,7 +64,33 @@ L'accès de Home Assistant est protégé par son adresse IP **et** un jeton (voi
 
 Aucune dépendance côté navigateur, aucun service extérieur : un conteneur Docker (FastAPI + SQLite) et un navigateur avec une voix française.
 
-👉 Installation : [INSTALLATION.md](INSTALLATION.md) (HTTPS et hors ligne : [ici](INSTALLATION.md#https-et-hors-ligne-téléphones)) · Nouveautés : [NOUVEAUTES.md](NOUVEAUTES.md)
+## Installer
+
+Il faut une machine allumée en permanence avec Docker (NAS, Raspberry Pi, mini-PC…). Pas de compte ni de clé : le dépôt est public.
+
+```sh
+git clone https://github.com/tchangy-studio/revision.git revisions
+cd revisions
+cp revisions.conf.exemple revisions.conf   # à adapter : port, prénoms, Home Assistant…
+ln -s revisions.conf .env
+docker compose up -d --build
+```
+
+Puis ouvrir `http://<ip-de-la-machine>:8010/parents` pour choisir le code PIN parents. Le détail (voix, HTTPS, Home Assistant,
+version tablette) est dans [INSTALLATION.md](INSTALLATION.md) · Nouveautés : [NOUVEAUTES.md](NOUVEAUTES.md)
+
+### Versions
+
+Chaque version publiée porte un **tag** `vX.Y.Z` (liste : [tags](https://github.com/tchangy-studio/revision/tags),
+ou `git tag` dans le dossier). La branche `main` est toujours sur la dernière version publiée ; c'est elle que suit la
+mise à jour en un clic. Pour installer une version précise :
+
+```sh
+git clone --branch v0.12.0 https://github.com/tchangy-studio/revision.git revisions
+```
+
+Sur un tag, la mise à jour en un clic est en pause (elle suit une branche) : pour la retrouver, `git switch main`
+puis `docker compose up -d --build`.
 
 ## Mettre à jour
 

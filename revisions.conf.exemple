@@ -35,6 +35,6 @@ ECRAN_NOM=tablette
 
 # Mises à jour : dépôt GitHub à surveiller, sous la forme compte/revisions (vide = pas de vérification).
 # L'espace parents affiche alors un bandeau quand une nouvelle version est publiée.
-MAJ_DEPOT=
-# Jeton GitHub en lecture seule, seulement si le dépôt est privé (droits : Contents en lecture).
+MAJ_DEPOT=tchangy-studio/revision
+# Jeton GitHub en lecture seule, seulement pour un dépôt privé (inutile pour le dépôt public) (droits : Contents en lecture).
 MAJ_JETON=
