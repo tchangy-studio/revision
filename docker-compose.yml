@@ -29,6 +29,8 @@ services:
       DEPOT: ${PWD}
       # même fuseau que l'appli (revisions.conf : TZ) ; Paris par défaut
       TZ: ${TZ:-CET-1CEST,M3.5.0,M10.5.0/3}
+      # n'installe que les versions signées Tchangy Studio (majeur/signataires) ; « non » pour une copie modifiée de l'appli
+      MAJ_SIGNATURE: ${MAJ_SIGNATURE:-oui}
     volumes:
       - .:${PWD}
       - /var/run/docker.sock:/var/run/docker.sock

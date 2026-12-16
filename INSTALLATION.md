@@ -90,7 +90,9 @@ la Freebox (Wi-Fi maillé en mode routeur, par exemple), vérifier que les table
 - IA : la clé n'est jamais réaffichée, et elle est effacée si on change d'adresse ou de service (il faut la retaper).
   Avec la tâche IA de Home Assistant, crée un **utilisateur HA non administrateur** pour son jeton.
 - Mises à jour : le service `majeur` pilote Docker (c'est ce qui permet la mise à jour en un clic) et n'a aucune clé
-  de la machine (dossier vide à la place de `~/.ssh`, sauf `MAJ_SSH`).
+  de la machine (dossier vide à la place de `~/.ssh`, sauf `MAJ_SSH`). Il n'installe que des versions **signées par
+  Tchangy Studio** : la clé publique (`majeur/signataires`) est figée dans son image, une version non signée est refusée.
+  Tu as modifié l'appli toi-même ? `MAJ_SIGNATURE=non` dans `revisions.conf` coupe ce contrôle.
 - Home Assistant : son adresse IP **et** un jeton (voir plus bas). Un appareil de la maison ne peut ni lire ni
   modifier les points des enfants à sa place.
 - Derrière un reverse proxy (Caddy, Nginx…), mettre son IP dans `PROXY_IPS` : l'appli ne croit l'adresse transmise

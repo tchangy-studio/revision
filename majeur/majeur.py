@@ -7,6 +7,10 @@ version ne répond pas, retour à la version d'avant.
 
 Il pilote Docker (socket monté) : il n'a aucun port ouvert sur la maison, il n'est joignable que par Révisions sur le
 réseau interne de Docker, et chaque appel doit donner le secret partagé (data/maj_secret, créé par Révisions).
+
+Depuis la 0.13.1, il n'installe qu'une version **signée** par une clé de `signataires` : la copie figée dans son image
+au moment de sa construction, pas celle du dépôt téléchargé. Même avec le compte GitHub piraté, une version non signée
+est refusée. MAJ_SIGNATURE=non coupe ce contrôle (pour une copie modifiée de l'appli, qui n'a pas la clé de l'auteur).
 """
 import glob
 import hmac
@@ -26,6 +30,7 @@ SANTE = os.environ.get("SANTE", "http://revisions:8010/api/config")
 SECRET = os.path.join(DEPOT, "data", "maj_secret")
 FICHIER_ETAT = os.path.join(DEPOT, "data", "maj_etat.json")
 GARDER = 5   # copies de la base gardées dans data/sauvegardes
+SIGNATAIRES = os.environ.get("SIGNATAIRES", "/signataires")   # clés autorisées, figées dans l'image
 
 ETAT = {"en_cours": False, "etape": None, "journal": [], "resultat": None, "fin": None}
 CACHE = {"t": 0.0, "res": None}
@@ -49,6 +54,16 @@ def version():
         return open(os.path.join(DEPOT, "VERSION"), encoding="utf-8").read().strip()
     except OSError:
         return "0.0.0"
+
+
+def signature_ok(ref):
+    """(vrai, détail) si le commit ref est signé par une clé de SIGNATAIRES."""
+    if os.environ.get("MAJ_SIGNATURE", "oui").strip().lower() == "non":
+        return True, "contrôle de signature coupé (MAJ_SIGNATURE=non)"
+    if not os.path.exists(SIGNATAIRES):
+        return False, "aucune clé de signature connue"
+    code, s = sh("git", "-c", "gpg.format=ssh", "-c", f"gpg.ssh.allowedSignersFile={SIGNATAIRES}", "verify-commit", ref, timeout=30)
+    return code == 0, s.splitlines()[-1][:200] if s else ""
 
 
 def branche():
@@ -89,6 +104,10 @@ def verifier(forcer=False):
     else:
         _, derniere = sh("git", "show", f"origin/{b}:VERSION")
         res.update(derniere=derniere.strip(), maj=num(derniere) > num(actuelle))
+        if res["maj"]:
+            ok, pourquoi = signature_ok(f"origin/{b}")
+            if not ok:
+                res.update(maj=False, erreur=f"version {derniere.strip()} refusée : elle n'est pas signée par Tchangy Studio ({pourquoi})")
         if res["maj"]:
             _, notes = sh("git", "show", f"origin/{b}:NOUVEAUTES.md")
             for titre, corps in re.findall(r"^## (\S+)[^\n]*\n(.*?)(?=^## |^# |\Z)", notes, re.M | re.S):
@@ -149,9 +168,18 @@ def mettre_a_jour():
         _, ancien = sh("git", "rev-parse", "HEAD")
         ancien = ancien.strip()
         etape("Téléchargement de la nouvelle version")
-        code, s = sh("git", "pull", "--ff-only", "origin", branche(), timeout=180)
+        code, s = sh("git", "fetch", "--quiet", "origin", branche(), timeout=180)
         if code:
             raise RuntimeError("téléchargement impossible : " + s[-300:])
+        _, cible = sh("git", "rev-parse", f"origin/{branche()}")
+        cible = cible.strip()
+        ok, pourquoi = signature_ok(cible)
+        if not ok:
+            raise RuntimeError(f"version refusée : elle n'est pas signée par Tchangy Studio ({pourquoi})")
+        noter("Signature Tchangy Studio vérifiée : " + pourquoi)
+        code, s = sh("git", "merge", "--ff-only", cible, timeout=180)
+        if code:
+            raise RuntimeError("installation impossible : " + s[-300:])
         nouvelle = version()
         if nouvelle == avant:
             noter(f"Déjà en version {nouvelle} : reconstruction quand même")

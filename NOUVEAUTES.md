@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.1 — 16/12/2026 · sécurité
+- **Mises à jour signées** : chaque version est signée par Tchangy Studio, et la mise à jour en un clic refuse une version sans cette signature (« version refusée : elle n'est pas signée »). Même si le compte GitHub était piraté, personne ne pourrait installer une fausse version chez toi.
+
 ## 0.13.0 — 16/12/2026 · sécurité
 - **IA** : la clé (ou le jeton Home Assistant) est effacée dès qu'on change l'adresse du service, pas seulement le service : impossible de la faire envoyer ailleurs avec « Tester ». Les adresses internes de RéviXP sont refusées.
 - **Code parent** : après 5 codes faux, seul **l'appareil** qui se trompe attend (1 min, puis 2, 4, 8… jusqu'à 1 h) ; un enfant ne peut plus bloquer le téléphone des parents. Le code est haché plus solidement (converti tout seul à la prochaine connexion) ; 6 chiffres conseillés.
