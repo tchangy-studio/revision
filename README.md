@@ -66,7 +66,8 @@ Aucune dépendance côté navigateur, aucun service extérieur : un conteneur Do
 
 ## Installer
 
-Il faut une machine allumée en permanence avec Docker (NAS, Raspberry Pi, mini-PC…). Pas de compte ni de clé : le dépôt est public.
+Il faut une machine allumée en permanence avec Docker : NAS, Raspberry Pi, mini-PC, Freebox Delta / Ultra…
+(tous les cas : [où l'installer](INSTALLATION.md#où-linstaller)). Pas de compte ni de clé : le dépôt est public.
 
 ```sh
 git clone https://github.com/tchangy-studio/revision.git revisions

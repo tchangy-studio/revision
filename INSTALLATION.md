@@ -17,6 +17,44 @@ données vocales → Français (France) ; sur iPad : Réglages → Accessibilit�
 
 Pas de serveur ? La **version tablette** (plus bas) fait tourner les mêmes jeux directement dans l'appareil.
 
+## Où l'installer
+
+Il faut une machine **allumée en permanence** sur le réseau de la maison, capable de faire tourner Docker.
+L'appli est légère (quelques dizaines de Mo de mémoire) : n'importe laquelle de celles-ci suffit.
+
+| Machine | Comment | À savoir |
+|---|---|---|
+| **NAS** Synology, UGREEN, QNAP, Asustor… | Docker est dans l'appli du NAS (Container Manager, Docker, Container Station…). Le plus simple : se connecter en SSH, `git clone` puis `./installer.sh` | Vérifier que le modèle accepte Docker (les NAS d'entrée de gamme ne l'ont pas toujours) |
+| **Raspberry Pi** 4 ou 5 | Raspberry Pi OS 64 bits, Docker avec `curl -fsSL https://get.docker.com \| sh`, puis `./installer.sh` | Préférer un SSD à la carte SD pour la base |
+| **Mini-PC, vieux PC portable** sous Linux | Debian/Ubuntu, Docker avec le même script, puis `./installer.sh` | Désactiver la mise en veille |
+| **Freebox Delta ou Ultra** | Une machine virtuelle de la Freebox (voir plus bas) | Les Freebox Ultra récentes (révision r1) n'ont plus les VM ; Pop et Révolution n'en ont pas |
+| **PC Windows ou Mac** | Docker Desktop, puis `docker compose up -d --build` dans le dossier (WSL ou terminal pour `./installer.sh`) | Marche seulement quand le PC est allumé et pas en veille |
+| **Pas de machine du tout** | La **version tablette** (plus bas) : les jeux tournent dans l'appareil | Pas d'espace parents partagé ni de Home Assistant |
+
+Les box Internet des autres opérateurs (Livebox, Bbox, box SFR) ne permettent pas d'installer d'application : il faut une
+des machines ci-dessus branchée sur la box.
+
+**L'IA « leçon en photo »** (facultative) : avec Ollama, il faut une machine bien plus costaude (16 Go de mémoire au
+moins). Sur un NAS, un Raspberry Pi ou une Freebox, choisir plutôt un service en ligne dans Réglages → IA, ou la laisser
+désactivée : tout le reste marche sans.
+
+### Sur une Freebox Delta ou Ultra (machine virtuelle)
+
+1. Freebox OS → Paramètres de la Freebox → **Machines virtuelles** (mode avancé) → ajouter une VM **Debian**,
+   1 Go de mémoire et 8 Go de disque suffisent. Noter l'utilisateur et le mot de passe choisis.
+2. Une fois la VM démarrée, s'y connecter (console de Freebox OS ou `ssh <utilisateur>@<ip-de-la-vm>`), puis :
+   ```
+   sudo apt update && sudo apt install -y git curl
+   curl -fsSL https://get.docker.com | sudo sh
+   git clone https://github.com/tchangy-studio/revision.git revisions && cd revisions
+   sudo ./installer.sh
+   ```
+3. Dans Freebox OS, donner une **adresse IP fixe** à la VM (Paramètres → DHCP → baux statiques), pour que les
+   tablettes la retrouvent toujours.
+
+La Freebox est en ARM 64 bits : pas de souci, l'appli est construite sur place. Si un autre routeur est branché derrière
+la Freebox (Wi-Fi maillé en mode routeur, par exemple), vérifier que les tablettes peuvent joindre l'adresse de la VM.
+
 ## Installer
 1. Récupérer l'appli sur la machine (dépôt public, rien à configurer) :
    `git clone https://github.com/tchangy-studio/revision.git revisions && cd revisions`
