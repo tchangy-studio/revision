@@ -175,7 +175,8 @@ def quiz_depuis_photo(conf: dict, image: str, classe: str, n: int = 8, matiere: 
         faux = []
         for a in q.get("a", []) if isinstance(q.get("a"), list) else []:
             a = str(a).strip()
-            if a and a.lower() != r.lower() and a.lower() not in (f.lower() for f in faux):
+            # écarte les doublons et les « mauvaises » réponses qui contiennent la bonne (« 0 °C (mais c'est la fusion) »)
+            if a and r.lower() not in a.lower() and a.lower() not in (f.lower() for f in faux):
                 faux.append(a)
         if qq and r and len(faux) >= 2:
             propres.append({"q": qq[:300], "r": r[:150], "a": faux[:3], "x": x[:400]})
