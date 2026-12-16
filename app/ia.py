@@ -109,7 +109,8 @@ def appeler(conf: dict, texte: str, image: str | None = None) -> str:
         msg = {"role": "user", "content": texte}
         if b64:
             msg["images"] = [b64]
-        corps = {"model": modele, "messages": [msg], "stream": False, "options": {"temperature": 0.3, "num_ctx": 8192}}
+        # think: False — sans ça les modèles « qui réfléchissent » (gemma4, qwen3…) écrivent d'abord des pages de brouillon (> 10 min sur CPU)
+        corps = {"model": modele, "messages": [msg], "stream": False, "think": False, "options": {"temperature": 0.3, "num_ctx": 8192}}
         if image:
             corps["format"] = SCHEMA
         r = _post(f"{url}/api/chat", corps, delai=600)
