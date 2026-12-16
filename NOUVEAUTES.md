@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.12.1 — 16/12/2026
+- **Version tablette** : nouvelle page **« Version maison »** (espace parents → Réglages) qui explique ce qu'apporte l'appli installée à la maison (plusieurs appareils, Home Assistant, leçon en photo…), sur quoi l'installer (NAS, Raspberry Pi, mini-PC, Freebox Delta ou Ultra) et comment y reprendre les points des enfants.
+- **Installation** : le dépôt est public, plus besoin de clé ni de jeton. `./installer.sh` vérifie que les ports sont libres et propose d'en changer avant de lancer l'appli ; la doc couvre tous les cas (NAS, Raspberry Pi, Freebox, Windows / Mac…).
+
 ## 0.12.0 — 16/12/2026
 - **Une leçon en photo devient un quiz** (espace parents → Réglages → IA) : on photographie la leçon du cahier, l'IA en tire des questions à choix multiple avec leur explication, qu'on relit avant de les proposer. *Première étape : les leçons se préparent et se relisent côté parents ; le jeu « Mes leçons » côté enfants viendra ensuite.*
 - **Chaque maison choisit son IA** : aucune (par défaut), un modèle local avec Ollama (rien ne sort de la maison), Anthropic (Claude), Google (Gemini), tout service compatible OpenAI, ou la tâche IA de Home Assistant. La clé reste sur le serveur et ne se réaffiche jamais ; un bouton « Tester » vérifie que le service répond.

@@ -265,14 +265,14 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 // Réglages : un menu, chaque entrée ouvre sa page (avec « ‹ Réglages » pour revenir)
 const SOUS = [["temps", "Temps d'écran et horaires", "limite par jour, heures d'ouverture", "timer"], ["gains", "Gains, récré et boutique", "pièces, XP, récré, chrono, prix", "coins"],
   ["comport", "Bonus et malus", "la liste des comportements", "scale"], ["fonds", "Fonds d'écran", "tes images et vidéos", "image"],
-  ["ha", "Home Assistant", "intégration, jeton", "house"], ["maj", "Mise à jour", "nouvelle version en un clic", "circle-arrow-up"], ["sauvegarde", "Sauvegarde", window.AUTONOME ? "fichier à garder" : "importer une sauvegarde tablette", "save"], ["voix", "Voix", "choisir et tester la voix de cet appareil", "volume-2"], ["https", "HTTPS et hors ligne", "adresse, installer sur les téléphones", "shield-check"],
+  ["ha", "Home Assistant", "intégration, jeton", "house"], ["maj", "Mise à jour", "nouvelle version en un clic", "circle-arrow-up"], ["sauvegarde", "Sauvegarde", window.AUTONOME ? "fichier à garder" : "importer une sauvegarde tablette", "save"], ["maison", "Version maison", "plusieurs tablettes, Home Assistant, IA", "house"], ["voix", "Voix", "choisir et tester la voix de cet appareil", "volume-2"], ["https", "HTTPS et hors ligne", "adresse, installer sur les téléphones", "shield-check"],
   ["ia", "IA : leçon en photo", "fournisseur, clé, essai", "sparkles"], ["code", "Code parent", "changer le code, se déconnecter", "key-round"], ["apropos", "À propos", "version, nouveautés, signaler un bug", "info"]];
-const sousVisible = ([k]) => k === "ha" || k === "maj" || k === "https" || k === "ia" ? !window.AUTONOME : true;
+const sousVisible = ([k]) => k === "maison" ? !!window.AUTONOME : k === "ha" || k === "maj" || k === "https" || k === "ia" ? !window.AUTONOME : true;
 function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
 $("#sous-retour").onclick = () => { sous = null; rendre(); };
 function rendre() {
   $("#sous-barre").hidden = !(onglet === "reglages" && sous);
-  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix, https: rHttps, apropos: rApropos, ia: rIA })[sous](); }
+  if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix, https: rHttps, apropos: rApropos, ia: rIA, maison: rMaison })[sous](); }
   ({ aujourdhui, joueurs, boutique, reglages, stats })[onglet]();
 }
 
@@ -525,10 +525,12 @@ function sauvegarde() {
   m.innerHTML = `<div class="carte"><h2>Sauvegarde</h2>
     <p class="doux">Sur cette version, tout est enregistré dans cet appareil : joueurs, points, boutique, photos. Si l'appareil est réinitialisé ou perdu, tout disparaît.
     Fais une sauvegarde de temps en temps (par exemple dans ton Google Drive) : elle sert aussi à passer sur un autre appareil.</p>
+    <p class="doux">Plusieurs tablettes, ou envie de Home Assistant ? <a href="#" id="lien-maison">Découvre la version maison</a> : la sauvegarde s'y importe.</p>
     <p><button class="b p" id="exporter">⬇️ Télécharger une sauvegarde</button></p>
     <h2>Restaurer</h2>
     <p class="doux">Remplace tout ce qu'il y a sur cet appareil par le contenu de la sauvegarde.</p>
     <label class="zone-fichier">${ico("folder-open")} Choisir un fichier de sauvegarde<input type="file" accept=".json,application/json" id="importer" hidden></label></div>`;
+  $("#lien-maison").onclick = e => { e.preventDefault(); ouvrirSous("maison"); };
   $("#exporter").onclick = async () => {
     toast("Préparation…");
     const s = await api("/api/parent/export"), d = new Date(), nom = `revisions-sauvegarde-${d.toISOString().slice(0, 10)}.json`;
@@ -542,6 +544,31 @@ function sauvegarde() {
     e.target.parentElement.insertAdjacentHTML("afterend", ` <button class="b moins" id="confirmer">Remplacer tout par la sauvegarde du ${esc(String(s.date || "?").slice(0, 10))} (${n} joueur${n > 1 ? "s" : ""}) ?</button>`);
     $("#confirmer").onclick = async () => { try { const r = await api("/api/parent/import", s); toast(`Sauvegarde restaurée : ${r.joueurs} joueur(s) ✅`); charger(); } catch (x) { toast("Erreur : " + x.message); } };
   };
+}
+
+// ---------- version tablette : présenter la version maison (la même appli installée sur une machine de la maison) ----------
+const DEPOT_URL = "https://github.com/tchangy-studio/revision";
+function rMaison() {
+  m.innerHTML = `<div class="carte"><h2>${ico("house")} La version maison</h2>
+    <p class="doux">Cette version tablette garde tout dans cet appareil. La <b>version maison</b>, c'est la même appli installée une fois
+    sur une machine de la maison : toutes les tablettes et tous les téléphones partagent alors les mêmes joueurs, points et boutique.</p>
+    <ul>
+      <li><b>Plusieurs appareils</b> : les enfants jouent sur n'importe quelle tablette, et le temps d'écran est compté sur tous.</li>
+      <li><b>L'espace parents sur ton téléphone</b> : valider les achats ou donner un bonus de n'importe où dans la maison.</li>
+      <li><b>Home Assistant</b> : tirelires, bonus / malus, temps restant, notification quand un enfant achète.</li>
+      <li><b>Une leçon en photo devient un quiz</b>, avec l'IA de ton choix (ou aucune).</li>
+      <li><b>Mises à jour en un clic</b>, avec une copie des données avant chacune.</li>
+    </ul></div>
+  <div class="carte"><h2>Sur quoi l'installer ?</h2>
+    <p class="doux">Une machine allumée en permanence suffit, l'appli est très légère : un <b>NAS</b> (Synology, UGREEN, QNAP…),
+    un <b>Raspberry Pi</b>, un mini-PC, ou même une <b>Freebox Delta ou Ultra</b> (dans une machine virtuelle).
+    Gratuit, sans compte, rien ne sort de la maison.</p>
+    <div class="actions"><a class="b p plein" href="${DEPOT_URL}/blob/main/INSTALLATION.md#o%C3%B9-linstaller" target="_blank" rel="noopener">${ico("external-link")} Le guide d'installation</a></div></div>
+  <div class="carte"><h2>Garder les points des enfants</h2>
+    <p class="doux">Rien n'est perdu en changeant : ici, <b>Sauvegarde → Télécharger une sauvegarde</b> ; puis sur la version maison,
+    espace parents → Réglages → <b>Sauvegarde</b> → choisir ce fichier. Points, pièces, achats et records de chaque enfant sont repris.</p>
+    <div class="actions"><button class="b" id="vers-sauvegarde">${ico("save")} Aller à la sauvegarde</button></div></div>`;
+  $("#vers-sauvegarde").onclick = () => ouvrirSous("sauvegarde");
 }
 
 // ---------- version serveur : reprendre les enfants d'une sauvegarde de la version tablette (fusion, rien n'est effacé) ----------

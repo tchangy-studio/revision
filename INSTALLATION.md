@@ -41,7 +41,8 @@ désactivée : tout le reste marche sans.
 ### Sur une Freebox Delta ou Ultra (machine virtuelle)
 
 1. Freebox OS → Paramètres de la Freebox → **Machines virtuelles** (mode avancé) → ajouter une VM **Debian**,
-   1 Go de mémoire et 8 Go de disque suffisent. Noter l'utilisateur et le mot de passe choisis.
+   512 Mo de mémoire et 8 Go de disque suffisent (essayé sur une Delta : l'appli et son service de mise à jour
+   prennent environ 70 Mo, la première construction dure 1 à 2 minutes). Noter l'utilisateur et le mot de passe choisis.
 2. Une fois la VM démarrée, s'y connecter (console de Freebox OS ou `ssh <utilisateur>@<ip-de-la-vm>`), puis :
    ```
    sudo apt update && sudo apt install -y git curl
