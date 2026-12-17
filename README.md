@@ -10,6 +10,8 @@
 Appli web familiale pour réviser en jouant, de la **petite section à la 3e**, en suivant les programmes de l'Éducation nationale.
 Tout tourne à la maison : pas de compte, pas d'abonnement, pas besoin d'Internet.
 
+⭐ **RéviXP vous plaît ?** Une étoile sur GitHub aide d'autres familles à le trouver.
+
 ## Ce que fait l'appli
 
 **Pour les enfants**

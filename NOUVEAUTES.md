@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.3 — 17/12/2026
+- **Une étoile sur GitHub ?** Dans l'espace parents, une petite carte propose de mettre une étoile au projet, une semaine après la première visite (« Plus tard » la cache 30 jours, « Non merci » pour toujours). Toujours disponible dans Réglages → À propos. Ça aide d'autres familles à trouver RéviXP.
+
 ## 0.13.2 — 17/12/2026 · correctif
 - **Tirage surprise** : il plantait dès qu'un lot de la boutique coûtait 50 pièces ou moins (sur l'appli maison comme sur la version tablette). Corrigé.
 - **Tests automatiques** : 32 tests rejouent ce que fait une famille (quiz, boutique, tirage, espace parents, Home Assistant) sur une installation jetable, avant chaque mise à jour publiée (`tests/lancer.sh`).

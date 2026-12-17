@@ -276,6 +276,7 @@ function rendre() {
   $("#sous-barre").hidden = !(onglet === "reglages" && sous);
   if (onglet === "reglages" && sous) { $("#sous-titre").textContent = (SOUS.find(x => x[0] === sous) || [, ""])[1]; return ({ temps: rTemps, gains: rGains, comport: rComport, fonds, ha, sauvegarde, code: rCode, maj: rMaj, voix: rVoix, https: rHttps, apropos: rApropos, ia: rIA, maison: rMaison })[sous](); }
   ({ aujourdhui, joueurs, boutique, reglages, stats })[onglet]();
+  if (onglet === "aujourdhui") etoileProposer();
 }
 
 // copier : le presse-papiers moderne n'existe qu'en HTTPS ; en http://IP on passe par une zone de texte temporaire
@@ -948,6 +949,27 @@ async function rIA() {
   };
 }
 
+// ---------- Étoile GitHub (0.13.3) : les gens n'y pensent pas, on le propose gentiment, une fois ----------
+const ETOILE_URL = "https://github.com/tchangy-studio/revision";
+function etoileCarte(accueil) {
+  return `<div class="carte" id="etoile"><h2>⭐ RéviXP te plaît ?</h2>
+    <p class="doux">Une étoile sur GitHub ne coûte rien et aide d'autres familles à trouver l'appli${accueil ? "" : " (il faut un compte GitHub gratuit)"}. Merci !</p>
+    <div class="actions"><a class="b p" href="${ETOILE_URL}" target="_blank" rel="noopener" id="etoile-ok">⭐ Mettre une étoile</a>
+    ${accueil ? `<button class="b" id="etoile-tard">Plus tard</button><button class="b" id="etoile-non">Non merci</button>` : ""}</div></div>`;
+}
+function etoileProposer() {
+  let e = {};
+  try { e = JSON.parse(localStorage.getItem("revisions_etoile") || "{}"); } catch (x) { e = {}; }
+  const maint = Date.now(), jour = 86400000;
+  if (!e.depuis) { e.depuis = maint; try { localStorage.setItem("revisions_etoile", JSON.stringify(e)); } catch (x) {} }
+  if (e.fini || maint - e.depuis < 7 * jour || (e.tard && maint - e.tard < 30 * jour)) return;
+  m.insertAdjacentHTML("afterbegin", etoileCarte(true));
+  const garder = (k) => { e[k] = k === "fini" ? true : maint; try { localStorage.setItem("revisions_etoile", JSON.stringify(e)); } catch (x) {} $("#etoile")?.remove(); };
+  $("#etoile-ok").addEventListener("click", () => garder("fini"));
+  $("#etoile-tard").onclick = () => garder("tard");
+  $("#etoile-non").onclick = () => garder("fini");
+}
+
 function rApropos() {
   const a = window.A_PROPOS;
   if (!a) { m.innerHTML = `<div class="carte"><p class="doux">Informations indisponibles sur cet appareil.</p></div>`; return; }
@@ -960,6 +982,7 @@ function rApropos() {
     <p class="doux">Version ${esc(mode)}${a.version.startsWith("0.") ? " · en construction : tout peut encore bouger" : ""}</p>
     <p>${esc(a.copyright)}${a.lien ? ` · <a href="${esc(a.lien)}" target="_blank" rel="noopener">${esc(a.lien.replace(/^https?:\/\//, ""))}</a>` : ""}<br>
     <span class="doux">Licence ${lienLic} : libre pour les familles et les écoles, pas d'usage commercial. Pas de compte, pas de publicité, rien n'est envoyé nulle part.</span></p></div>
+  ${etoileCarte(false)}
   <div class="carte"><h2>${ico("bug")} Signaler un bug ou proposer une idée</h2>
     <p class="doux">Décris ce qui s'est passé (quel enfant, quel jeu, ce que tu attendais). La version et le type d'appareil sont ajoutés au message ; rien n'est envoyé tant que tu ne l'envoies pas toi-même.</p>
     <textarea id="bug-texte" placeholder="Ex. : en CE1, jeu des tables, la voix lit 7 × 8 mais la question affiche 7 × 9…"></textarea>
