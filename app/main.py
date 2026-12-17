@@ -542,7 +542,8 @@ def acheter(a: Achat):
     if art["type"] == "tirage":
         bloques = {x["id"] for x in b["articles"] if x.get("prochain")}
         pool = [x for x in catalogue() if x["prix"] <= R()["tirage_max_prix"] and x["id"] not in bloques]
-        if not pool: raise HTTPException(400, "plus rien à gagner au tirage pour le moment"); poids = [1000 / max(10, x["prix"]) for x in pool]   # petits et moyens jouets seulement
+        if not pool: raise HTTPException(400, "plus rien à gagner au tirage pour le moment")
+        poids = [1000 / max(10, x["prix"]) for x in pool]   # les petits lots sortent plus souvent que les moyens
         obtenu = {**random.choices(pool, weights=poids)[0], "type": "tirage"}
     with db() as c:
         c.execute("INSERT INTO achat(enfant,article,nom,ico,prix,type) VALUES(?,?,?,?,?,?)",

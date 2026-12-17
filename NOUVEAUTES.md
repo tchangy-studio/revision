@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.2 — 17/12/2026 · correctif
+- **Tirage surprise** : il plantait dès qu'un lot de la boutique coûtait 50 pièces ou moins (sur l'appli maison comme sur la version tablette). Corrigé.
+- **Tests automatiques** : 32 tests rejouent ce que fait une famille (quiz, boutique, tirage, espace parents, Home Assistant) sur une installation jetable, avant chaque mise à jour publiée (`tests/lancer.sh`).
+
 ## 0.13.1 — 16/12/2026 · sécurité
 - **Mises à jour signées** : chaque version est signée par Tchangy Studio, et la mise à jour en un clic refuse une version sans cette signature (« version refusée : elle n'est pas signée »). Même si le compte GitHub était piraté, personne ne pourrait installer une fausse version chez toi.
 

@@ -273,7 +273,7 @@
       if (b.tirelire < art.prix) throw new Err(400, "pas assez dans la tirelire");
       let obtenu = art;
       if (art.type === "tirage") { const bl = new Set(b.articles.filter(x => x.prochain).map(x => x.id)), pool = catalogue().filter(x => x.prix <= R().tirage_max_prix && !bl.has(x.id));
-        if (!pool.length) throw new Err(400, "plus rien à gagner au tirage pour le moment"); poids = pool.map(x => 1000 / Math.max(10, x.prix)); let t = Math.random() * poids.reduce((s, p) => s + p, 0), i = 0; while ((t -= poids[i]) > 0) i++; obtenu = { ...pool[i], type: "tirage" }; }
+        if (!pool.length) throw new Err(400, "plus rien à gagner au tirage pour le moment"); const poids = pool.map(x => 1000 / Math.max(10, x.prix)); let t = Math.random() * poids.reduce((s, p) => s + p, 0), i = 0; while ((t -= poids[i]) > 0) i++; obtenu = { ...pool[i], type: "tirage" }; }
       E.achat.push({ id: ++E.seq, enfant: e.id, article: obtenu.id, nom: obtenu.nom, ico: obtenu.ico, prix: art.prix, type: art.type, statut: "en_attente", ts: maintenant() });
       return { obtenu, enfant: resume(e), _sauver: true };
     }],
