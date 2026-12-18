@@ -52,7 +52,7 @@ function lancerMini(k, sansRegle) {
       <p><button class="haut-parleur" id="rregle">${ico("volume-2")} Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
     dire(dit);
     $("#rregle").onclick = () => dire(dit);
-    $("#go").onclick = () => { speechSynthesis.cancel(); lancerMini(k, true); };
+    $("#go").onclick = () => { taire(); lancerMini(k, true); };
     return;
   }
   ecran.innerHTML = `<div class="recre-barre"><span class="pastille-r">${RECRE.libre ? `${ico("infinity")} illimitée` : `${ico("timer")} <b id="recre-reste">${mmss(RECRE.secondes_restantes)}</b>`}</span></div><div id="recre-zone"></div>`;
@@ -169,7 +169,7 @@ function miniSimon(zone) {
       <div class="moyeu"><b id="sm-score">0</b><span id="sm-etat">Prêt ?</span></div></div>
     <p class="centre"><button class="primaire" id="sm-go">${ico("play")} C'est parti</button></p>`;
   const etat = (t, on) => { const e = $("#sm-etat"); if (e) { e.textContent = t; e.classList.toggle("a-toi", !!on); } };
-  const son = i => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = pads[i][1]; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.25, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .4); o.start(); o.stop(ctx.currentTime + .4); } catch (e) {} };
+  const son = i => { try { ctx = ctx || sonCtx(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = pads[i][1]; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.25, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .4); o.start(); o.stop(ctx.currentTime + .4); } catch (e) {} };
   const allume = i => { const b = zone.querySelector(`.sq[data-i="${i}"]`); if (!b) return; b.classList.add("on"); son(i); setTimeout(() => b.classList.remove("on"), 350); };
   const montrer = () => { ecoute = false; pos = 0; etat("Regarde"); suite.forEach((i, k) => setTimeout(() => allume(i), 600 * k + 500)); setTimeout(() => { ecoute = true; etat("À toi !", true); }, 600 * suite.length + 500); };
   const tour = () => { suite.push(rnd(0, 3)); montrer(); };
@@ -548,7 +548,7 @@ function miniMorpion(zone) {
   const dessine = (i, j) => {
     g[i] = j; cases[i].classList.add("prise", j);
     cases[i].innerHTML = j === "x" ? `<svg viewBox="0 0 100 100"><path d="M24 24L76 76" pathLength="1"/><path d="M76 24L24 76" pathLength="1"/></svg>` : `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="27" pathLength="1"/></svg>`;
-    try { const ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator(), v = ctx.createGain(), t = ctx.currentTime; o.type = "sine"; o.frequency.value = j === "x" ? 660 : 440; o.connect(v); v.connect(ctx.destination); v.gain.setValueAtTime(.12, t); v.gain.exponentialRampToValueAtTime(.001, t + .15); o.start(t); o.stop(t + .16); } catch (e) {}
+    try { const ctx = sonCtx(), o = ctx.createOscillator(), v = ctx.createGain(), t = ctx.currentTime; o.type = "sine"; o.frequency.value = j === "x" ? 660 : 440; o.connect(v); v.connect(ctx.destination); v.gain.setValueAtTime(.12, t); v.gain.exponentialRampToValueAtTime(.001, t + .15); o.start(t); o.stop(t + .16); } catch (e) {}
   };
   const humeur = h => { rob.dataset.h = h; };
   const bilan = () => {

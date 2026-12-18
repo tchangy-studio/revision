@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.4 — 18/12/2026
+- **Son sur Echo Show (et autres navigateurs sans voix)** : quand le navigateur ne sait pas lire à voix haute, c'est le serveur RéviXP qui lit les questions, avec une voix française (et anglaise pour les jeux d'anglais) installée avec l'appli. Rien ne part sur Internet. Pour essayer sur n'importe quel appareil : ajouter `?voix=serveur` à l'adresse.
+- **Petits sons des jeux** : l'audio se réveille au premier toucher de l'écran (certains navigateurs le laissaient muet).
+
 ## 0.13.3 — 17/12/2026
 - **Une étoile sur GitHub ?** Dans l'espace parents, une petite carte propose de mettre une étoile au projet, une semaine après la première visite (« Plus tard » la cache 30 jours, « Non merci » pour toujours). Toujours disponible dans Réglages → À propos. Ça aide d'autres familles à trouver RéviXP.
 

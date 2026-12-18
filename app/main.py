@@ -4,7 +4,7 @@ mimetypes.add_type("image/webp", ".webp")   # 0.10.15 : sinon servi en text/plai
 from pathlib import Path
 import sqlite3, datetime as dt
 from contextlib import contextmanager
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -196,6 +196,24 @@ def get_enfant(eid):
     raise HTTPException(404, "enfant inconnu")
 
 app = FastAPI(title="RéviXP")
+
+@app.get("/api/voix")
+def api_voix(t: str = "", l: str = "fr"):
+    """Une phrase lue par la voix du serveur (navigateurs sans voix). Texte court seulement ; rien ne sort de la maison."""
+    from app import voix as VOIX
+    if not VOIX.disponible():
+        raise HTTPException(404, "Voix du serveur absente.")
+    l = l if l in VOIX.MODELES else "fr"
+    if len(t) > VOIX.MAX_TEXTE:
+        raise HTTPException(413, "Texte trop long.")
+    try:
+        son = VOIX.lire(t, l)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:  # noqa: BLE001 — voix pas encore téléchargée et pas d'Internet, empreinte refusée…
+        raise HTTPException(503, f"Voix du serveur indisponible : {e}")
+    return Response(son, media_type="audio/wav", headers={"Cache-Control": "max-age=86400"})
+
 
 @app.get("/api/config")
 def config():

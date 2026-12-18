@@ -34,6 +34,17 @@ def test_pages_repondent(web, chemin):
     assert r.status_code == 200, f"{chemin} → {r.status_code}"
 
 
+def test_voix_du_serveur(web):
+    """0.13.4 : navigateur sans voix (Echo Show) → le serveur lit la phrase (Piper, en français et en anglais)."""
+    r = web.get("/api/voix", params={"t": "Combien font deux plus trois ?"}, timeout=60)
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav", r.text[:200]
+    assert r.content[:4] == b"RIFF" and len(r.content) > 20_000          # au moins une seconde de voix
+    en = web.get("/api/voix", params={"t": "the cat", "l": "en"}, timeout=60)
+    assert en.status_code == 200 and en.content[:4] == b"RIFF"
+    assert web.get("/api/voix", params={"t": "a" * 401}).status_code == 413
+    assert web.get("/api/voix", params={"t": "  "}).status_code == 400
+
+
 def test_config(web):
     r = web.get("/api/config").json()
     assert r["chrono"] and r["images_code"]

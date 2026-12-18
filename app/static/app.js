@@ -16,6 +16,37 @@ function choisirVoix() {
   voixEn = e.find(x => /en-GB/i.test(x.lang)) || e.find(x => /en-US/i.test(x.lang)) || e[0] || null;   // pour les jeux d'anglais
 }
 if ("speechSynthesis" in window) { choisirVoix(); speechSynthesis.onvoiceschanged = choisirVoix; }
+// 0.13.4 : navigateur sans voix (Echo Show / Silk, retour de Momo) ou qui ne parle pas → la voix du serveur prend le relais.
+// « ?voix=serveur » dans l'adresse la force (essais). Inutile dans la version tablette (pas de serveur) : on y reste muet.
+const VOIX_FORCEE = /[?&]voix=serveur/.test(location.search);
+let voixServeur = VOIX_FORCEE, lecteurVoix = null;
+setTimeout(() => { try { if (!("speechSynthesis" in window) || !speechSynthesis.getVoices().length) voixServeur = true; } catch (e) { voixServeur = true; } }, 1500);
+function taire() { try { speechSynthesis.cancel(); } catch (e) { /* pas de voix du navigateur */ } if (lecteurVoix) { lecteurVoix.pause(); lecteurVoix = null; } }
+function direServeur(morceaux) {
+  return new Promise(r => {
+    let i = 0;
+    const suivant = () => {
+      if (i >= morceaux.length) return r();
+      const [en, x] = morceaux[i++];
+      const a = lecteurVoix = new Audio(`/api/voix?l=${en ? "en" : "fr"}&t=${encodeURIComponent(x.slice(0, 400))}`);
+      a.onended = a.onerror = () => { if (lecteurVoix === a) suivant(); };
+      a.play().catch(() => { if (lecteurVoix === a) suivant(); });
+    };
+    suivant();
+    setTimeout(r, 25000);
+  });
+}
+// son des jeux : un seul contexte audio, réveillé au premier toucher (certains navigateurs le gardent muet sinon)
+let _sonCtx = null;
+function sonCtx() {
+  if (!_sonCtx) _sonCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (_sonCtx.state === "suspended") _sonCtx.resume().catch(() => {});
+  return _sonCtx;
+}
+document.addEventListener("pointerdown", function debloquer() {
+  document.removeEventListener("pointerdown", debloquer, true);
+  try { const c = sonCtx(), b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
+}, true);
 // nom des lettres tel qu'on veut l'entendre : une lettre seule est souvent mal lue par la voix (Y lu « i », W, H, X…)
 const NOM_LETTRE = new Proxy({ A: "ah", B: "bé", C: "cé", D: "dé", E: "eu", F: "effe", G: "gé", H: "ache", I: "i", J: "ji", K: "ka",
   L: "elle", M: "ème", N: "ène", O: "o", P: "pé", Q: "ku", R: "erre", S: "esse", T: "té", U: "u", V: "vé", W: "double vé", X: "ixe",
@@ -25,15 +56,20 @@ const pourOral = t => String(t).replace(/<[^>]+>/g, " ").replace(/ \+ /g, " plus
   .replace(/ = /g, " égale ").replace(/ [<↔] /g, ", ").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, "");
 const enGras = t => String(t).replace(/\[\[(.+?)\]\]/g, "<b>$1</b>");
 function dire(t) {
-  if (!("speechSynthesis" in window) || !t) return; speechSynthesis.cancel();
+  if (!t) return; taire();
   const morceaux = String(t).split(/\[\[(.+?)\]\]/).map((x, i) => [i % 2 === 1, i % 2 ? x : pourOral(x)]).filter(([, x]) => x.trim());
+  if (!morceaux.length) return Promise.resolve();
+  if (voixServeur || !("speechSynthesis" in window)) return direServeur(morceaux);
   return new Promise(r => {
-    if (!morceaux.length) return r();
+    let parle = false;
     morceaux.forEach(([en, x], k) => {
       const u = new SpeechSynthesisUtterance(x); u.lang = en ? "en-GB" : "fr-FR"; const vx = en ? voixEn : voix; if (vx) u.voice = vx; u.rate = en ? 0.7 : 0.9;
+      u.onstart = () => { parle = true; };
       if (k === morceaux.length - 1) u.onend = u.onerror = r;
       speechSynthesis.speak(u);
     });
+    // la voix du navigateur ne démarre pas (voix déclarée mais muette) : la voix du serveur prend le relais, pour de bon
+    setTimeout(() => { if (!parle && !VOIX_FORCEE) { voixServeur = true; taire(); direServeur(morceaux).then(r); } }, 2500);
     setTimeout(r, 25000);
   });
 }
@@ -44,7 +80,7 @@ function boiteExplication(ecrit, dit, parole, ensuite) {
   const b = $("#compris"); $(".explication").scrollIntoView({ behavior: "smooth", block: "nearest" });
   Promise.race([Promise.resolve(parole), new Promise(r => setTimeout(r, 20000))]).then(() => b.disabled = false);
   $("#reexp").onclick = () => dire(dit);
-  b.onclick = () => { b.disabled = true; speechSynthesis.cancel(); ensuite(); };
+  b.onclick = () => { b.disabled = true; taire(); ensuite(); };
 }
 
 // ---------- tablette : écran toujours allumé et plein écran pendant qu'un enfant joue ----------
@@ -89,7 +125,7 @@ window.addEventListener("popstate", () => {
   dire("Termine ta partie d'abord, même si c'est dur. Tu peux y arriver !");
 });
 function afficher(f, t) { retour.hidden = partieVerrou || pile.length <= 1; titre.textContent = t || "RéviXP"; f(); window.scrollTo(0, 0); }
-retour.onclick = () => { if (partieVerrou) return; speechSynthesis && speechSynthesis.cancel(); enJeu = false; pile.pop(); const f = pile[pile.length - 1]; if (f) f(); retour.hidden = pile.length <= 1; if (pile.length <= 1) { titre.textContent = "Révisions"; badge.hidden = true; } };
+retour.onclick = () => { if (partieVerrou) return; taire(); enJeu = false; pile.pop(); const f = pile[pile.length - 1]; if (f) f(); retour.hidden = pile.length <= 1; if (pile.length <= 1) { titre.textContent = "Révisions"; badge.hidden = true; } };
 const eur = c => `${c} 🪙`;
 const eurDit = c => `${c} pièce${Math.abs(c) > 1 ? "s" : ""} de platine`;
 function majBadge() {
@@ -169,7 +205,7 @@ function finTemps() {
     <p>${plage ? `RéviXP est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "Tu as bien travaillé ! Va jouer, lire ou dessiner, et reviens demain."}</p>
     <button class="primaire" id="fin-ok">${ico("house")} À bientôt</button></div>`;
   dire(plage ? `Ce n'est pas l'heure de jouer. RéviXP est ouvert de ${h(t.plage_debut)} à ${h(t.plage_fin)}.` : "C'est fini pour aujourd'hui ! Tu as bien travaillé. Reviens demain !");
-  $("#fin-ok").onclick = () => { speechSynthesis && speechSynthesis.cancel(); pile = [accueil]; afficher(accueil); };
+  $("#fin-ok").onclick = () => { taire(); pile = [accueil]; afficher(accueil); };
 }
 // le temps passé dans son profil est compté sur le serveur, par tranches de 30 secondes, écran allumé
 async function majTemps(tic) {
@@ -374,7 +410,7 @@ async function jouer(k, sansRegle) {
       <p><button class="haut-parleur" id="rregle">${ico("volume-2")} Réécouter</button></p><p><button class="primaire" id="go">C'est parti ➜</button></p></div>`;
     dire(dit);
     $("#rregle").onclick = () => dire(dit);
-    $("#go").onclick = () => { speechSynthesis.cancel(); etape(); };
+    $("#go").onclick = () => { taire(); etape(); };
     return;
   }
   etape();
@@ -416,7 +452,7 @@ const NOM_AV = { "🐣": "Poussin", "🐱": "Chat", "🐶": "Chien", "🦊": "Re
 const IMG_AV = { "🐱": "chat", "🦊": "renard", "🐸": "grenouille", "🐲": "dragon", "🚀": "fusee", "👑": "couronne" };   // ceux qui ont une illustration
 function fanfare() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = sonCtx();
     [523, 659, 784, 1047].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * .13; o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + (i === 3 ? .7 : .25)); o.start(t); o.stop(t + .75); });
   } catch (e) {}
 }
@@ -437,7 +473,7 @@ function fetard() {
     </g></svg>`;
 }
 function pouet(ctx) {
-  try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.type = "sawtooth"; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(520, t + .18); o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.start(t); o.stop(t + .32); } catch (e) {}
+  try { ctx = ctx || sonCtx(); const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.type = "sawtooth"; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(520, t + .18); o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.08, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.start(t); o.stop(t + .32); } catch (e) {}
 }
 function animerFetard(o) {
   const f = o.querySelector(".nf-fete"), bout = () => o.querySelector(".ft-bout");

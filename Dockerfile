@@ -9,7 +9,8 @@ RUN node autonome/a_propos.mjs && cd autonome && npm install --no-audit --no-fun
 
 # 2) l'appli serveur
 FROM python:3.12-slim
-RUN pip install --no-cache-dir fastapi==0.168.1 uvicorn==0.57.0 cryptography==51.0.1 segno==1.6.6
+RUN pip install --no-cache-dir fastapi==0.168.1 uvicorn==0.57.0 cryptography==51.0.1 segno==1.6.6 piper-tts==1.9.2
+# piper-tts (0.13.4) : voix du serveur pour les navigateurs sans voix (Echo Show…) ; voix téléchargées au premier besoin
 WORKDIR /srv
 COPY app /srv/app
 COPY VERSION NOUVEAUTES.md /srv/
