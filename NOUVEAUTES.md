@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.7 — 18/12/2026 · correctif
+- **Nom des lettres, voix de l'appareil** : le souci de Momo venait de la tablette, avec sa propre voix. « eu » écrit seul se lit comme le verbe (« j'ai eu ») : le E sonnait U. Les lettres E, M et N s'écrivent désormais « euh », « èm », « èn » pour toutes les voix (appareil et serveur).
+
 ## 0.13.6 — 18/12/2026 · correctif
 - **Voix du serveur** : elle lisait le E (« eu ») comme un U et le M (« ème ») comme « yèm » : dans « Écoute et trouve la lettre », la lettre entendue n'était pas dans les propositions (merci Momo). Corrigé, ainsi que les sons isolés lus de travers (« é » lu « e accent aigu », « in », « ch », « gn ») ; « j'ai eu » se lit toujours correctement.
 - **Voix** : quand la voix de l'appareil ne démarrait pas, la voix du serveur pouvait relire la question précédente par-dessus la nouvelle. Corrigé.
