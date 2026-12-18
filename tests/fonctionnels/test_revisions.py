@@ -47,6 +47,11 @@ def test_voix_du_serveur(web):
     assert next(v for v in L["voix"] if v["id"] == "siwis")["telechargee"]
     pierre = web.get("/api/voix", params={"t": "Bonjour", "v": "pierre"}, timeout=120)  # voix à deux locuteurs
     assert pierre.status_code == 200 and pierre.content[:4] == b"RIFF" and pierre.content != r.content
+    # 0.13.6 (retour de Momo) : « eu » (lettre E) lu « u », « ème » (M) lu « yèm » → réécrits pour la voix du serveur
+    lu = lambda x: web.get("/api/voix", params={"t": x}, timeout=60).content
+    assert lu("Trouve la lettre : eu !") == lu("Trouve la lettre : euh !")
+    assert lu("Trouve la lettre : ème !") == lu("Trouve la lettre : èm !")
+    assert lu("Il a eu froid.") != lu("Il a euh froid.")                 # participe passé : inchangé
     assert web.get("/api/voix", params={"t": "a" * 401}).status_code == 413
     assert web.get("/api/voix", params={"t": "  "}).status_code == 400
 

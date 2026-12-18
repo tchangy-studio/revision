@@ -21,7 +21,7 @@ if ("speechSynthesis" in window) { choisirVoix(); speechSynthesis.onvoiceschange
 const VOIX_FORCEE = /[?&]voix=serveur/.test(location.search) || (() => { try { return localStorage.getItem("revisions_voix_serveur") === "1"; } catch (e) { return false; } })();
 let voixServeur = VOIX_FORCEE, lecteurVoix = null;
 setTimeout(() => { try { if (!("speechSynthesis" in window) || !speechSynthesis.getVoices().length) voixServeur = true; } catch (e) { voixServeur = true; } }, 1500);
-function taire() { try { speechSynthesis.cancel(); } catch (e) { /* pas de voix du navigateur */ } if (lecteurVoix) { lecteurVoix.pause(); lecteurVoix = null; } }
+function taire() { tourParole++; try { speechSynthesis.cancel(); } catch (e) { /* pas de voix du navigateur */ } if (lecteurVoix) { lecteurVoix.pause(); lecteurVoix = null; } }
 function direServeur(morceaux) {
   return new Promise(r => {
     let i = 0;
@@ -55,8 +55,10 @@ const NOM_LETTRE = new Proxy({ A: "ah", B: "bé", C: "cé", D: "dé", E: "eu", F
 const pourOral = t => String(t).replace(/<[^>]+>/g, " ").replace(/ \+ /g, " plus ").replace(/ − /g, " moins ").replace(/ × /g, " fois ").replace(/ ÷ /g, " divisé par ")
   .replace(/ = /g, " égale ").replace(/ [<↔] /g, ", ").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, "");
 const enGras = t => String(t).replace(/\[\[(.+?)\]\]/g, "<b>$1</b>");
+let tourParole = 0;      // chaque nouvelle phrase annule la relève en attente de la précédente
 function dire(t) {
   if (!t) return; taire();
+  const tour = ++tourParole;
   const morceaux = String(t).split(/\[\[(.+?)\]\]/).map((x, i) => [i % 2 === 1, i % 2 ? x : pourOral(x)]).filter(([, x]) => x.trim());
   if (!morceaux.length) return Promise.resolve();
   if (voixServeur || !("speechSynthesis" in window)) return direServeur(morceaux);
@@ -69,7 +71,7 @@ function dire(t) {
       speechSynthesis.speak(u);
     });
     // la voix du navigateur ne démarre pas (voix déclarée mais muette) : la voix du serveur prend le relais, pour de bon
-    setTimeout(() => { if (!parle && !VOIX_FORCEE) { voixServeur = true; taire(); direServeur(morceaux).then(r); } }, 2500);
+    setTimeout(() => { if (!parle && !VOIX_FORCEE && tour === tourParole) { voixServeur = true; taire(); direServeur(morceaux).then(r); } }, 2500);
     setTimeout(r, 25000);
   });
 }

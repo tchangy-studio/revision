@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.6 — 18/12/2026 · correctif
+- **Voix du serveur** : elle lisait le E (« eu ») comme un U et le M (« ème ») comme « yèm » : dans « Écoute et trouve la lettre », la lettre entendue n'était pas dans les propositions (merci Momo). Corrigé, ainsi que les sons isolés lus de travers (« é » lu « e accent aigu », « in », « ch », « gn ») ; « j'ai eu » se lit toujours correctement.
+- **Voix** : quand la voix de l'appareil ne démarrait pas, la voix du serveur pouvait relire la question précédente par-dessus la nouvelle. Corrigé.
+
 ## 0.13.5 — 18/12/2026
 - **Choisir la voix** (espace parents → Réglages → Voix) : cinq voix du serveur au choix (Siwis, Jessica, Tom, Pierre, Gilles), chacune avec « Écouter » ; le choix vaut pour toute la maison. Chaque voix ne se télécharge qu'à la première écoute.
 - **Toujours la voix du serveur** : une case, appareil par appareil, pour un appareil dont la voix ne plaît pas.

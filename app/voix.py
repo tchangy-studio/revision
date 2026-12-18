@@ -41,6 +41,30 @@ ANGLAIS = ("en_GB-alan-low", None)
 MAX_CACHE = 400            # phrases gardées (les consignes reviennent souvent)
 MAX_TEXTE = 400
 
+# Prononciation de Piper (espeak) : « eu » seul est lu « u », et « ème » (nom de la lettre M) « yèm » — retour de Momo
+# du 18/12 : « il demandait la lettre U » alors que c'était E. On réécrit ces mots pour la voix du serveur seulement
+# (les voix des navigateurs les lisent bien). « eu » participe passé (j'ai eu, il a eu…) garde sa prononciation « u ».
+import re as _re
+_AVOIR = r"(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|avoir|ayant|j'ai|n'a|n'ai|pas|jamais|bien|déjà|tout)"
+_EU_SEUL = _re.compile(r"(?<![\w'’-])eu(?![\w'’-])", _re.I)
+
+
+def _pour_piper(texte: str) -> str:
+    morceaux = []
+    pos = 0
+    for m in _EU_SEUL.finditer(texte):
+        avant = texte[max(0, m.start() - 12):m.start()].lower().split()
+        if avant and _re.fullmatch(_AVOIR, avant[-1].strip(",;:!?.")):
+            continue                                   # « j'ai eu », « il a eu » : participe passé, lu « u »
+        morceaux.append(texte[pos:m.start()] + ("Euh" if m.group(0)[0].isupper() else "euh"))
+        pos = m.end()
+    texte = "".join(morceaux) + texte[pos:]
+    # sons isolés (jeux de lecture) : espeak lit « é » « e accent aigu », « in » à l'anglaise, « ch » « cé ache »
+    for seul, dit in (("ème", "èm"), ("é", "hé"), ("è", "hè"), ("ê", "hè"), ("in", "hein"), ("ch", "che"), ("gn", "gne")):
+        texte = _re.sub(r"(?<![\w'’-])" + seul + r"(?![\w'’-])", dit, texte)
+    return texte
+
+
 _verrou = threading.Lock()
 _voix: dict = {}
 
@@ -89,6 +113,8 @@ def lire(texte: str, langue: str = "fr", voix: str = DEFAUT) -> bytes:
     texte = " ".join(str(texte or "").split())[:MAX_TEXTE]
     if not texte:
         raise ValueError("Rien à lire.")
+    if langue != "en":
+        texte = _pour_piper(texte)
     modele, locuteur = ANGLAIS if langue == "en" else VOIX_FR.get(voix, VOIX_FR[DEFAUT])[1:]
     cle = hashlib.sha256(f"{modele}|{locuteur}|{texte}".encode()).hexdigest()[:32]
     fichier = CACHE / f"{cle}.wav"
