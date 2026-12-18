@@ -18,7 +18,7 @@ function choisirVoix() {
 if ("speechSynthesis" in window) { choisirVoix(); speechSynthesis.onvoiceschanged = choisirVoix; }
 // 0.13.4 : navigateur sans voix (Echo Show / Silk, retour de Momo) ou qui ne parle pas → la voix du serveur prend le relais.
 // « ?voix=serveur » dans l'adresse la force (essais). Inutile dans la version tablette (pas de serveur) : on y reste muet.
-const VOIX_FORCEE = /[?&]voix=serveur/.test(location.search);
+const VOIX_FORCEE = /[?&]voix=serveur/.test(location.search) || (() => { try { return localStorage.getItem("revisions_voix_serveur") === "1"; } catch (e) { return false; } })();
 let voixServeur = VOIX_FORCEE, lecteurVoix = null;
 setTimeout(() => { try { if (!("speechSynthesis" in window) || !speechSynthesis.getVoices().length) voixServeur = true; } catch (e) { voixServeur = true; } }, 1500);
 function taire() { try { speechSynthesis.cancel(); } catch (e) { /* pas de voix du navigateur */ } if (lecteurVoix) { lecteurVoix.pause(); lecteurVoix = null; } }

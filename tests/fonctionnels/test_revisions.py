@@ -41,6 +41,12 @@ def test_voix_du_serveur(web):
     assert r.content[:4] == b"RIFF" and len(r.content) > 20_000          # au moins une seconde de voix
     en = web.get("/api/voix", params={"t": "the cat", "l": "en"}, timeout=60)
     assert en.status_code == 200 and en.content[:4] == b"RIFF"
+    L = web.get("/api/voix/liste").json()                               # 0.13.5 : voix au choix
+    assert L["disponible"] and L["choisie"] == "siwis"
+    assert [v["id"] for v in L["voix"]] == ["siwis", "jessica", "tom", "pierre", "gilles"]
+    assert next(v for v in L["voix"] if v["id"] == "siwis")["telechargee"]
+    pierre = web.get("/api/voix", params={"t": "Bonjour", "v": "pierre"}, timeout=120)  # voix à deux locuteurs
+    assert pierre.status_code == 200 and pierre.content[:4] == b"RIFF" and pierre.content != r.content
     assert web.get("/api/voix", params={"t": "a" * 401}).status_code == 413
     assert web.get("/api/voix", params={"t": "  "}).status_code == 400
 

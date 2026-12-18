@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.5 — 18/12/2026
+- **Choisir la voix** (espace parents → Réglages → Voix) : cinq voix du serveur au choix (Siwis, Jessica, Tom, Pierre, Gilles), chacune avec « Écouter » ; le choix vaut pour toute la maison. Chaque voix ne se télécharge qu'à la première écoute.
+- **Toujours la voix du serveur** : une case, appareil par appareil, pour un appareil dont la voix ne plaît pas.
+
 ## 0.13.4 — 18/12/2026
 - **Son sur Echo Show (et autres navigateurs sans voix)** : quand le navigateur ne sait pas lire à voix haute, c'est le serveur RéviXP qui lit les questions, avec une voix française (et anglaise pour les jeux d'anglais) installée avec l'appli. Rien ne part sur Internet. Pour essayer sur n'importe quel appareil : ajouter `?voix=serveur` à l'adresse.
 - **Petits sons des jeux** : l'audio se réveille au premier toucher de l'écran (certains navigateurs le laissaient muet).

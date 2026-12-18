@@ -26,6 +26,7 @@ import json, hashlib, hmac, secrets, time, re
 from urllib.parse import urlsplit
 DATA = os.path.dirname(DB)
 REGLAGES_DEFAUT = {
+    "voix_serveur": "siwis",              # 0.13.5 : voix du serveur (navigateurs sans voix, ou appareil réglé dessus)
     "xp_bonne": 2, "xp_parfait": 5,
     "pieces_bonne": 1, "pieces_parfait": 2, "pieces_max_jour": 50, "xp_max_jour": 200, "xp_objectif_jour": 100, "recre_minutes": 10, "fonds_animes": 1,
     "recre_bonus_minutes": 15,            # récré en plus quand les révisions du jour sont finies (0 = pas de bonus)
@@ -197,8 +198,16 @@ def get_enfant(eid):
 
 app = FastAPI(title="RéviXP")
 
+@app.get("/api/voix/liste")
+def api_voix_liste():
+    """Voix du serveur proposées dans Réglages → Voix (celles déjà téléchargées se lancent tout de suite)."""
+    from app import voix as VOIX
+    return {"disponible": VOIX.disponible(), "choisie": R().get("voix_serveur") or VOIX.DEFAUT,
+            "voix": [{"id": k, "nom": n, "telechargee": VOIX.telechargee(k)} for k, (n, _, _) in VOIX.VOIX_FR.items()]}
+
+
 @app.get("/api/voix")
-def api_voix(t: str = "", l: str = "fr"):
+def api_voix(t: str = "", l: str = "fr", v: str = ""):
     """Une phrase lue par la voix du serveur (navigateurs sans voix). Texte court seulement ; rien ne sort de la maison."""
     from app import voix as VOIX
     if not VOIX.disponible():
@@ -207,7 +216,7 @@ def api_voix(t: str = "", l: str = "fr"):
     if len(t) > VOIX.MAX_TEXTE:
         raise HTTPException(413, "Texte trop long.")
     try:
-        son = VOIX.lire(t, l)
+        son = VOIX.lire(t, l, v if v in VOIX.VOIX_FR else (R().get("voix_serveur") or VOIX.DEFAUT))
     except ValueError as e:
         raise HTTPException(400, str(e))
     except Exception as e:  # noqa: BLE001 — voix pas encore téléchargée et pas d'Internet, empreinte refusée…
@@ -958,6 +967,10 @@ def _reglages(val: dict):
                 code = x.get("code") or "c_" + secrets.token_hex(3)
                 ok.append({"code": code, "nom": nom, "xp": max(-100, min(100, int(x.get("xp", 0))))})
             r[k] = ok
+        elif k == "voix_serveur":
+            from app import voix as VOIX
+            if v not in VOIX.VOIX_FR: raise HTTPException(400, "voix inconnue")
+            r[k] = v
         elif k in ("plage_debut", "plage_fin"):
             v = str(v or "").strip()
             if v and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v): raise HTTPException(400, "heure invalide (HH:MM)")

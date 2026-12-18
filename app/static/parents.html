@@ -267,7 +267,7 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 // Réglages : un menu, chaque entrée ouvre sa page (avec « ‹ Réglages » pour revenir)
 const SOUS = [["temps", "Temps d'écran et horaires", "limite par jour, heures d'ouverture", "timer"], ["gains", "Gains, récré et boutique", "pièces, XP, récré, chrono, prix", "coins"],
   ["comport", "Bonus et malus", "la liste des comportements", "scale"], ["fonds", "Fonds d'écran", "tes images et vidéos", "image"],
-  ["ha", "Home Assistant", "intégration, jeton", "house"], ["maj", "Mise à jour", "nouvelle version en un clic", "circle-arrow-up"], ["sauvegarde", "Sauvegarde", window.AUTONOME ? "fichier à garder" : "importer une sauvegarde tablette", "save"], ["maison", "Version maison", "plusieurs tablettes, Home Assistant, IA", "house"], ["voix", "Voix", "choisir et tester la voix de cet appareil", "volume-2"], ["https", "HTTPS et hors ligne", "adresse, installer sur les téléphones", "shield-check"],
+  ["ha", "Home Assistant", "intégration, jeton", "house"], ["maj", "Mise à jour", "nouvelle version en un clic", "circle-arrow-up"], ["sauvegarde", "Sauvegarde", window.AUTONOME ? "fichier à garder" : "importer une sauvegarde tablette", "save"], ["maison", "Version maison", "plusieurs tablettes, Home Assistant, IA", "house"], ["voix", "Voix", "voix de cet appareil, voix du serveur", "volume-2"], ["https", "HTTPS et hors ligne", "adresse, installer sur les téléphones", "shield-check"],
   ["ia", "IA : leçon en photo", "fournisseur, clé, essai", "sparkles"], ["code", "Code parent", "changer le code, se déconnecter", "key-round"], ["apropos", "À propos", "version, nouveautés, signaler un bug", "info"]];
 const sousVisible = ([k]) => k === "maison" ? !!window.AUTONOME : k === "ha" || k === "maj" || k === "https" || k === "ia" ? !window.AUTONOME : true;
 function ouvrirSous(k) { sous = k; rendre(); window.scrollTo(0, 0); }
@@ -1163,6 +1163,27 @@ async function rHttps() {
   };
 }
 
+// 0.13.5 : voix du serveur (Piper) — liste, essai, choix pour toute la maison
+function forceServeur() { try { return localStorage.getItem("revisions_voix_serveur") === "1"; } catch (x) { return false; } }
+let lecteurEssai = null;
+async function voixServeurListe() {
+  const z = $("#vserveur"); if (!z) return;
+  let L; try { L = await api("/api/voix/liste"); } catch (x) { z.textContent = "Voix du serveur indisponible."; return; }
+  if (!L.disponible) { z.textContent = "Voix du serveur absente de cette installation."; return; }
+  z.classList.remove("doux");
+  z.innerHTML = L.voix.map(v => `<div class="ligne"><label class="grow"><input type="radio" name="vs" value="${v.id}"${v.id === L.choisie ? " checked" : ""}> ${esc(v.nom)}${v.telechargee ? "" : ' <span class="doux">(à télécharger)</span>'}</label>
+    <button class="b" data-ecouter="${v.id}">${ico("play")} Écouter</button></div>`).join("");
+  z.querySelectorAll('input[name="vs"]').forEach(r => r.onchange = () => enregistrer({ voix_serveur: r.value }, "Voix du serveur enregistrée ✅"));
+  z.querySelectorAll("[data-ecouter]").forEach(b => b.onclick = () => {
+    if (lecteurEssai) lecteurEssai.pause();
+    const id = b.dataset.ecouter, avant = b.innerHTML;
+    b.disabled = true; b.textContent = "…";
+    const a = lecteurEssai = new Audio(`/api/voix?v=${id}&t=${encodeURIComponent("Bonjour ! C'est moi qui lirai les questions. Combien font trois plus quatre ?")}`);
+    const fin = () => { b.disabled = false; b.innerHTML = avant; };
+    a.oncanplay = fin; a.onerror = () => { fin(); toast("Voix indisponible (pas d'Internet pour la télécharger ?)"); };
+    a.play().catch(fin);
+  });
+}
 function rVoix() {
   const lire = () => { try { return localStorage.getItem("revisions_voix"); } catch (x) { return null; } };
   const ecrire = v => { try { v ? localStorage.setItem("revisions_voix", v) : localStorage.removeItem("revisions_voix"); } catch (x) { /* navigation privée */ } };
@@ -1188,7 +1209,14 @@ function rVoix() {
         : `<div class="ligne"><select id="vchoix"><option value="">Voix par défaut de l'appareil</option>${fr.map(v => `<option value="${v.voiceURI.replace(/"/g, "&quot;")}"${v.voiceURI === pref ? " selected" : ""}>${v.name}${v.localService === false ? " (en ligne)" : ""}</option>`).join("")}</select>
           <button class="b" id="vtest">${ico("play")} Écouter</button></div>`}
       </div>
+      ${window.AUTONOME ? "" : `<div class="carte"><h2>${ico("house")} La voix du serveur</h2>
+        <p class="doux">Elle lit les questions sur les appareils qui n'ont pas de voix (Echo Show, certains navigateurs), ou sur cet appareil si tu coches la case. Le choix vaut pour toute la maison. Chaque voix se télécharge la première fois qu'on l'écoute (environ 60 Mo, une fois pour toutes) ; tout reste ensuite à la maison.</p>
+        <div id="vserveur" class="doux">Chargement…</div>
+        <label class="ligne" style="margin-top:10px"><input type="checkbox" id="vforce"${forceServeur() ? " checked" : ""}> Toujours utiliser la voix du serveur sur cet appareil</label></div>`}
       <div class="carte"><h2>Changer ou améliorer la voix</h2>${aide}</div>`;
+    const f = $("#vforce");
+    if (f) f.onchange = () => { try { f.checked ? localStorage.setItem("revisions_voix_serveur", "1") : localStorage.removeItem("revisions_voix_serveur"); } catch (x) {} toast(f.checked ? "Cet appareil utilisera la voix du serveur ✅" : "Cet appareil reprend sa propre voix ✅"); };
+    if (!window.AUTONOME) voixServeurListe();
     const s = $("#vchoix");
     if (s) s.onchange = () => { ecrire(s.value); toast("Voix enregistrée sur cet appareil ✅"); };
     const t = $("#vtest");
