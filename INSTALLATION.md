@@ -1,6 +1,6 @@
 # Révisions — installation
 
-Appli web familiale de révisions (petite section → CM2) : jeux à la voix, XP, pièces, boutique de récompenses,
+Appli web familiale de révisions (petite section → 3e) : jeux à la voix, XP, pièces, boutique de récompenses,
 récré avec mini-jeux, espace parents protégé par un code PIN.
 Tout tourne à la maison : pas de compte, pas d'abonnement, pas d'Internet nécessaire.
 
@@ -8,12 +8,15 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas d'Internet néce
 - Une machine allumée en permanence sur le réseau de la maison, avec **Docker** et **Docker Compose**
   (NAS Synology/UGREEN, Raspberry Pi 4/5, mini-PC…). L'appli prend quelques dizaines de Mo de mémoire.
 - Sur les tablettes/téléphones des enfants : un navigateur récent (Chrome, Safari, Edge, Samsung Internet)
-  avec une **voix française** installée (c'est la synthèse vocale de l'appareil qui parle) et le son activé.
+  et le son activé. La voix est celle de l'appareil (une **voix française** installée) ou, à défaut, **celle du serveur**.
 
 **La voix** : espace parents → Réglages → 🔊 Voix pour la choisir, l'écouter et voir comment en installer une plus
 naturelle. Sur Android : Paramètres → chercher « synthèse » → moteur **Services vocaux Google** → ⚙️ → Installer les
 données vocales → Français (France) ; sur iPad : Réglages → Accessibilité → Contenu énoncé → Voix → Français (version
 « améliorée »).
+Appareil sans bonne voix (Echo Show, vieille tablette) : dans le même écran, choisir une **voix du serveur** et cocher
+« Toujours utiliser la voix du serveur sur cet appareil ». La voix choisie se télécharge une fois (environ 60 Mo) à sa
+première écoute : il faut Internet ce jour-là, plus ensuite.
 
 Pas de serveur ? La **version tablette** (plus bas) fait tourner les mêmes jeux directement dans l'appareil.
 
@@ -59,7 +62,7 @@ la Freebox (Wi-Fi maillé en mode routeur, par exemple), vérifier que les table
 ## Installer
 1. Récupérer l'appli sur la machine (dépôt public, rien à configurer) :
    `git clone https://github.com/tchangy-studio/revision.git revisions && cd revisions`
-   (une version précise : ajouter `--branch v0.12.0`, voir les [tags](https://github.com/tchangy-studio/revision/tags)).
+   (une version précise : ajouter `--branch v0.13.8`, voir les [tags](https://github.com/tchangy-studio/revision/tags)).
    **Le plus simple** : `./installer.sh` fait les étapes 2 à 4, vérifie que les ports sont libres et propose d'en
    changer sinon (`--verifier` pour vérifier seulement). Ou à la main :
 2. Copier `revisions.conf.exemple` en `revisions.conf` et l'adapter (port, prénoms, Home Assistant…).

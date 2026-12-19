@@ -24,7 +24,10 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas besoin d'Interne
   - **CE2** : calcul mental, opérations posées, divisions, nombres jusqu'à 10 000, problèmes, mesures, durées, conjugaison,
     homophones, sujet et verbe (pavé numérique à partir du CE2) ;
   - **CM1 / CM2** : calcul, opérations posées, décimaux, fractions, grands nombres, multiples, proportionnalité, problèmes,
-    mesures, conjugaison, fonctions, homophones, participe passé.
+    mesures, conjugaison, fonctions, homophones, participe passé ;
+  - **6e → 3e** (programmes des cycles 3 et 4) : nombres et calcul (relatifs, fractions, calcul littéral, équations,
+    puissances, fonctions), problèmes (pourcentages, statistiques, probabilités), géométrie (Pythagore, Thalès,
+    trigonométrie…), français, anglais, **histoire-géographie** et **sciences** ; une question défi ⭐ de la classe suivante.
 - XP, niveaux, avatars et fonds d'écran ; un plafond d'XP par jour.
 - **Récré** : des mini-jeux quand l'objectif du jour est atteint, et une **récré bonus** quand les révisions du jour sont finies.
 - **Pièces** à dépenser dans une **boutique** remplie par les parents (temps d'écran, objets, tirage au sort…).
@@ -41,12 +44,16 @@ Tout tourne à la maison : pas de compte, pas d'abonnement, pas besoin d'Interne
   profils bloqués), **Enfants**, **Stats** (parties et réussite par jeu), **Boutique**, **Réglages**.
 - Joueurs (classe, compte de test, suppression avec archive), boutique (prix, photos), fonds d'écran perso, barème, comportements
   (bonus / malus comme « Met la table » ou « N'écoute pas »), historique.
-- **Voix** : choisir la voix française de l'appareil, l'écouter, et les étapes pour en installer une plus naturelle.
+- **Voix** : la voix française de l'appareil (à choisir et écouter, avec les étapes pour en installer une plus naturelle),
+  ou **la voix du serveur** pour les appareils qui n'en ont pas de bonne (Echo Show, vieilles tablettes) : cinq voix
+  françaises au choix (Siwis, Jessica, Tom, Pierre, Gilles), et une case pour l'imposer appareil par appareil. Si la voix
+  de l'appareil ne démarre pas, celle du serveur prend le relais toute seule.
 - **IA : leçon en photo** (facultatif) : photographier une leçon pour en faire un quiz. Le service se choisit dans Réglages → IA :
   aucun, Ollama en local, Anthropic, Google, compatible OpenAI ou la tâche IA de Home Assistant (la clé reste sur le serveur).
 - **Rentrée** : à partir du 1er septembre, l'appli propose de passer chaque enfant dans la classe au-dessus.
 - **Mise à jour en un clic**, avec un bandeau et les nouveautés quand une version sort.
-- **À propos** : version, licence, toutes les nouveautés, et un bouton pour signaler un bug ou proposer une idée.
+- **À propos** : version, licence, toutes les nouveautés, les remerciements à nos soutiens, et un bouton pour signaler
+  un bug ou proposer une idée.
 
 **Trois façons de l'utiliser**
 - **Avec un serveur** (Docker) : les données sont sur le serveur, plusieurs tablettes peuvent jouer.
@@ -64,7 +71,9 @@ préparer, une notification quand un enfant achète, et la mise à jour dans Par
 [revisions-ha](https://github.com/tchangy-studio/revisions-ha) (installable depuis HACS / Marketplace).
 L'accès de Home Assistant est protégé par son adresse IP **et** un jeton (voir [INSTALLATION.md](INSTALLATION.md#home-assistant-facultatif)).
 
-Aucune dépendance côté navigateur, aucun service extérieur : un conteneur Docker (FastAPI + SQLite) et un navigateur avec une voix française.
+Aucune dépendance côté navigateur, aucun service extérieur : un conteneur Docker (FastAPI + SQLite) et un navigateur.
+Seule exception, facultative : chaque voix du serveur se télécharge une fois (environ 60 Mo, vérifiée), à sa première
+écoute ; ensuite tout reste à la maison.
 
 ## Installer
 
@@ -91,7 +100,7 @@ ou `git tag` dans le dossier). La branche `main` est toujours sur la dernière v
 mise à jour en un clic. Pour installer une version précise :
 
 ```sh
-git clone --branch v0.12.0 https://github.com/tchangy-studio/revision.git revisions
+git clone --branch v0.13.8 https://github.com/tchangy-studio/revision.git revisions
 ```
 
 Sur un tag, la mise à jour en un clic est en pause (elle suit une branche) : pour la retrouver, `git switch main`
