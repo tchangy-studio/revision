@@ -118,6 +118,15 @@ Crée une branche, fais ta modification et ouvre une pull request. Les jeux sont
 `jeux.js` (GS / CE1), `jeux_cp.js`, `jeux_ce2.js`, `jeux_cm.js` (CM1 / CM2), `jeux_college.js` et `jeux_college2.js` (6e → 3e). Une question = `gen()` qui renvoie la consigne, le texte lu,
 les choix, la bonne réponse et l'explication.
 
+## Soutenir
+
+Fait en binôme avec Claude, sur le temps libre d'un papa de 4 enfants.
+Si RéviXP aide tes enfants, un café est toujours apprécié : [ko-fi.com/tchangystudio](https://ko-fi.com/tchangystudio) ☕
+
+Tu veux apparaître dans les remerciements de l'appli (espace parents → Réglages → À propos) ? Écris « RéviXP »
+dans ton message Ko-fi. Ton nom n'apparaît que dans RéviXP, pas dans les autres applis Tchangy Studio, et il est
+retiré sur simple demande.
+
 ## Licence
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md) : Révisions est libre pour un usage **non commercial** : les familles, les

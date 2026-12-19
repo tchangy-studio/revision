@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.8 — 19/12/2026
+- **Merci à nos soutiens** (espace parents → Réglages → À propos) : les personnes qui soutiennent RéviXP sur Ko-fi et qui l'ont demandé y apparaissent, seulement dans RéviXP. Le lien Ko-fi est aussi là.
+
 ## 0.13.7 — 18/12/2026 · correctif
 - **Nom des lettres, voix de l'appareil** : le souci de Momo venait de la tablette, avec sa propre voix. « eu » écrit seul se lit comme le verbe (« j'ai eu ») : le E sonnait U. Les lettres E, M et N s'écrivent désormais « euh », « èm », « èn » pour toutes les voix (appareil et serveur).
 

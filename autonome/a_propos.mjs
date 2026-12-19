@@ -37,7 +37,14 @@ for (const m of lire("NOUVEAUTES.md").matchAll(/^## (\S+)(?:\s+—\s+([^\n]*))?\
   nouveautes.push({ version: m[1], date: (m[2] || "").trim(), texte: m[3].trim() });
 }
 
-const donnees = { version, presentation, copyright, lien, licence: nomLicence, lien_licence: lienLicence, nouveautes };
+// SOUTIENS.json : les soutiens Ko-fi qui ont demandé à apparaître dans RéviXP (19/12), seulement leur nom
+let soutiens = [];
+try {
+  soutiens = (JSON.parse(lire("SOUTIENS.json")).soutiens || [])
+    .map(s => (s && typeof s.nom === "string" ? s.nom.trim() : "")).filter(Boolean).slice(0, 500);
+} catch (e) { soutiens = []; }
+
+const donnees = { version, presentation, copyright, lien, licence: nomLicence, lien_licence: lienLicence, nouveautes, soutiens };
 writeFileSync(join(RACINE, "app", "static", "a_propos.js"),
   `// Généré par autonome/a_propos.mjs au build — ne pas modifier à la main.\nwindow.A_PROPOS = ${JSON.stringify(donnees)};\n`);
-console.log(`à propos ${version} : ${nouveautes.length} versions, ${copyright}, ${nomLicence}`);
+console.log(`à propos ${version} : ${nouveautes.length} versions, ${copyright}, ${nomLicence}, ${soutiens.length} soutien(s)`);

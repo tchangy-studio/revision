@@ -3,7 +3,7 @@ FROM node:20-alpine AS tablette
 WORKDIR /b
 COPY VERSION ./
 COPY app/static app/static
-COPY README.md NOUVEAUTES.md LICENSE.md ./
+COPY README.md NOUVEAUTES.md LICENSE.md SOUTIENS.json ./
 COPY autonome/local.js autonome/construire.mjs autonome/a_propos.mjs autonome/
 RUN node autonome/a_propos.mjs && cd autonome && npm install --no-audit --no-fund --silent terser@5.36.0 && node construire.mjs
 

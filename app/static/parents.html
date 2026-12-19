@@ -875,6 +875,7 @@ function md(t) {
   fermer(0);
   return h;
 }
+const KOFI_URL = "https://ko-fi.com/tchangystudio";
 const BUG_EMAIL = "tchangystudio@gmail.com", BUG_GITHUB = "https://github.com/tchangy-studio/revisions-tablette/issues";
 // ---------- IA (0.12) : photo d'une leçon → quiz. Le service se choisit ici (local, Anthropic, Google, compatible OpenAI, Home Assistant). ----------
 async function rIA() {
@@ -983,6 +984,10 @@ function rApropos() {
     <p>${esc(a.copyright)}${a.lien ? ` · <a href="${esc(a.lien)}" target="_blank" rel="noopener">${esc(a.lien.replace(/^https?:\/\//, ""))}</a>` : ""}<br>
     <span class="doux">Licence ${lienLic} : libre pour les familles et les écoles, pas d'usage commercial. Pas de compte, pas de publicité, rien n'est envoyé nulle part.</span></p></div>
   ${etoileCarte(false)}
+  <div class="carte"><h2>☕ Merci à nos soutiens</h2>
+    ${(a.soutiens || []).length ? `<ul>${a.soutiens.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="doux">Personne pour l'instant : la place est libre 😉</p>`}
+    <div class="actions"><a class="b" href="${KOFI_URL}" target="_blank" rel="noopener">☕ Soutenir sur Ko-fi</a></div>
+    <p class="doux">Pour apparaître ici, écris « RéviXP » dans ton message Ko-fi. Ton nom n'apparaît que dans cette appli, et il est retiré sur simple demande.</p></div>
   <div class="carte"><h2>${ico("bug")} Signaler un bug ou proposer une idée</h2>
     <p class="doux">Décris ce qui s'est passé (quel enfant, quel jeu, ce que tu attendais). La version et le type d'appareil sont ajoutés au message ; rien n'est envoyé tant que tu ne l'envoies pas toi-même.</p>
     <textarea id="bug-texte" placeholder="Ex. : en CE1, jeu des tables, la voix lit 7 × 8 mais la question affiche 7 × 9…"></textarea>
