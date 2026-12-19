@@ -136,6 +136,8 @@ Tu veux apparaître dans les remerciements de l'appli (espace parents → Régla
 dans ton message Ko-fi. Ton nom n'apparaît que dans RéviXP, pas dans les autres applis Tchangy Studio, et il est
 retiré sur simple demande.
 
+**Contributeurs** : Momo (moms93), tests sur tablette et remontées de bugs. Merci aussi pour son soutien sur Ko-fi ☕
+
 ## Licence
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md) : Révisions est libre pour un usage **non commercial** : les familles, les

@@ -2,6 +2,9 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.10 — 19/12/2026
+- **Contributeurs** (espace parents → Réglages → À propos) : une nouvelle carte remercie celles et ceux qui aident à faire RéviXP. Premier nom : Momo, pour ses tests sur tablette, ses remontées de bugs… et son soutien sur Ko-fi. Merci ! ☕
+
 ## 0.13.9 — 19/12/2026 · correctif
 - **Nom des lettres M et N** : la tablette lisait « trouve la lettre e accent grave, N » (merci Momo). La voix de l'appareil épelait le mot « èn » qu'elle ne connaissait pas. Le M se dit maintenant « aime » et le N « haine », des mots que toutes les voix savent lire.
 

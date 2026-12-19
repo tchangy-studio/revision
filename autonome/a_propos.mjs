@@ -43,8 +43,15 @@ try {
   soutiens = (JSON.parse(lire("SOUTIENS.json")).soutiens || [])
     .map(s => (s && typeof s.nom === "string" ? s.nom.trim() : "")).filter(Boolean).slice(0, 500);
 } catch (e) { soutiens = []; }
+// Contributeurs (tests, retours, jeux…) : nom et rôle
+let contributeurs = [];
+try {
+  contributeurs = (JSON.parse(lire("SOUTIENS.json")).contributeurs || [])
+    .filter(c => c && typeof c.nom === "string" && c.nom.trim())
+    .map(c => ({ nom: c.nom.trim(), role: typeof c.role === "string" ? c.role.trim() : "" })).slice(0, 500);
+} catch (e) { contributeurs = []; }
 
-const donnees = { version, presentation, copyright, lien, licence: nomLicence, lien_licence: lienLicence, nouveautes, soutiens };
+const donnees = { version, presentation, copyright, lien, licence: nomLicence, lien_licence: lienLicence, nouveautes, soutiens, contributeurs };
 writeFileSync(join(RACINE, "app", "static", "a_propos.js"),
   `// Généré par autonome/a_propos.mjs au build — ne pas modifier à la main.\nwindow.A_PROPOS = ${JSON.stringify(donnees)};\n`);
-console.log(`à propos ${version} : ${nouveautes.length} versions, ${copyright}, ${nomLicence}, ${soutiens.length} soutien(s)`);
+console.log(`à propos ${version} : ${nouveautes.length} versions, ${copyright}, ${nomLicence}, ${soutiens.length} soutien(s), ${contributeurs.length} contributeur(s)`);

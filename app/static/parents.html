@@ -984,6 +984,8 @@ function rApropos() {
     <p>${esc(a.copyright)}${a.lien ? ` · <a href="${esc(a.lien)}" target="_blank" rel="noopener">${esc(a.lien.replace(/^https?:\/\//, ""))}</a>` : ""}<br>
     <span class="doux">Licence ${lienLic} : libre pour les familles et les écoles, pas d'usage commercial. Pas de compte, pas de publicité, rien n'est envoyé nulle part.</span></p></div>
   ${etoileCarte(false)}
+  ${(a.contributeurs || []).length ? `<div class="carte"><h2>🛠️ Contributeurs</h2>
+    <ul>${a.contributeurs.map(c => `<li><b>${esc(c.nom)}</b>${c.role ? ` · <span class="doux">${esc(c.role)}</span>` : ""}</li>`).join("")}</ul></div>` : ""}
   <div class="carte"><h2>☕ Merci à nos soutiens</h2>
     ${(a.soutiens || []).length ? `<ul>${a.soutiens.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="doux">Personne pour l'instant : la place est libre 😉</p>`}
     <div class="actions"><a class="b" href="${KOFI_URL}" target="_blank" rel="noopener">☕ Soutenir sur Ko-fi</a></div>
