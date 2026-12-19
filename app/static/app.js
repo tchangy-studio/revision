@@ -48,8 +48,10 @@ document.addEventListener("pointerdown", function debloquer() {
   try { const c = sonCtx(), b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {}
 }, true);
 // nom des lettres tel qu'on veut l'entendre : une lettre seule est souvent mal lue par la voix (Y lu « i », W, H, X…)
+// Nom des lettres à l'oral (0.13.9) : de vrais mots quand c'est possible (« aime », « haine »). Une voix d'appareil épelle
+// les mots qu'elle ne connaît pas : « èn » était lu « e accent grave, N » sur la tablette de Momo.
 const NOM_LETTRE = new Proxy({ A: "ah", B: "bé", C: "cé", D: "dé", E: "euh", F: "effe", G: "gé", H: "ache", I: "i", J: "ji", K: "ka",
-  L: "elle", M: "èm", N: "èn", O: "o", P: "pé", Q: "ku", R: "erre", S: "esse", T: "té", U: "u", V: "vé", W: "double vé", X: "ixe",
+  L: "elle", M: "aime", N: "haine", O: "o", P: "pé", Q: "ku", R: "erre", S: "esse", T: "té", U: "u", V: "vé", W: "double vé", X: "ixe",
   Y: "i grec", Z: "zède" }, { get: (o, k) => o[String(k).toUpperCase()] || k });
 // à l'oral : + − × ÷ = < dits en mots, sans émojis ni balises ; [[…]] est lu avec la voix anglaise
 const pourOral = t => String(t).replace(/<[^>]+>/g, " ").replace(/ \+ /g, " plus ").replace(/ − /g, " moins ").replace(/ × /g, " fois ").replace(/ ÷ /g, " divisé par ")
