@@ -2,6 +2,10 @@
 
 Versions 0.x : en construction, tout peut encore bouger.
 
+## 0.13.11 — 20/12/2026
+- **Autorité HTTPS en P-384** : les nouvelles autorités de la maison utilisent une clé P-384 (au lieu de P-256). Chrome et Edge refuseront à partir de mars 2027 les autorités publiques en P-256 ; une autorité maison n'est pas visée, mais on prend de l'avance.
+- Les installations existantes gardent leur autorité. Espace parents → Réglages → HTTPS : un bouton **« Passer en P-384 »** la remplace quand vous le décidez (il faudra la réinstaller sur chaque appareil).
+
 ## 0.13.10 — 19/12/2026
 - **Contributeurs** (espace parents → Réglages → À propos) : une nouvelle carte remercie celles et ceux qui aident à faire RéviXP. Premier nom : Momo, pour ses tests sur tablette, ses remontées de bugs… et son soutien sur Ko-fi. Merci ! ☕
 

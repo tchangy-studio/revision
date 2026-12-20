@@ -1148,6 +1148,13 @@ async function rHttps() {
       empreinte de l'autorité <code>${esc(e.empreinte)}</code></span></span></p>
       <div id="h-verif" class="doux">Vérification de l'adresse…</div>
       <p class="pleine"><a class="b" href="/installer" target="_blank">${ico("qr-code")} Page d'installation (QR code)</a></p>` : ""}
+    ${e.actif && e.a_moderniser ? `<div class="carte" id="h-moder"><h2>${ico("triangle-alert")} Mettre l'autorité à jour (P-384)</h2>
+      <p class="doux">Votre autorité utilise une clé <b>P-256</b>. Chrome et Edge vont refuser ce type de clé pour les autorités publiques
+      à partir de mars 2027. Une autorité maison comme celle-ci n'est pas concernée, mais vous pouvez passer dès maintenant à la clé
+      <b>P-384</b>, plus robuste.</p>
+      <p class="doux"><b>Attention :</b> il faudra réinstaller la nouvelle autorité sur <b>chaque appareil</b> (page d'installation), et
+      retirer l'ancienne. D'ici là, ces appareils ne pourront plus ouvrir RéviXP en HTTPS.</p>
+      <p class="pleine"><button class="b" id="h-moder-ok">${ico("shield-check")} Passer en P-384</button></p></div>` : ""}
     <div class="ligne"><label style="flex:2">Adresse(s) pour ouvrir RéviXP <input id="h-adr" value="${esc(suggestion)}" placeholder="revisions.home, 192.168.1.20"></label>
       <label style="flex:1">Port HTTPS <input id="h-port" type="number" value="${esc(e.port || 8443)}"></label></div>
     <p class="doux">Le nom ou l'IP que vous tapez pour ouvrir RéviXP (plusieurs possibles, séparés par des virgules). Port : 8443
@@ -1160,6 +1167,15 @@ async function rHttps() {
     z.innerHTML = v.resultats.map(r => `<p class="etat-l ${r.ok ? "ok" : "ko"}">${ico(r.ok ? "circle-check" : "triangle-alert")}<span>${esc(r.message)}</span></p>`).join("");
     z.classList.toggle("doux", v.resultats.every(r => r.ok));
   }).catch(() => { const z = $("#h-verif"); if (z) z.textContent = ""; });
+  if ($("#h-moder-ok")) $("#h-moder-ok").onclick = async () => {
+    if (!confirm("Créer une nouvelle autorité P-384 ? Il faudra la réinstaller sur chaque appareil.")) return;
+    $("#h-moder-ok").disabled = true;
+    try {
+      await api("/api/parent/https/moderniser", {});
+      $("#h-moder").innerHTML = `<p class="doux">Nouvelle autorité P-384 créée. RéviXP redémarre (quelques secondes) ; réinstallez-la ensuite sur chaque appareil depuis la page d'installation.</p>`;
+      setTimeout(rHttps, 8000);
+    } catch (x) { toast(x.message); $("#h-moder-ok").disabled = false; }
+  };
   $("#h-ok").onclick = async () => {
     $("#h-ok").disabled = true;
     try {

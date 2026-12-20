@@ -1176,6 +1176,17 @@ def https_regler(r: ReglageHttps, request: Request):
     threading.Timer(2.0, lambda: os._exit(0)).start()
     return {**res, "redemarrage": True}
 
+@app.post("/api/parent/https/moderniser")
+def https_moderniser(request: Request):
+    """Nouvelle autorité P-384 pour les mêmes adresses (l'ancienne P-256 reste à désinstaller des appareils)."""
+    exiger_parent(request)
+    try:
+        res = HTTPS.moderniser()
+    except ValueError as x:
+        raise HTTPException(400, str(x))
+    threading.Timer(2.0, lambda: os._exit(0)).start()
+    return {**res, "redemarrage": True}
+
 @app.get("/api/parent/https/verifier")
 def https_verifier(request: Request):
     exiger_parent(request)

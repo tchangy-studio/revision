@@ -28,6 +28,39 @@ RENOUVELER_AVANT = dt.timedelta(days=30)
 NOM_HOTE = re.compile(r"^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$")
 
 
+# 20/12/2026 : nouvelles autorités en P-384. Chrome et Edge refuseront à partir du 15/03/2027 les autorités publiques en P-256 ;
+# une autorité maison installée à la main n'est pas visée, mais on prend de l'avance. Les anciennes (P-256) restent valables :
+# « moderniser » en crée une nouvelle quand les parents le décident (il faut alors la réinstaller sur chaque appareil).
+COURBE = ec.SECP384R1()
+
+
+def _hachage(cle):
+    """SHA-384 pour une clé P-384, SHA-256 pour une ancienne autorité P-256 (la signature suit la taille de la clé)."""
+    return hashes.SHA384() if getattr(cle, "key_size", 256) >= 384 else hashes.SHA256()
+
+
+def algorithme() -> str:
+    """Algorithme de l'autorité en place : « P-384 », « P-256 »… ou "" si pas d'autorité."""
+    try:
+        k = x509.load_pem_x509_certificate(open(f("autorite.crt"), "rb").read()).public_key()
+    except (OSError, ValueError):
+        return ""
+    return f"P-{k.curve.key_size}" if isinstance(k, ec.EllipticCurvePublicKey) else type(k).__name__
+
+
+def moderniser() -> dict:
+    """Recrée l'autorité en P-384 pour les mêmes adresses, puis le certificat du serveur. À réinstaller sur chaque appareil."""
+    etat = lire_etat()
+    adresses = etat.get("adresses") or []
+    if not adresses or not os.path.exists(f("autorite.key")):
+        raise ValueError("Pas encore d'autorité à mettre à jour")
+    creer_autorite(adresses, etat.get("maison") or "la maison")
+    creer_certificat(adresses)
+    etat["autorite_creee"] = dt.datetime.now().astimezone().isoformat(timespec="seconds")
+    _ecrire("etat.json", json.dumps(etat, ensure_ascii=False, indent=1).encode())
+    return {"nouvelle_autorite": True, **infos()}
+
+
 def f(nom: str) -> str:
     return os.path.join(DOSSIER, nom)
 
@@ -98,7 +131,7 @@ def _contraintes(adresses: list[str]) -> list:
 
 
 def creer_autorite(adresses: list[str], maison: str) -> None:
-    cle = ec.generate_private_key(ec.SECP256R1())
+    cle = ec.generate_private_key(COURBE)
     nom = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, f"Révisions — {maison}"[:64]),
                      x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Révisions (autorité de la maison)")])
     debut = _maintenant() - dt.timedelta(days=1)
@@ -110,7 +143,7 @@ def creer_autorite(adresses: list[str], maison: str) -> None:
                                          encipher_only=False, decipher_only=False), critical=True)
             .add_extension(x509.NameConstraints(permitted_subtrees=_contraintes(adresses), excluded_subtrees=None), critical=True)
             .add_extension(x509.SubjectKeyIdentifier.from_public_key(cle.public_key()), critical=False)
-            .sign(cle, hashes.SHA256()))
+            .sign(cle, _hachage(cle)))
     _ecrire("autorite.key", cle.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                               serialization.NoEncryption()), prive=True)
     _ecrire("autorite.crt", cert.public_bytes(serialization.Encoding.PEM))
@@ -119,7 +152,7 @@ def creer_autorite(adresses: list[str], maison: str) -> None:
 def creer_certificat(adresses: list[str]) -> None:
     ca_cert = x509.load_pem_x509_certificate(open(f("autorite.crt"), "rb").read())
     ca_cle = serialization.load_pem_private_key(open(f("autorite.key"), "rb").read(), password=None)
-    cle = ec.generate_private_key(ec.SECP256R1())
+    cle = ec.generate_private_key(COURBE)
     san = [x509.IPAddress(_ip(a)) if _ip(a) else x509.DNSName(a) for a in adresses]
     debut = _maintenant() - dt.timedelta(days=1)
     cert = (x509.CertificateBuilder()
@@ -133,7 +166,7 @@ def creer_certificat(adresses: list[str]) -> None:
                                          encipher_only=False, decipher_only=False), critical=True)
             .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
             .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_cle.public_key()), critical=False)
-            .sign(ca_cle, hashes.SHA256()))
+            .sign(ca_cle, _hachage(ca_cle)))
     _ecrire("serveur.key", cle.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                              serialization.NoEncryption()), prive=True)
     # chaîne complète : certains clients veulent l'autorité derrière le certificat
@@ -186,7 +219,8 @@ def infos() -> dict:
     hote = f"[{adr}]" if _ip(adr) and _ip(adr).version == 6 else adr
     return {"actif": True, "adresses": etat.get("adresses", []), "port": port,
             "url": f"https://{hote}{'' if port == 443 else f':{port}'}/", "empreinte": empreinte(),
-            "certificat_expire": cert.not_valid_after_utc.date().isoformat(), "autorite_creee": etat.get("autorite_creee")}
+            "certificat_expire": cert.not_valid_after_utc.date().isoformat(), "autorite_creee": etat.get("autorite_creee"),
+            "algorithme": algorithme(), "a_moderniser": algorithme() == "P-256"}
 
 
 def _certificat_servi(ip: str, port: int, nom: str | None) -> bytes | None:
